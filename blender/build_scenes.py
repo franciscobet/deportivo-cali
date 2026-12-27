@@ -225,10 +225,13 @@ def add_sign_plane(name, width, height, loc, mat, rot=(0, 0, 0)):
     return link_mesh(name, bm, mat, loc=loc, rot=rot, auto_uv=False)
 
 
-def add_box(name, size, loc, mat, rot=(0, 0, 0), uv_scale=0.08):
+def add_box(name, size, loc, mat, rot=(0, 0, 0), uv_scale=0.08, bevel=0.0):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=size, verts=bm.verts)
+    if bevel > 0.0:
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2,
+                        affect='EDGES', clamp_overlap=True)
     return link_mesh(name, bm, mat, loc=loc, rot=rot, uv_scale=uv_scale)
 
 
@@ -654,6 +657,8 @@ def add_pro_pitch(P, center=(0, 0, 0.18), length=50.0, width=32.0,
 # Sub-ensamblajes urbanos Mafia III (autos, postes, palmas, edificios)
 # ---------------------------------------------------------------------------
 def add_vintage_car(P, loc, rot_z=0.0, body_key="car_black", police=False):
+    """Sedán clásico esculpido estilo Mafia III (1968–1985):
+    carrocería biselada, parabrisas y luneta inclinados, parrilla cromada y faros dobles redondos."""
     parent = bpy.data.objects.new("VintageCar", None)
     bpy.context.collection.objects.link(parent)
     parent.location = loc
@@ -664,22 +669,62 @@ def add_vintage_car(P, loc, rot_z=0.0, body_key="car_black", police=False):
         return obj
 
     body_mat = P["car_police"] if police else P[body_key]
-    part(add_box("CarBody", (4.5, 1.85, 0.68), (0, 0, 0.56), body_mat))
-    part(add_box("CarCabin", (2.1, 1.62, 0.58), (-0.15, 0, 1.16), P["glass_dark"]))
-    part(add_box("CarRoof", (1.95, 1.66, 0.12), (-0.15, 0, 1.44), P["cali_white"] if police else body_mat))
-    part(add_box("BumperF", (0.20, 1.92, 0.22), (2.28, 0, 0.42), P["chrome"]))
-    part(add_box("BumperR", (0.20, 1.92, 0.22), (-2.28, 0, 0.42), P["chrome"]))
-    for sy in (-0.64, 0.64):
-        part(add_box("Headlight", (0.12, 0.34, 0.18), (2.25, sy, 0.66), P["headlight"]))
-        part(add_box("Taillight", (0.12, 0.38, 0.16), (-2.25, sy, 0.66), P["taillight"]))
+    roof_mat = P["cali_white"] if police else body_mat
+
+    # Carrocería principal con biseles suaves
+    part(add_box("CarBody", (4.55, 1.88, 0.64), (0, 0, 0.56), body_mat, bevel=0.10))
+    # Capó delantero ligeramente elevado y perfilado
+    part(add_box("CarHood", (1.65, 1.56, 0.14), (1.35, 0, 0.88), body_mat, bevel=0.05))
+    # Baúl trasero esculpido
+    part(add_box("CarTrunk", (1.15, 1.62, 0.12), (-1.62, 0, 0.87), body_mat, bevel=0.05))
+
+    # Cabina trapezoidal con parabrisas y luneta inclinados (perfil fastback)
+    bm_cab = bmesh.new()
+    # Base cabina (z=0.84) más larga que el techo (z=1.42)
+    b0 = bm_cab.verts.new((-1.25, -0.78, 0.84))
+    b1 = bm_cab.verts.new((0.92, -0.78, 0.84))
+    b2 = bm_cab.verts.new((0.92, 0.78, 0.84))
+    b3 = bm_cab.verts.new((-1.25, 0.78, 0.84))
+    t0 = bm_cab.verts.new((-0.82, -0.66, 1.42))
+    t1 = bm_cab.verts.new((0.46, -0.66, 1.42))
+    t2 = bm_cab.verts.new((0.46, 0.66, 1.42))
+    t3 = bm_cab.verts.new((-0.82, 0.66, 1.42))
+    bm_cab.faces.new((b0, b1, t1, t0))
+    bm_cab.faces.new((b1, b2, t2, t1))
+    bm_cab.faces.new((b2, b3, t3, t2))
+    bm_cab.faces.new((b3, b0, t0, t3))
+    bm_cab.faces.new((t0, t1, t2, t3))
+    bmesh.ops.recalc_face_normals(bm_cab, faces=bm_cab.faces)
+    part(link_mesh("CarCabinGlass", bm_cab, P["glass_dark"]))
+
+    # Techo biselado y pilares cromados sutiles
+    part(add_box("CarRoof", (1.34, 1.38, 0.10), (-0.18, 0, 1.44), roof_mat, bevel=0.04))
+    # Espejos laterales cromados
+    for sy in (-0.98, 0.98):
+        part(add_box("Mirror", (0.14, 0.18, 0.10), (0.62, sy, 0.96), P["chrome"]))
+
+    # Parrilla frontal cromada + parachoques biselados
+    part(add_box("Grille", (0.10, 1.18, 0.28), (2.26, 0, 0.64), P["chrome"]))
+    part(add_box("GrilleDark", (0.12, 1.08, 0.20), (2.27, 0, 0.64), P["steel"]))
+    part(add_box("BumperF", (0.24, 1.98, 0.22), (2.30, 0, 0.40), P["chrome"], bevel=0.04))
+    part(add_box("BumperR", (0.24, 1.98, 0.22), (-2.30, 0, 0.40), P["chrome"], bevel=0.04))
+
+    # 4 Faros delanteros redondos dobles (clásico años 70/80) y luces traseras
+    for sy in (-0.76, -0.54, 0.54, 0.76):
+        part(add_cyl("Headlight", 0.095, 0.095, 0.12, 10, (2.26, sy, 0.67), P["headlight"], rot=(0, math.pi * 0.5, 0)))
+    for sy in (-0.66, 0.66):
+        part(add_box("Taillight", (0.12, 0.44, 0.16), (-2.26, sy, 0.66), P["taillight"]))
+
+    # Ruedas con llantas anchas y rines cromados
     for sx in (-1.38, 1.38):
         for sy in (-0.90, 0.90):
-            part(add_cyl("Tire", 0.34, 0.34, 0.24, 10, (sx, sy, 0.34), P["tire"], rot=(math.pi / 2, 0, 0)))
-            part(add_cyl("Rim", 0.18, 0.18, 0.26, 8, (sx, sy, 0.34), P["chrome"], rot=(math.pi / 2, 0, 0)))
+            part(add_cyl("Tire", 0.35, 0.35, 0.26, 12, (sx, sy, 0.35), P["tire"], rot=(math.pi / 2, 0, 0)))
+            part(add_cyl("Rim", 0.20, 0.20, 0.28, 10, (sx, sy, 0.35), P["chrome"], rot=(math.pi / 2, 0, 0)))
+
     if police:
-        part(add_box("LightbarBase", (0.26, 1.15, 0.08), (-0.15, 0, 1.54), P["steel"]))
-        part(add_box("SirenRed", (0.24, 0.44, 0.16), (-0.15, -0.32, 1.64), P["neon_red"]))
-        part(add_box("SirenBlue", (0.24, 0.44, 0.16), (-0.15, 0.32, 1.64), P["police_blue"]))
+        part(add_box("LightbarBase", (0.26, 1.15, 0.08), (-0.18, 0, 1.53), P["steel"]))
+        part(add_box("SirenRed", (0.24, 0.44, 0.16), (-0.18, -0.32, 1.63), P["neon_red"]))
+        part(add_box("SirenBlue", (0.24, 0.44, 0.16), (-0.18, 0.32, 1.63), P["police_blue"]))
     return parent
 
 
@@ -693,53 +738,100 @@ def add_streetlamp(P, loc, rot_z=0.0, height=5.8):
         obj.parent = parent
         return obj
 
-    part(add_cyl("PoleBase", 0.22, 0.14, 0.8, 8, (0, 0, 0.4), P["steel"]))
-    part(add_cyl("PoleShaft", 0.09, 0.06, height, 8, (0, 0, height * 0.5 + 0.4), P["steel"]))
-    part(add_box("PoleArm", (1.35, 0.09, 0.09), (0.65, 0, height + 0.35), P["steel"]))
-    part(add_box("LampHood", (0.52, 0.28, 0.12), (1.28, 0, height + 0.28), P["steel"]))
-    part(add_box("LampBulb", (0.42, 0.22, 0.10), (1.28, 0, height + 0.18), P["glow_amber"]))
+    part(add_cyl("PoleBase", 0.24, 0.14, 0.9, 8, (0, 0, 0.45), P["steel"]))
+    part(add_cyl("PoleShaft", 0.095, 0.06, height, 8, (0, 0, height * 0.5 + 0.45), P["steel"]))
+    part(add_box("PoleArm", (1.42, 0.09, 0.09), (0.68, 0, height + 0.40), P["steel"]))
+    part(add_box("PoleBrace", (0.90, 0.05, 0.05), (0.42, 0, height + 0.12), P["steel"], rot=(0, -0.55, 0)))
+    part(add_box("LampHood", (0.56, 0.30, 0.14), (1.32, 0, height + 0.32), P["steel"], bevel=0.03))
+    part(add_box("LampBulb", (0.44, 0.22, 0.10), (1.32, 0, height + 0.21), P["glow_amber"]))
     return parent
 
 
+def add_power_wire(P, p0, p1, sag=0.72, segs=8):
+    """Cable eléctrico colgante (catenaria 3D tubular) entre postes callejeros estilo Mafia III / Cali 1985."""
+    bm = bmesh.new()
+    r = 0.036
+    rings = []
+    for i in range(segs + 1):
+        t = i / segs
+        x = p0[0] + (p1[0] - p0[0]) * t
+        y = p0[1] + (p1[1] - p0[1]) * t
+        z = p0[2] + (p1[2] - p0[2]) * t - 4.0 * sag * t * (1.0 - t)
+        v0 = bm.verts.new((x, y, z + r))
+        v1 = bm.verts.new((x + r * 0.86, y + r * 0.86, z - r * 0.5))
+        v2 = bm.verts.new((x - r * 0.86, y - r * 0.86, z - r * 0.5))
+        rings.append((v0, v1, v2))
+    for i in range(segs):
+        a, b = rings[i], rings[i + 1]
+        bm.faces.new((a[0], a[1], b[1], b[0]))
+        bm.faces.new((a[1], a[2], b[2], b[1]))
+        bm.faces.new((a[2], a[0], b[0], b[2]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return link_mesh("PowerWire", bm, P["steel"], auto_uv=False)
+
+
 def add_palm_tree(P, loc, height=8.2, seed=1):
+    """Palma real caleña orgánica: tronco curvo segmentado, capitel verde y 12 pencas arqueadas en 2 niveles."""
     rng = random.Random(seed)
     parent = bpy.data.objects.new("PalmTree", None)
     bpy.context.collection.objects.link(parent)
     parent.location = loc
 
-    lean_x = rng.uniform(-0.14, 0.14)
-    lean_y = rng.uniform(-0.14, 0.14)
-    segs = 5
+    lean_x = rng.uniform(-0.15, 0.15)
+    lean_y = rng.uniform(-0.15, 0.15)
+    segs = 6
     seg_h = height / segs
     top_x, top_y = 0.0, 0.0
     for i in range(segs):
         t0, t1 = i / segs, (i + 1) / segs
-        cx = lean_x * height * (t0 + t1) * 0.5
-        cy = lean_y * height * (t0 + t1) * 0.5
-        r1 = 0.30 * (1.0 - 0.55 * t0)
-        r2 = 0.30 * (1.0 - 0.55 * t1)
-        o = add_cyl("PalmSeg", r1, r2, seg_h * 1.08, 7,
+        # Curvatura parabólica suave en el tronco
+        c0, c1 = t0 * t0, t1 * t1
+        cx = lean_x * height * (c0 + c1) * 0.5
+        cy = lean_y * height * (c0 + c1) * 0.5
+        r1 = 0.32 * (1.0 - 0.52 * t0)
+        r2 = 0.32 * (1.0 - 0.52 * t1)
+        o = add_cyl("PalmSeg", r1, r2, seg_h * 1.08, 8,
                     (cx, cy, (i + 0.5) * seg_h), P["trunk"],
-                    rot=(-lean_y * 0.65, lean_x * 0.65, 0))
+                    rot=(-lean_y * t1 * 0.9, lean_x * t1 * 0.9, 0))
         o.parent = parent
-        top_x, top_y = lean_x * height * t1, lean_y * height * t1
+        top_x, top_y = lean_x * height * c1, lean_y * height * c1
 
-    for i in range(8):
-        ang = (i / 8) * 2 * math.pi + rng.uniform(-0.15, 0.15)
-        flen = rng.uniform(2.6, 3.5)
-        bm = bmesh.new()
-        v0 = bm.verts.new((0, -0.14, 0))
-        v1 = bm.verts.new((0, 0.14, 0))
-        v2 = bm.verts.new((flen * 0.52, 0.42, 0.55))
-        v3 = bm.verts.new((flen * 0.52, -0.42, 0.55))
-        v4 = bm.verts.new((flen, 0.0, -0.55))
-        bm.faces.new((v0, v1, v2, v3))
-        bm.faces.new((v3, v2, v4))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        leaf = link_mesh("PalmFrond", bm, P["palm_leaf"],
-                         loc=(top_x, top_y, height),
-                         rot=(0, rng.uniform(-0.1, 0.18), ang))
-        leaf.parent = parent
+    # Capitel verde en la cima del tronco
+    crown = add_cyl("PalmCrown", 0.22, 0.16, 0.9, 8, (top_x, top_y, height + 0.25), P["palm_leaf"])
+    crown.parent = parent
+
+    # 12 Pencas arqueadas multi-segmento en 2 pisos (inferior caído + superior erguido)
+    bm_leaves = bmesh.new()
+    for tier, count, z_off, droop_z, flen_mul in ((0, 7, 0.2, -1.15, 1.05), (1, 5, 0.55, -0.35, 0.85)):
+        for i in range(count):
+            ang = (i / count) * 2 * math.pi + tier * 0.45 + rng.uniform(-0.14, 0.14)
+            ca, sa = math.cos(ang), math.sin(ang)
+            tx, ty = -sa, ca
+            flen = rng.uniform(2.8, 3.8) * flen_mul
+            # 4 secciones a lo largo de la penca con arco natural
+            prof = [
+                (0.00, 0.10, 0.00),
+                (0.32, 0.46, 0.55 + tier * 0.32),
+                (0.68, 0.38, 0.20 + droop_z * 0.45),
+                (1.00, 0.03, droop_z),
+            ]
+            ring_verts = []
+            for frac, hw, dz in prof:
+                px = top_x + ca * (flen * frac)
+                py = top_y + sa * (flen * frac)
+                pz = height + z_off + dz
+                # Ligeramente doblada en V para capturar luz realista
+                vl = bm_leaves.verts.new((px - tx * hw, py - ty * hw, pz - hw * 0.25))
+                vm = bm_leaves.verts.new((px, py, pz + 0.06))
+                vr = bm_leaves.verts.new((px + tx * hw, py + ty * hw, pz - hw * 0.25))
+                ring_verts.append((vl, vm, vr))
+            for k in range(len(ring_verts) - 1):
+                a, b = ring_verts[k], ring_verts[k + 1]
+                bm_leaves.faces.new((a[0], a[1], b[1], b[0]))
+                bm_leaves.faces.new((a[1], a[2], b[2], b[1]))
+    bmesh.ops.recalc_face_normals(bm_leaves, faces=bm_leaves.faces)
+    canopy = link_mesh("PalmCanopy", bm_leaves, P["palm_leaf"], auto_uv=False)
+    canopy.parent = parent
     return parent
 
 
@@ -756,11 +848,14 @@ def add_noir_building(P, loc, size, rot_z=0.0, mat_key="concrete_dk",
         obj.parent = parent
         return obj
 
-    part(add_box("BldgBody", (w, d, h), (0, 0, h * 0.5), P[mat_key]))
-    part(add_box("BldgCornice", (w + 0.5, d + 0.5, 0.55), (0, 0, h + 0.2), P["concrete"]))
+    # Cuerpo principal con ligero bisel + cornisa biselada y parapeto
+    part(add_box("BldgBody", (w, d, h), (0, 0, h * 0.5), P[mat_key], bevel=0.14))
+    part(add_box("BldgCornice", (w + 0.65, d + 0.65, 0.62), (0, 0, h + 0.22), P["concrete_lt"], bevel=0.08))
     if h > 10:
-        part(add_box("RoofBox", (w * 0.35, d * 0.35, 1.8), (w * 0.1, -d * 0.1, h + 1.1), P["steel"]))
+        part(add_box("RoofBox", (w * 0.34, d * 0.34, 1.9), (w * 0.1, -d * 0.1, h + 1.2), P["steel"], bevel=0.08))
+        part(add_cyl("WaterTank", 0.9, 0.9, 2.2, 10, (-w * 0.22, d * 0.16, h + 1.6), P["concrete_dk"]))
 
+    # Ventanas con marco oscuro hundido + repisa de concreto (combinadas para rendimiento!)
     floors = max(2, int(h // 3.4))
     cols = max(2, int(w // 2.8))
     for f in range(1, floors):
@@ -770,13 +865,16 @@ def add_noir_building(P, loc, size, rot_z=0.0, mat_key="concrete_dk",
                 continue
             wx = -w * 0.40 + (c + 0.5) * (w * 0.80 / cols)
             wmat = P["glow_window"] if rng.random() < 0.82 else P["glow_cool"]
-            part(add_box("WinF", (1.2, 0.14, 1.4), (wx, -d * 0.5 - 0.05, wz), wmat))
-            if rng.random() < 0.5:
+            # Marco + repisa + vidrio frontal
+            part(add_box("WinFrameF", (1.42, 0.22, 1.62), (wx, -d * 0.5 - 0.02, wz), P["steel"]))
+            part(add_box("WinSillF", (1.56, 0.30, 0.16), (wx, -d * 0.5 - 0.08, wz - 0.82), P["concrete_lt"]))
+            part(add_box("WinF", (1.16, 0.14, 1.36), (wx, -d * 0.5 - 0.10, wz), wmat))
+            if rng.random() < 0.45:
                 part(add_box("WinB", (1.2, 0.14, 1.4), (wx, d * 0.5 + 0.05, wz), wmat))
 
     if neon_key is not None:
         nw = min(w * 0.65, 7.5)
-        part(add_box("NeonBacking", (nw + 0.6, 0.25, 1.8), (0, -d * 0.5 - 0.22, min(h - 1.2, 5.2)), P["steel"]))
+        part(add_box("NeonBacking", (nw + 0.6, 0.25, 1.8), (0, -d * 0.5 - 0.22, min(h - 1.2, 5.2)), P["steel"], bevel=0.05))
         part(add_box("NeonTube1", (nw, 0.16, 0.36), (0, -d * 0.5 - 0.36, min(h - 0.9, 5.55)), P[neon_key]))
         part(add_box("NeonTube2", (nw * 0.72, 0.16, 0.28), (0, -d * 0.5 - 0.36, min(h - 1.5, 4.85)), P[neon_key]))
     return parent
@@ -1110,10 +1208,13 @@ def build_cayzedo():
     for sx in (-18, 0, 18):
         for sy in (-18, 18):
             add_streetlamp(P, (sx, sy, 0.4), rot_z=math.pi * 0.5 if sy < 0 else -math.pi * 0.5, height=5.2)
-    add_box("CathedralMain", (16, 26, 13), (32, 0, 6.5), P["stucco"])
-    add_box("CathedralPediment", (2.5, 16, 4.2), (24.5, 0, 14.5), P["concrete_lt"])
+    for sy in (-18, 18):
+        add_power_wire(P, (-18, sy, 5.7), (0, sy, 5.7), sag=0.65)
+        add_power_wire(P, (0, sy, 5.7), (18, sy, 5.7), sag=0.65)
+    add_box("CathedralMain", (16, 26, 13), (32, 0, 6.5), P["stucco"], bevel=0.16)
+    add_box("CathedralPediment", (2.5, 16, 4.2), (24.5, 0, 14.5), P["concrete_lt"], bevel=0.12)
     for sy in (-8.5, 8.5):
-        add_box("BellTower", (5.5, 5.5, 22), (26.5, sy, 11), P["stucco"])
+        add_box("BellTower", (5.5, 5.5, 22), (26.5, sy, 11), P["stucco"], bevel=0.12)
         add_cyl("BellDome", 2.4, 0.4, 3.6, 12, (26.5, sy, 23.6), P["brass"])
         add_box("BellArch", (0.6, 2.2, 3.4), (23.7, sy, 17.5), P["glow_window"])
     for side in (-1, 1):
@@ -1121,7 +1222,7 @@ def build_cayzedo():
                           rot_z=0 if side > 0 else math.pi,
                           mat_key="stucco_warm", lit_ratio=0.55, neon_key="neon_gold" if side < 0 else None, seed=20 + side)
         for x in range(-12, 15, 4):
-            add_box("ColArcade", (0.8, 0.8, 4.2), (x, side * 25.5, 2.1), P["concrete_lt"])
+            add_box("ColArcade", (0.8, 0.8, 4.2), (x, side * 25.5, 2.1), P["concrete_lt"], bevel=0.06)
     add_noir_building(P, (-32, -8, 0), (12, 18, 12), rot_z=-math.pi * 0.5, mat_key="stucco", lit_ratio=0.45, seed=31)
     add_noir_building(P, (-32, 11, 0), (12, 15, 14), rot_z=-math.pi * 0.5, mat_key="concrete", lit_ratio=0.45, neon_key="neon_green", seed=32)
     add_vintage_car(P, (-14, -22.5, 0), rot_z=0.04, body_key="car_black")
@@ -1135,22 +1236,22 @@ def build_torre():
     P = build_palette()
     add_cyl("CityBase", 85, 85, 0.5, 64, (0, 0, -0.25), P["asphalt"])
     add_box("RiverCali", (140, 14, 0.35), (0, -24, -0.05), P["water"])
-    add_box("RiverBankN", (140, 2.5, 0.85), (0, -16.5, 0.35), P["concrete_dk"])
-    add_box("RiverBankS", (140, 2.5, 0.85), (0, -31.5, 0.35), P["concrete_dk"])
+    add_box("RiverBankN", (140, 2.5, 0.85), (0, -16.5, 0.35), P["concrete_dk"], bevel=0.08)
+    add_box("RiverBankS", (140, 2.5, 0.85), (0, -31.5, 0.35), P["concrete_dk"], bevel=0.08)
     add_box("BridgeDeck", (16, 19, 0.9), (0, -24, 0.65), P["asphalt"])
-    add_box("BridgeRailL", (0.6, 19, 1.3), (-7.8, -24, 1.4), P["concrete_lt"])
-    add_box("BridgeRailR", (0.6, 19, 1.3), (7.8, -24, 1.4), P["concrete_lt"])
-    add_box("TorrePodium", (30, 22, 6.5), (0, 6, 3.25), P["concrete"])
+    add_box("BridgeRailL", (0.6, 19, 1.3), (-7.8, -24, 1.4), P["concrete_lt"], bevel=0.08)
+    add_box("BridgeRailR", (0.6, 19, 1.3), (7.8, -24, 1.4), P["concrete_lt"], bevel=0.08)
+    add_box("TorrePodium", (30, 22, 6.5), (0, 6, 3.25), P["concrete"], bevel=0.16)
     add_box("TorreLobby", (22, 1.0, 4.2), (0, -5.2, 2.5), P["glow_window"])
-    add_box("TorreCanopy", (18, 5.5, 0.6), (0, -7.2, 4.8), P["steel"])
+    add_box("TorreCanopy", (18, 5.5, 0.6), (0, -7.2, 4.8), P["steel"], bevel=0.06)
     tw, td, th = 22.0, 13.5, 56.0
     add_box("TorreCore", (tw - 0.8, td - 0.8, th), (0, 6, 6.5 + th * 0.5), P["glass_dark"])
     for i in range(9):
         rx = -tw * 0.48 + i * (tw * 0.96 / 8)
-        add_box(f"RibF_{i}", (0.75, 1.1, th + 1.0), (rx, 6 - td * 0.5, 6.5 + th * 0.5), P["concrete_lt"])
-        add_box(f"RibB_{i}", (0.75, 1.1, th + 1.0), (rx, 6 + td * 0.5, 6.5 + th * 0.5), P["concrete_lt"])
+        add_box(f"RibF_{i}", (0.75, 1.1, th + 1.0), (rx, 6 - td * 0.5, 6.5 + th * 0.5), P["concrete_lt"], bevel=0.06)
+        add_box(f"RibB_{i}", (0.75, 1.1, th + 1.0), (rx, 6 + td * 0.5, 6.5 + th * 0.5), P["concrete_lt"], bevel=0.06)
     for fz in range(10, 62, 5):
-        add_box(f"Slab_{fz}", (tw + 0.4, td + 0.4, 0.55), (0, 6, fz), P["concrete"])
+        add_box(f"Slab_{fz}", (tw + 0.4, td + 0.4, 0.55), (0, 6, fz), P["concrete"], bevel=0.05)
     rng = random.Random(1985)
     for fz in range(11, 61, 2):
         for col in range(8):
@@ -1160,7 +1261,7 @@ def build_torre():
                 add_box("TorreWin", (1.6, 0.25, 1.15), (wx, 6 - td * 0.5 - 0.15, fz), wmat)
                 if rng.random() < 0.5:
                     add_box("TorreWinB", (1.6, 0.25, 1.15), (wx, 6 + td * 0.5 + 0.15, fz), wmat)
-    add_box("TorreCrown", (tw + 0.6, td + 0.6, 3.2), (0, 6, 63.5), P["concrete_dk"])
+    add_box("TorreCrown", (tw + 0.6, td + 0.6, 3.2), (0, 6, 63.5), P["concrete_dk"], bevel=0.14)
     add_sign_plane("TorreNeonSign", 15.5, 3.6, (0, 6 - td * 0.5 - 0.5, 63.8), P["sign_torre"])
     add_sign_plane("TorreLobbySign", 12.0, 2.8, (0, -7.2, 6.2), P["sign_torre"])
     add_cyl("TorreMast", 0.35, 0.08, 15.0, 8, (0, 6, 72.5), P["steel"])
@@ -1177,10 +1278,16 @@ def build_torre():
     add_vintage_car(P, (8.2, -10.4, 0), rot_z=-0.22, body_key="car_burgundy")
     add_vintage_car(P, (-2.8, -24.0, 0.72), rot_z=math.pi * 0.5, body_key="car_black")
     add_vintage_car(P, (3.2, -26.5, 0.72), rot_z=-math.pi * 0.5, body_key="car_cream")
-    for sx in (-28, -14, 14, 28):
+    poles_x = (-28, -14, 14, 28)
+    for sx in poles_x:
         add_streetlamp(P, (sx, -15.2, 0), rot_z=-math.pi * 0.5, height=6.0)
         add_streetlamp(P, (sx, -32.8, 0), rot_z=math.pi * 0.5, height=6.0)
         add_palm_tree(P, (sx + 4, -14.8, 0), height=9.0, seed=860 + sx)
+    # Cables eléctricos colgantes a lo largo del bulevar del Río Cali
+    for i in range(len(poles_x) - 1):
+        for py in (-15.2, -32.8):
+            add_power_wire(P, (poles_x[i], py, 6.2), (poles_x[i + 1], py, 6.2), sag=0.82)
+            add_power_wire(P, (poles_x[i], py, 5.7), (poles_x[i + 1], py, 5.7), sag=0.95)
     export_glb("torre.glb")
 
 
@@ -1190,16 +1297,16 @@ def build_fiscalia():
     add_cyl("CourtGround", 78, 78, 0.5, 64, (0, 0, -0.25), P["asphalt"])
     add_box("CourtPlaza", (54, 42, 0.35), (0, -2, 0.15), P["sidewalk"])
     for i in range(6):
-        add_box(f"Step_{i}", (32 - i * 0.5, 10 - i * 1.1, 0.45), (0, 4 + i * 0.55, 0.35 + i * 0.42), P["concrete_lt"])
-    add_box("CourtMain", (36, 18, 22), (0, 17, 13.5), P["concrete"])
-    add_box("CourtWingL", (16, 14, 16), (-25, 16, 8.2), P["concrete_dk"])
-    add_box("CourtWingR", (16, 14, 16), (25, 16, 8.2), P["concrete_dk"])
-    add_box("CourtEntablature", (38, 6.5, 3.2), (0, 9.2, 23.2), P["concrete_lt"])
-    add_box("CourtRoofBand", (39, 19, 1.4), (0, 17, 25.0), P["concrete_dk"])
+        add_box(f"Step_{i}", (32 - i * 0.5, 10 - i * 1.1, 0.45), (0, 4 + i * 0.55, 0.35 + i * 0.42), P["concrete_lt"], bevel=0.05)
+    add_box("CourtMain", (36, 18, 22), (0, 17, 13.5), P["concrete"], bevel=0.14)
+    add_box("CourtWingL", (16, 14, 16), (-25, 16, 8.2), P["concrete_dk"], bevel=0.12)
+    add_box("CourtWingR", (16, 14, 16), (25, 16, 8.2), P["concrete_dk"], bevel=0.12)
+    add_box("CourtEntablature", (38, 6.5, 3.2), (0, 9.2, 23.2), P["concrete_lt"], bevel=0.12)
+    add_box("CourtRoofBand", (39, 19, 1.4), (0, 17, 25.0), P["concrete_dk"], bevel=0.08)
     for i in range(8):
         cx = -14 + i * 4.0
-        add_cyl(f"Column_{i}", 0.82, 0.72, 18.5, 12, (cx, 7.6, 12.2), P["concrete_lt"])
-        add_box(f"ColCap_{i}", (2.0, 2.0, 0.8), (cx, 7.6, 21.6), P["concrete_lt"])
+        add_cyl(f"Column_{i}", 0.82, 0.72, 18.5, 14, (cx, 7.6, 12.2), P["concrete_lt"])
+        add_box(f"ColCap_{i}", (2.0, 2.0, 0.8), (cx, 7.6, 21.6), P["concrete_lt"], bevel=0.06)
     for fz in (7.0, 12.5, 18.0):
         for cx in range(-12, 15, 4):
             wmat = P["glow_cool"] if (fz == 12.5 and cx in (-4, 0, 4)) else P["glow_window"]
@@ -1211,8 +1318,11 @@ def build_fiscalia():
     add_vintage_car(P, (-4.5, -15.5, 0.25), rot_z=1.15, police=True)
     add_vintage_car(P, (6.5, -16.0, 0.25), rot_z=2.05, police=True)
     add_vintage_car(P, (-22, -16.5, 0.25), rot_z=0.25, body_key="car_black")
-    for sx in (-24, -12, 12, 24):
+    court_poles = (-24, -12, 12, 24)
+    for sx in court_poles:
         add_streetlamp(P, (sx, -22, 0), rot_z=math.pi * 0.5, height=6.0)
+    for i in range(len(court_poles) - 1):
+        add_power_wire(P, (court_poles[i], -22, 6.2), (court_poles[i + 1], -22, 6.2), sag=0.75)
     add_city_ring(P, inner_r=48, outer_r=72, count=16, min_h=9, max_h=22, seed=950, neon_chance=0.20)
     export_glb("fiscalia.glb")
 

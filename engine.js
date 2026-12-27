@@ -508,31 +508,57 @@ const WorldEngine = (() => {
   }
   const beamTex = createBeamTexture();
 
-  // Geometrías compartidas para autos de tráfico animados (estilo Mafia III)
-  const carBodyGeo = new THREE.BoxGeometry(4.2, 0.72, 1.8);
-  const carTopGeo = new THREE.BoxGeometry(2.0, 0.56, 1.55);
-  const carLampGeo = new THREE.BoxGeometry(0.18, 0.22, 0.36);
+  // Geometrías compartidas para autos de tráfico animados (silueta esculpida estilo Mafia III)
+  const carBodyGeo = new THREE.BoxGeometry(4.45, 0.64, 1.84);
+  const carTopGeo = new THREE.CylinderGeometry(0.74, 1.15, 0.56, 4);
+  carTopGeo.rotateY(Math.PI * 0.25);
+  carTopGeo.scale(1.18, 1.0, 0.92);
+  const carRoofGeo = new THREE.BoxGeometry(1.32, 0.10, 1.32);
+  const carBumperGeo = new THREE.BoxGeometry(0.22, 0.20, 1.92);
+  const carLampGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.14, 8);
+  carLampGeo.rotateZ(Math.PI * 0.5);
+  const carTailGeo = new THREE.BoxGeometry(0.14, 0.18, 0.42);
+  const carWheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10);
+  carWheelGeo.rotateX(Math.PI * 0.5);
+
   const carBodyMats = [0x141416, 0x3b1012, 0x102c18, 0x5c4f3d].map(c =>
-    new THREE.MeshStandardMaterial({ color: c, roughness: 0.2, metalness: 0.6 })
+    new THREE.MeshStandardMaterial({ color: c, roughness: 0.16, metalness: 0.62 })
   );
+  const carGlassMat = new THREE.MeshStandardMaterial({ color: 0x0a1014, roughness: 0.08, metalness: 0.85 });
+  const carChromeMat = new THREE.MeshStandardMaterial({ color: 0xc8c6c0, roughness: 0.12, metalness: 0.96 });
+  const carTireMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.88 });
   const carHeadMat = new THREE.MeshBasicMaterial({ color: 0xfff0c4 });
   const carTailMat = new THREE.MeshBasicMaterial({ color: 0xff241c });
   const flashGeo = new THREE.SphereGeometry(0.42, 6, 6);
 
   function spawnTrafficCar(axis, fixedCoord, y, minVal, maxVal, speed, dir, colorIdx) {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(carBodyGeo, carBodyMats[colorIdx % carBodyMats.length]);
-    body.position.y = 0.6;
-    const top = new THREE.Mesh(carTopGeo, carBodyMats[colorIdx % carBodyMats.length]);
-    top.position.set(-0.2, 1.15, 0);
-    g.add(body, top);
-    [-0.58, 0.58].forEach(z => {
+    const bMat = carBodyMats[colorIdx % carBodyMats.length];
+    const body = new THREE.Mesh(carBodyGeo, bMat);
+    body.position.y = 0.58;
+    const cabin = new THREE.Mesh(carTopGeo, carGlassMat);
+    cabin.position.set(-0.18, 1.12, 0);
+    const roof = new THREE.Mesh(carRoofGeo, bMat);
+    roof.position.set(-0.18, 1.42, 0);
+    const bf = new THREE.Mesh(carBumperGeo, carChromeMat); bf.position.set(2.26, 0.42, 0);
+    const br = new THREE.Mesh(carBumperGeo, carChromeMat); br.position.set(-2.26, 0.42, 0);
+    g.add(body, cabin, roof, bf, br);
+
+    [-0.72, -0.50, 0.50, 0.72].forEach(z => {
       const hl = new THREE.Mesh(carLampGeo, carHeadMat);
-      hl.position.set(2.12, 0.65, z);
-      const tl = new THREE.Mesh(carLampGeo, carTailMat);
-      tl.position.set(-2.12, 0.65, z);
-      g.add(hl, tl);
+      hl.position.set(2.23, 0.66, z);
+      g.add(hl);
     });
+    [-0.64, 0.64].forEach(z => {
+      const tl = new THREE.Mesh(carTailGeo, carTailMat);
+      tl.position.set(-2.23, 0.65, z);
+      g.add(tl);
+    });
+    [-1.36, 1.36].forEach(x => [-0.88, 0.88].forEach(z => {
+      const w = new THREE.Mesh(carWheelGeo, carTireMat);
+      w.position.set(x, 0.34, z);
+      g.add(w);
+    }));
     const headLight = new THREE.PointLight(0xffdd99, 1.4, 14);
     headLight.position.set(3.2, 0.8, 0);
     g.add(headLight);
@@ -663,6 +689,8 @@ const WorldEngine = (() => {
   }
 
   function clearFx() {
+    const sharedGeos = new Set([carBodyGeo, carTopGeo, carRoofGeo, carBumperGeo, carLampGeo, carTailGeo, carWheelGeo, flashGeo]);
+    const sharedMats = new Set([...carBodyMats, carGlassMat, carChromeMat, carTireMat, carHeadMat, carTailMat]);
     while (fxGroup.children.length) {
       const ch = fxGroup.children[0];
       fxGroup.remove(ch);
@@ -670,10 +698,10 @@ const WorldEngine = (() => {
         const rt = ch.getRenderTarget();
         if (rt) rt.dispose();
       }
-      if (ch.geometry && ch.geometry !== carBodyGeo && ch.geometry !== carTopGeo && ch.geometry !== carLampGeo && ch.geometry !== flashGeo) {
+      if (ch.geometry && !sharedGeos.has(ch.geometry)) {
         ch.geometry.dispose();
       }
-      if (ch.material && !carBodyMats.includes(ch.material) && ch.material !== carHeadMat && ch.material !== carTailMat) {
+      if (ch.material && !sharedMats.has(ch.material)) {
         ch.material.dispose();
       }
     }
@@ -828,7 +856,7 @@ const WorldEngine = (() => {
 
     setLoaderVisible(true, `Cargando escena Blender 3D · ${p.name}`);
     gltfLoader.load(
-      p.model + '?v=4',
+      p.model + '?v=5',
       gltf => {
         const root = prepModel(gltf.scene);
         modelCache.set(p.model, root);
