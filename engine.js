@@ -6,6 +6,11 @@ const WorldEngine = (() => {
       model: 'models/cayzedo.glb',
       camPos: [-36, 20, 38],
       target: [0, 5, 0],
+      fp: {
+        pos: [-11, 2.25, 11],
+        lookAt: [8, 5.2, -3],
+        bounds: { minX: -19, maxX: 16, minZ: -17, maxZ: 17, y: 2.25 },
+      },
       mood: {
         skyTop: 0x160e0a,
         skyHorizon: 0x5c3318,
@@ -33,6 +38,11 @@ const WorldEngine = (() => {
       model: 'models/pascual.glb',
       camPos: [22, 13, 18],
       target: [-14, 4, -2],
+      fp: {
+        pos: [15, 2.05, 9],
+        lookAt: [-16, 4.8, -2],
+        bounds: { minX: -21, maxX: 21, minZ: -13, maxZ: 13, y: 2.05 },
+      },
       cams: [
         { label: 'Cancha',   pos: [22, 13, 18],   target: [-14, 4, -2] },
         { label: 'Aérea',    pos: [66, 64, 70],   target: [0, 5, 0] },
@@ -70,6 +80,11 @@ const WorldEngine = (() => {
       model: 'models/bombonera.glb',
       camPos: [-18, 12, 16],
       target: [14, 7, -2],
+      fp: {
+        pos: [-12, 2.0, 9],
+        lookAt: [22, 9.5, -2],
+        bounds: { minX: -22, maxX: 21, minZ: -13.5, maxZ: 13.5, y: 2.0 },
+      },
       cams: [
         { label: 'Cancha',   pos: [-18, 12, 16],  target: [14, 7, -2] },
         { label: 'Aérea',    pos: [-64, 68, 66],  target: [4, 8, 0] },
@@ -106,6 +121,11 @@ const WorldEngine = (() => {
       model: 'models/torre.glb',
       camPos: [-48, 28, 66],
       target: [0, 22, -4],
+      fp: {
+        pos: [-11, 2.1, 16.5],
+        lookAt: [1, 18.0, -4],
+        bounds: { minX: -28, maxX: 28, minZ: 8.5, maxZ: 17.5, y: 2.1 },
+      },
       cams: [
         { label: 'Aérea',    pos: [-48, 28, 66],  target: [0, 22, -4] },
         { label: 'Calle',    pos: [-24, 9.5, 45], target: [2, 11, 2] },
@@ -140,6 +160,11 @@ const WorldEngine = (() => {
       model: 'models/fiscalia.glb',
       camPos: [-34, 20, 48],
       target: [0, 9, -8],
+      fp: {
+        pos: [-2, 2.1, 21],
+        lookAt: [0, 9.5, -10],
+        bounds: { minX: -22, maxX: 22, minZ: 0, maxZ: 27, y: 2.1 },
+      },
       mood: {
         skyTop: 0x05080f,
         skyHorizon: 0x1b2330,
@@ -168,6 +193,11 @@ const WorldEngine = (() => {
       model: 'models/saopaulo.glb',
       camPos: [22, 13, 18],
       target: [-14, 4, -2],
+      fp: {
+        pos: [15, 2.05, 9],
+        lookAt: [-16, 5.0, -2],
+        bounds: { minX: -21, maxX: 21, minZ: -13, maxZ: 13, y: 2.05 },
+      },
       cams: [
         { label: 'Cancha',   pos: [22, 13, 18],   target: [-14, 4, -2] },
         { label: 'Aérea',    pos: [66, 66, 70],   target: [0, 6, 0] },
@@ -205,6 +235,11 @@ const WorldEngine = (() => {
       model: 'models/palmaseca.glb',
       camPos: [23, 13, 19],
       target: [-14, 4, -2],
+      fp: {
+        pos: [16, 2.1, 9],
+        lookAt: [-24, 6.5, -3],
+        bounds: { minX: -23, maxX: 23, minZ: -14, maxZ: 14, y: 2.1 },
+      },
       cams: [
         { label: 'Cancha',   pos: [23, 13, 19],   target: [-14, 4, -2] },
         { label: 'Aérea',    pos: [70, 68, 74],   target: [0, 6, -6] },
@@ -243,6 +278,11 @@ const WorldEngine = (() => {
       model: 'models/carcel.glb',
       camPos: [-42, 26, 48],
       target: [0, 6, 0],
+      fp: {
+        pos: [5, 2.05, 12],
+        lookAt: [-8, 7.5, -10],
+        bounds: { minX: -11, maxX: 11, minZ: -7, maxZ: 16, y: 2.05 },
+      },
       mood: {
         skyTop: 0x050607,
         skyHorizon: 0x1b1917,
@@ -277,7 +317,7 @@ const WorldEngine = (() => {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x160c0a, 0.0065);
 
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 600);
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.25, 600);
   camera.position.set(-48, 28, 62);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -844,27 +884,217 @@ const WorldEngine = (() => {
   let customState = { scale: 1, rotDeg: 0, altOffset: 0 };
   let currentKey = 'torre';
   let camIndex = 0;
+  let camLabel = 'Aérea';
   let svOpen = false;
   let loadToken = 0;
+
+  // ---------- Estado de Primera Persona (WASD + Arrastrar para mirar 360°) ----------
+  let fpMode = false;
+  const fpState = {
+    pos: new THREE.Vector3(),
+    vel: new THREE.Vector3(),
+    yaw: 0,
+    pitch: 0,
+    targetYaw: 0,
+    targetPitch: 0,
+    bobPhase: 0,
+    bobAmp: 0,
+    bounds: { minX: -20, maxX: 20, minZ: -20, maxZ: 20, y: 2.0 },
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+  };
+  const fpKeys = { w: false, a: false, s: false, d: false, shift: false, q: false, e: false };
+  const FP_FOV = 56;
+  const ORBIT_FOV = 44;
+
+  function computeYawPitch(fromArr, toArr) {
+    const dx = toArr[0] - fromArr[0];
+    const dy = toArr[1] - fromArr[1];
+    const dz = toArr[2] - fromArr[2];
+    const horiz = Math.hypot(dx, dz) || 1;
+    return {
+      yaw: Math.atan2(-dx, -dz),
+      pitch: Math.max(-0.68, Math.min(0.78, Math.atan2(dy, horiz))),
+    };
+  }
+
+  function isOverlayBlockingInput() {
+    if (svOpen) return true;
+    const startEl = document.getElementById('screen-start');
+    const endEl = document.getElementById('screen-end');
+    if (startEl && startEl.classList.contains('active')) return true;
+    if (endEl && endEl.classList.contains('active')) return true;
+    if (document.querySelector('dialog[open]')) return true;
+    return false;
+  }
+
+  function interruptGlideIntoFp() {
+    if (!camAnim.active || !fpMode) return;
+    camAnim.active = false;
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const horiz = Math.hypot(dir.x, dir.z) || 1;
+    fpState.yaw = fpState.targetYaw = Math.atan2(-dir.x, -dir.z);
+    fpState.pitch = fpState.targetPitch = Math.max(-0.68, Math.min(0.78, Math.atan2(dir.y, horiz)));
+    const b = fpState.bounds;
+    fpState.pos.set(
+      Math.max(b.minX, Math.min(b.maxX, camera.position.x)),
+      b.y,
+      Math.max(b.minZ, Math.min(b.maxZ, camera.position.z))
+    );
+    camera.rotation.order = 'YXZ';
+  }
+
+  // Controles de teclado para caminar en primera persona
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp') fpKeys.w = true;
+    else if (k === 's' || e.key === 'ArrowDown') fpKeys.s = true;
+    else if (k === 'a' || e.key === 'ArrowLeft') fpKeys.a = true;
+    else if (k === 'd' || e.key === 'ArrowRight') fpKeys.d = true;
+    else if (k === 'q') fpKeys.q = true;
+    else if (k === 'e') fpKeys.e = true;
+    else if (e.key === 'Shift') fpKeys.shift = true;
+    else return;
+    if (fpMode && !isOverlayBlockingInput()) {
+      interruptGlideIntoFp();
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp') fpKeys.w = false;
+    else if (k === 's' || e.key === 'ArrowDown') fpKeys.s = false;
+    else if (k === 'a' || e.key === 'ArrowLeft') fpKeys.a = false;
+    else if (k === 'd' || e.key === 'ArrowRight') fpKeys.d = false;
+    else if (k === 'q') fpKeys.q = false;
+    else if (k === 'e') fpKeys.e = false;
+    else if (e.key === 'Shift') fpKeys.shift = false;
+  });
+
+  window.addEventListener('blur', () => {
+    fpKeys.w = fpKeys.a = fpKeys.s = fpKeys.d = fpKeys.shift = fpKeys.q = fpKeys.e = false;
+    fpState.dragging = false;
+  });
+
+  // Mirar 360° arrastrando en el lienzo (sin bloquear el puntero para mantener botones clicables)
+  renderer.domElement.addEventListener('pointerdown', e => {
+    if (!fpMode || svOpen || e.button !== 0) return;
+    interruptGlideIntoFp();
+    fpState.dragging = true;
+    fpState.lastX = e.clientX;
+    fpState.lastY = e.clientY;
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!fpState.dragging || !fpMode) return;
+    const dx = e.clientX - fpState.lastX;
+    const dy = e.clientY - fpState.lastY;
+    fpState.lastX = e.clientX;
+    fpState.lastY = e.clientY;
+    fpState.targetYaw -= dx * 0.0044;
+    fpState.targetPitch = Math.max(-0.68, Math.min(0.78, fpState.targetPitch - dy * 0.0036));
+  });
+
+  window.addEventListener('pointerup', () => { fpState.dragging = false; });
+  window.addEventListener('pointercancel', () => { fpState.dragging = false; });
 
   // Transición suave de cámara
   const camAnim = {
     active: false,
     t: 0,
-    dur: 1.35,
+    dur: 1.25,
     fromPos: new THREE.Vector3(),
     toPos: new THREE.Vector3(),
     fromTarget: new THREE.Vector3(),
     toTarget: new THREE.Vector3(),
+    toFp: false,
   };
+  const tmpTarget = new THREE.Vector3();
 
-  function glideCamera(posArr, targetArr) {
+  function glideCamera(posArr, targetArr, opts = {}) {
+    if (fpMode && !opts.toFp) {
+      // Al salir de Primera Persona hacia órbita, proyectamos un punto objetivo al frente para suavizar el giro
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      controls.target.copy(camera.position).addScaledVector(dir, 16);
+    }
     camAnim.fromPos.copy(camera.position);
     camAnim.toPos.set(...posArr);
     camAnim.fromTarget.copy(controls.target);
     camAnim.toTarget.set(...targetArr);
     camAnim.t = 0;
+    camAnim.dur = opts.dur || (opts.toFp ? 0.95 : 1.25);
+    camAnim.toFp = Boolean(opts.toFp);
     camAnim.active = true;
+  }
+
+  function getCameraPresets(p) {
+    const list = [];
+    if (p.fp) {
+      list.push({ label: '1ra Persona', mode: 'fp', fp: p.fp });
+    }
+    if (p.cams && p.cams.length) {
+      p.cams.forEach(c => list.push({ label: c.label, mode: 'orbit', pos: c.pos, target: c.target }));
+    } else {
+      list.push({ label: 'Aérea', mode: 'orbit', pos: p.camPos, target: p.target });
+    }
+    return list;
+  }
+
+  function applyPreset(preset, instant = false) {
+    if (!preset) return 'Aérea';
+    camLabel = preset.label;
+    if (preset.mode === 'fp' && preset.fp) {
+      const fp = preset.fp;
+      const yp = computeYawPitch(fp.pos, fp.lookAt);
+      fpState.pos.set(...fp.pos);
+      fpState.vel.set(0, 0, 0);
+      fpState.yaw = fpState.targetYaw = yp.yaw;
+      fpState.pitch = fpState.targetPitch = yp.pitch;
+      fpState.bounds = { ...fp.bounds };
+      fpState.bobPhase = 0;
+      fpState.bobAmp = 0;
+      fpMode = true;
+      controls.enabled = false;
+
+      if (instant) {
+        camAnim.active = false;
+        camera.position.copy(fpState.pos);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.set(fpState.pitch, fpState.yaw, 0);
+      } else {
+        // Guardamos el punto que está mirando ahora para que el deslizamiento hacia el suelo sea fluido
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        controls.target.copy(camera.position).addScaledVector(dir, 14);
+        glideCamera(fp.pos, fp.lookAt, { toFp: true, dur: 0.95 });
+      }
+    } else {
+      const wasFp = fpMode;
+      fpMode = false;
+      fpState.dragging = false;
+      camera.rotation.order = 'XYZ';
+      if (wasFp) {
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        controls.target.copy(camera.position).addScaledVector(dir, 16);
+      }
+      controls.enabled = true;
+      if (instant) {
+        camAnim.active = false;
+        camera.position.set(...preset.pos);
+        controls.target.set(...preset.target);
+        controls.update();
+      } else {
+        glideCamera(preset.pos, preset.target, { toFp: false, dur: 1.15 });
+      }
+    }
+    return camLabel;
   }
 
   function showStageModel(root) {
@@ -899,12 +1129,17 @@ const WorldEngine = (() => {
     }
   }
 
-  function flyTo(key) {
+  function flyTo(key, opts = {}) {
     currentKey = PLACES[key] ? key : 'torre';
-    camIndex = 0;
     const p = PLACES[currentKey];
+    const presets = getCameraPresets(p);
+    const desiredMode = opts.mode || (fpMode ? 'fp' : 'orbit');
+    let idx = presets.findIndex(pr => pr.mode === desiredMode);
+    if (idx < 0) idx = 0;
+    camIndex = idx;
+
     applyMood(p.mood, currentKey);
-    glideCamera(p.camPos, p.target);
+    applyPreset(presets[camIndex], Boolean(opts.instant));
 
     if (svOpen) {
       if (p.sv) svEl.src = p.sv;
@@ -963,6 +1198,10 @@ const WorldEngine = (() => {
         customModel = group;
         customState = { scale: 1, rotDeg: 0, altOffset: 0 };
         showStageModel(group);
+        fpMode = false;
+        controls.enabled = true;
+        camera.rotation.order = 'XYZ';
+        camLabel = 'Modelo .GLB';
         glideCamera([-58, 34, 62], [0, 8, 0]);
         setStreetView(false);
         setLoaderVisible(false);
@@ -1008,20 +1247,25 @@ const WorldEngine = (() => {
   function cycleCamera() {
     const p = PLACES[currentKey];
     if (!p) return 'Aérea';
-    if (p.cams && p.cams.length > 1) {
-      camIndex = (camIndex + 1) % p.cams.length;
-      const preset = p.cams[camIndex];
-      glideCamera(preset.pos, preset.target);
-      return preset.label;
-    }
-    glideCamera(p.camPos, p.target);
-    return 'Aérea';
+    const presets = getCameraPresets(p);
+    camIndex = (camIndex + 1) % presets.length;
+    return applyPreset(presets[camIndex]);
+  }
+
+  function setFirstPerson(enable) {
+    const p = PLACES[currentKey];
+    if (!p) return camLabel;
+    const presets = getCameraPresets(p);
+    const idx = presets.findIndex(pr => pr.mode === (enable ? 'fp' : 'orbit'));
+    camIndex = idx >= 0 ? idx : 0;
+    return applyPreset(presets[camIndex]);
   }
 
   function resetCamera() {
     const p = PLACES[currentKey];
-    camIndex = 0;
-    if (p) glideCamera(p.camPos, p.target);
+    if (!p) return;
+    const presets = getCameraPresets(p);
+    applyPreset(presets[camIndex] || presets[0]);
   }
 
   // ---------- Bucle de animación 60fps ----------
@@ -1031,14 +1275,90 @@ const WorldEngine = (() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.getElapsedTime();
 
-    // Transición suave de cámara
+    // Ajuste suave del campo de visión (FOV 56° en Primera Persona, 44° en vista aérea/órbita)
+    const desiredFov = fpMode ? FP_FOV : ORBIT_FOV;
+    if (Math.abs(camera.fov - desiredFov) > 0.05) {
+      camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 6.5);
+      camera.updateProjectionMatrix();
+    }
+
+    // Transición suave de cámara / Control en Primera Persona / Órbita cinematográfica
     if (camAnim.active) {
       camAnim.t += dt / camAnim.dur;
       const k = Math.min(camAnim.t, 1);
       const ease = 1 - Math.pow(1 - k, 3);
       camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
-      controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
-      if (k >= 1) camAnim.active = false;
+      tmpTarget.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+      if (camAnim.toFp) {
+        camera.lookAt(tmpTarget);
+      } else {
+        controls.target.copy(tmpTarget);
+      }
+      if (k >= 1) {
+        camAnim.active = false;
+        if (camAnim.toFp && fpMode) {
+          camera.rotation.order = 'YXZ';
+          camera.rotation.set(fpState.pitch, fpState.yaw, 0);
+        }
+      }
+    } else if (fpMode) {
+      // Giro opcional con teclado (Q / E)
+      if (!isOverlayBlockingInput()) {
+        if (fpKeys.q) fpState.targetYaw += dt * 1.45;
+        if (fpKeys.e) fpState.targetYaw -= dt * 1.45;
+      }
+
+      // Rotación suave de mirada en primera persona
+      const lookAlpha = Math.min(1, dt * 14);
+      fpState.yaw += (fpState.targetYaw - fpState.yaw) * lookAlpha;
+      fpState.pitch += (fpState.targetPitch - fpState.pitch) * lookAlpha;
+
+      // Movimiento peatonal (WASD / Flechas + Shift para trotar)
+      let moveF = 0;
+      let moveR = 0;
+      if (!isOverlayBlockingInput()) {
+        if (fpKeys.w) moveF += 1;
+        if (fpKeys.s) moveF -= 1;
+        if (fpKeys.d) moveR += 1;
+        if (fpKeys.a) moveR -= 1;
+      }
+      const speed = fpKeys.shift ? 11.2 : 6.6;
+      const mag = Math.hypot(moveF, moveR);
+      let desiredVx = 0;
+      let desiredVz = 0;
+      if (mag > 0) {
+        const nf = moveF / mag;
+        const nr = moveR / mag;
+        const fwdX = -Math.sin(fpState.yaw);
+        const fwdZ = -Math.cos(fpState.yaw);
+        const rightX = Math.cos(fpState.yaw);
+        const rightZ = -Math.sin(fpState.yaw);
+        desiredVx = (fwdX * nf + rightX * nr) * speed;
+        desiredVz = (fwdZ * nf + rightZ * nr) * speed;
+      }
+      const accel = Math.min(1, dt * 10);
+      fpState.vel.x += (desiredVx - fpState.vel.x) * accel;
+      fpState.vel.z += (desiredVz - fpState.vel.z) * accel;
+
+      const b = fpState.bounds;
+      fpState.pos.x = Math.max(b.minX, Math.min(b.maxX, fpState.pos.x + fpState.vel.x * dt));
+      fpState.pos.z = Math.max(b.minZ, Math.min(b.maxZ, fpState.pos.z + fpState.vel.z * dt));
+      fpState.pos.y = b.y;
+
+      // Cabeceo sutil al caminar + respiración natural cuando está quieto
+      const horizSpeed = Math.hypot(fpState.vel.x, fpState.vel.z);
+      if (horizSpeed > 0.35) {
+        fpState.bobPhase += dt * (fpKeys.shift ? 11.5 : 8.2);
+        fpState.bobAmp += (0.068 - fpState.bobAmp) * Math.min(1, dt * 8);
+      } else {
+        fpState.bobAmp += (0 - fpState.bobAmp) * Math.min(1, dt * 6);
+      }
+      const walkBob = Math.sin(fpState.bobPhase) * fpState.bobAmp;
+      const idleBreath = Math.sin(elapsed * 1.45) * 0.022;
+
+      camera.position.set(fpState.pos.x, fpState.pos.y + walkBob + idleBreath, fpState.pos.z);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.set(fpState.pitch, fpState.yaw, 0);
     } else if (autoOrbit && !userDragging && !svOpen) {
       const offset = camera.position.clone().sub(controls.target);
       offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.085);
@@ -1118,7 +1438,7 @@ const WorldEngine = (() => {
 
     if (gradingPass) gradingPass.uniforms.uTime.value = elapsed;
 
-    controls.update();
+    if (!fpMode) controls.update();
     if (composer) composer.render();
     else renderer.render(scene, camera);
   }
@@ -1134,8 +1454,8 @@ const WorldEngine = (() => {
     if (bloomPass) bloomPass.setSize(Math.floor(w * 0.5), Math.floor(h * 0.5));
   });
 
-  // Cargar escena emblemática Torre de Cali en la pantalla de título
-  flyTo('torre');
+  // Cargar escena emblemática Torre de Cali en órbita panorámica para la pantalla de título
+  flyTo('torre', { mode: 'orbit', instant: true });
 
   return {
     flyTo,
@@ -1145,10 +1465,14 @@ const WorldEngine = (() => {
     clearGLB,
     toggleAutoOrbit,
     cycleCamera,
+    setFirstPerson,
     resetCamera,
     getPlace: k => PLACES[k],
     isStreetView: () => svOpen,
     isAutoOrbit: () => autoOrbit,
+    isFirstPerson: () => fpMode,
+    getCameraLabel: () => camLabel,
+    getCameraPos: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     listPlaces: () => Object.entries(PLACES).map(([key, p]) => ({ key, name: p.name })),
   };
 })();

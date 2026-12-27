@@ -120,6 +120,27 @@ function syncStreetViewButton(place) {
     : (place && place.sv ? 'Street View' : 'Sin Street View');
 }
 
+function syncCameraUI() {
+  const isFp = WorldEngine.isFirstPerson();
+  const label = WorldEngine.getCameraLabel();
+  const btnCam = $('btn-reset-cam');
+  const btnOrbit = $('btn-orbit');
+  const shortLabel = label === '1ra Persona' ? '1ra P.' : label;
+  btnCam.textContent = `Cám: ${shortLabel}`;
+  btnCam.classList.toggle('active', isFp);
+
+  const inOverlay = $('screen-start').classList.contains('active')
+    || $('screen-end').classList.contains('active')
+    || WorldEngine.isStreetView();
+  const showFpHud = isFp && !inOverlay;
+  $('fp-reticle').classList.toggle('hidden', !showFpHud);
+  $('fp-hint').classList.toggle('hidden', !showFpHud || !$('glb-bar').classList.contains('hidden'));
+
+  btnOrbit.disabled = isFp;
+  btnOrbit.classList.toggle('active', !isFp && WorldEngine.isAutoOrbit());
+  btnOrbit.textContent = WorldEngine.isAutoOrbit() ? 'Cine' : 'Libre';
+}
+
 function populateSceneSelector() {
   const sel = $('scene-select');
   sel.innerHTML = WorldEngine.listPlaces()
@@ -137,9 +158,10 @@ function renderNode(changed) {
   $('story-panel').classList.remove('collapsed');
   $('btn-toggle-story').textContent = '−';
 
-  const place = WorldEngine.flyTo(n.place);
+  const place = WorldEngine.flyTo(n.place, { mode: 'fp' });
   $('scene-select').value = n.place;
   syncStreetViewButton(place);
+  syncCameraUI();
 
   renderStats($('stats'), changed);
   $('scene-year').textContent = n.year;
@@ -176,11 +198,12 @@ function choose(c) {
 function renderEnd() {
   const e = computeEnding(S);
   WorldEngine.setStreetView(false);
-  const place = WorldEngine.flyTo(e.place);
+  const place = WorldEngine.flyTo(e.place, { mode: 'orbit' });
   $('scene-select').value = e.place;
   syncStreetViewButton(place);
   $('story-panel').classList.add('hidden');
   $('screen-end').classList.add('active');
+  syncCameraUI();
   $('end-kicker').textContent = e.kicker.toUpperCase();
   $('end-title').textContent = e.title;
   $('end-text').textContent = e.text;
@@ -213,13 +236,12 @@ $('btn-end-tree').onclick = openTree;
 $('btn-close-tree').onclick = () => $('tree-dialog').close();
 
 $('btn-orbit').onclick = () => {
-  const on = WorldEngine.toggleAutoOrbit();
-  $('btn-orbit').classList.toggle('active', on);
-  $('btn-orbit').textContent = on ? 'Cine' : 'Libre';
+  WorldEngine.toggleAutoOrbit();
+  syncCameraUI();
 };
 $('btn-reset-cam').onclick = () => {
-  const label = WorldEngine.cycleCamera();
-  $('btn-reset-cam').textContent = `Cám: ${label}`;
+  WorldEngine.cycleCamera();
+  syncCameraUI();
 };
 
 $('btn-audio').onclick = () => {
@@ -232,12 +254,13 @@ $('btn-sv').onclick = () => {
   const isOpen = WorldEngine.setStreetView(!WorldEngine.isStreetView());
   $('btn-sv').classList.toggle('active', isOpen);
   $('btn-sv').textContent = isOpen ? 'Escena 3D' : 'Street View';
+  syncCameraUI();
 };
 
 $('scene-select').onchange = e => {
   const place = WorldEngine.flyTo(e.target.value);
-  $('btn-reset-cam').textContent = 'Cámara';
   syncStreetViewButton(place);
+  syncCameraUI();
 };
 
 $('btn-toggle-story').onclick = () => {
@@ -256,6 +279,7 @@ function handleGLB(file) {
     $('glb-rot').value = 0;
     $('glb-alt').value = 0;
     $('glb-bar').classList.remove('hidden');
+    syncCameraUI();
   });
 }
 
@@ -264,7 +288,7 @@ $('input-glb').onchange = e => { handleGLB(e.target.files[0]); e.target.value = 
 $('glb-scale').oninput = e => WorldEngine.updateGLB({ scale: parseFloat(e.target.value) });
 $('glb-rot').oninput = e => WorldEngine.updateGLB({ rotDeg: parseFloat(e.target.value) });
 $('glb-alt').oninput = e => WorldEngine.updateGLB({ altOffset: parseFloat(e.target.value) });
-$('btn-glb-clear').onclick = () => { WorldEngine.clearGLB(); $('glb-bar').classList.add('hidden'); };
+$('btn-glb-clear').onclick = () => { WorldEngine.clearGLB(); $('glb-bar').classList.add('hidden'); syncCameraUI(); };
 
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => {

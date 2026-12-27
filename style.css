@@ -57,6 +57,37 @@ html, body {
 
 .hidden { display: none !important; }
 
+/* ---------- Retícula y guía de controles en Primera Persona ---------- */
+.fp-reticle {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 1px solid rgba(214, 155, 58, 0.42);
+  pointer-events: none; z-index: 8;
+}
+.fp-reticle::after {
+  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 3px; height: 3px; border-radius: 50%;
+  background: rgba(236, 230, 218, 0.85);
+  box-shadow: 0 0 6px rgba(214, 155, 58, 0.75);
+}
+
+.fp-hint {
+  position: fixed; right: 14px; bottom: 14px; z-index: 10;
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 12px;
+  background: rgba(15, 13, 11, 0.82);
+  border: 1px solid rgba(214, 155, 58, 0.28);
+  border-left: 2px solid var(--brass);
+  font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.04em;
+  color: var(--muted); pointer-events: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.62);
+}
+.fp-hint b { color: var(--text); font-weight: 600; }
+.fp-badge {
+  font-family: var(--font-display); font-size: 0.68rem; letter-spacing: 0.1em;
+  color: #110d08; background: var(--brass); padding: 1px 6px;
+}
+
 /* ---------- Cargador discreto Blender ---------- */
 .scene-loader {
   position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 15;

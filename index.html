@@ -20,6 +20,13 @@
   <div class="cinema-vignette" aria-hidden="true"></div>
   <div class="cinema-grain" aria-hidden="true"></div>
 
+  <!-- Retícula discreta y guía de controles en Primera Persona -->
+  <div id="fp-reticle" class="fp-reticle hidden" aria-hidden="true"></div>
+  <div id="fp-hint" class="fp-hint hidden" aria-hidden="true">
+    <span class="fp-badge">1RA PERSONA</span>
+    <span><b>WASD</b> / Flechas caminar · <b>Arrastra</b> mirar 360° · <b>Shift</b> correr</span>
+  </div>
+
   <!-- Indicador discreto de carga de escena Blender -->
   <div id="scene-loader" class="scene-loader hidden" role="status">
     <i class="loader-dot"></i>
@@ -41,8 +48,8 @@
     <div id="stats" class="stats" aria-label="Indicadores del club"></div>
 
     <div class="hud-actions">
-      <button id="btn-orbit" class="tac-btn active" title="Alternar órbita cinematográfica automática">Cine</button>
-      <button id="btn-reset-cam" class="tac-btn" title="Cambiar ángulo de cámara (Aérea / Cancha / Exterior)">Cámara</button>
+      <button id="btn-orbit" class="tac-btn active" title="Alternar órbita cinematográfica automática (en vistas aéreas)">Cine</button>
+      <button id="btn-reset-cam" class="tac-btn active" title="Cambiar entre 1ra Persona, Cancha y Vista Aérea">Cám: 1ra P.</button>
       <button id="btn-audio" class="tac-btn" title="Activar o silenciar ambiente sonoro noir">Audio</button>
       <button id="btn-glb" class="tac-btn" title="Cargar un estadio o modelo 3D propio (.glb de Blender)">+ .GLB</button>
       <input id="input-glb" type="file" accept=".glb,.gltf" hidden>
@@ -66,7 +73,7 @@
         <button id="btn-new" class="btn primary">INICIAR EXPEDIENTE</button>
         <button id="btn-continue" class="btn ghost" hidden>REANUDAR PARTIDA</button>
       </div>
-      <p class="note">Arrastra para rotar el escenario 3D · Rueda del mouse para acercar · Arrastra un archivo .glb para cargarlo</p>
+      <p class="note">Primera Persona: WASD caminar · Arrastra para mirar 360° · Botón Cámara para vista aérea · Arrastra un .glb propio</p>
     </div>
   </section>
 
