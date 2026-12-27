@@ -876,6 +876,215 @@ const WorldEngine = (() => {
     }
   }
 
+  // ---------- Personaje 3D Articulado ("El Presidente" — Estilo Mafia III + Deportivo Cali) ----------
+  function createProtagonist() {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+
+    const coatMat = new THREE.MeshStandardMaterial({ color: 0x1a1917, roughness: 0.78, metalness: 0.08 });
+    const coatTrimMat = new THREE.MeshStandardMaterial({ color: 0x242220, roughness: 0.70, metalness: 0.12 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.82, metalness: 0.05 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: 0xebe5d8, roughness: 0.62, metalness: 0.02 });
+    const tieMat = new THREE.MeshStandardMaterial({ color: 0x1a8f4b, roughness: 0.42, metalness: 0.12 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd69b3a, roughness: 0.25, metalness: 0.88 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0d0b0a, roughness: 0.26, metalness: 0.24 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xc9946e, roughness: 0.58, metalness: 0.02 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x17120e, roughness: 0.66, metalness: 0.06 });
+    const shadesMat = new THREE.MeshStandardMaterial({ color: 0x090c10, roughness: 0.08, metalness: 0.90 });
+
+    const addPart = (parent, geo, mat, pos, rot) => {
+      const m = new THREE.Mesh(geo, mat);
+      if (pos) m.position.set(...pos);
+      if (rot) m.rotation.set(...rot);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    };
+
+    // Sombra de contacto suave bajo los zapatos
+    const shCanvas = document.createElement('canvas');
+    shCanvas.width = 64; shCanvas.height = 64;
+    const sctx = shCanvas.getContext('2d');
+    const sg = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+    sg.addColorStop(0, 'rgba(0,0,0,0.62)');
+    sg.addColorStop(1, 'rgba(0,0,0,0.0)');
+    sctx.fillStyle = sg;
+    sctx.fillRect(0, 0, 64, 64);
+    const shTex = new THREE.CanvasTexture(shCanvas);
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.15, 1.15),
+      new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI * 0.5;
+    shadow.position.y = 0.025;
+    root.add(shadow);
+
+    // Piernas articuladas (cadera -> muslo -> rodilla -> pantorrilla -> zapato Oxford)
+    function makeLeg(side) {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.115, 0.92, 0);
+      body.add(hip);
+      addPart(hip, new THREE.CylinderGeometry(0.088, 0.072, 0.45, 10), pantsMat, [0, -0.22, 0]);
+      const knee = new THREE.Group();
+      knee.position.set(0, -0.44, 0);
+      hip.add(knee);
+      addPart(knee, new THREE.CylinderGeometry(0.070, 0.056, 0.42, 10), pantsMat, [0, -0.21, 0]);
+      // Zapato con puntera hacia -Z (frente del personaje)
+      addPart(knee, new THREE.BoxGeometry(0.11, 0.08, 0.25), shoeMat, [0, -0.44, -0.045]);
+      return { hip, knee };
+    }
+    const legL = makeLeg(-1);
+    const legR = makeLeg(1);
+
+    // Pelvis + cinturón con hebilla de latón
+    addPart(body, new THREE.BoxGeometry(0.36, 0.16, 0.22), pantsMat, [0, 0.94, 0]);
+    addPart(body, new THREE.BoxGeometry(0.375, 0.045, 0.232), shoeMat, [0, 0.99, 0]);
+    addPart(body, new THREE.BoxGeometry(0.06, 0.052, 0.02), brassMat, [0, 0.99, -0.118]);
+
+    // Torso (traje cruzado / gabardina noir con hombros marcados)
+    const torso = new THREE.Group();
+    torso.position.set(0, 1.01, 0);
+    body.add(torso);
+
+    // Chaqueta principal + espalda moldeada
+    addPart(torso, new THREE.BoxGeometry(0.45, 0.50, 0.24), coatMat, [0, 0.25, 0.005]);
+    // Hombros estructurados estilo traje 1970s/80s
+    addPart(torso, new THREE.BoxGeometry(0.52, 0.11, 0.25), coatMat, [0, 0.46, 0.005]);
+    // Camisa blanca y corbata verde esmeralda del Deportivo Cali (lado -Z = frente)
+    addPart(torso, new THREE.BoxGeometry(0.15, 0.30, 0.04), shirtMat, [0, 0.35, -0.112]);
+    addPart(torso, new THREE.BoxGeometry(0.052, 0.27, 0.022), tieMat, [0, 0.33, -0.128]);
+    addPart(torso, new THREE.BoxGeometry(0.058, 0.014, 0.025), brassMat, [0, 0.33, -0.132]); // Pisacorbatas dorado
+    // Solapas izquierda y derecha + escudo dorado-verde en solapa izquierda
+    addPart(torso, new THREE.BoxGeometry(0.10, 0.30, 0.03), coatTrimMat, [-0.115, 0.35, -0.118], [0, 0, -0.14]);
+    addPart(torso, new THREE.BoxGeometry(0.10, 0.30, 0.03), coatTrimMat, [0.115, 0.35, -0.118], [0, 0, 0.14]);
+    addPart(torso, new THREE.BoxGeometry(0.042, 0.048, 0.015), tieMat, [0.125, 0.38, -0.134]);
+    addPart(torso, new THREE.BoxGeometry(0.022, 0.022, 0.018), brassMat, [0.125, 0.38, -0.138]);
+    // Botones de latón
+    addPart(torso, new THREE.CylinderGeometry(0.013, 0.013, 0.016, 8), brassMat, [0, 0.17, -0.122], [Math.PI * 0.5, 0, 0]);
+    addPart(torso, new THREE.CylinderGeometry(0.013, 0.013, 0.016, 8), brassMat, [0, 0.08, -0.122], [Math.PI * 0.5, 0, 0]);
+    // Cuello levantado de gabardina (se ve genial desde la cámara trasera tipo Spider-Man!)
+    addPart(torso, new THREE.BoxGeometry(0.24, 0.09, 0.19), coatTrimMat, [0, 0.52, 0.035]);
+
+    // Faldones traseros de la gabardina (se agitan suavemente al correr)
+    const coatTailL = new THREE.Group();
+    coatTailL.position.set(-0.11, 0.04, 0.09);
+    torso.add(coatTailL);
+    addPart(coatTailL, new THREE.BoxGeometry(0.21, 0.36, 0.05), coatMat, [0, -0.18, 0.01]);
+
+    const coatTailR = new THREE.Group();
+    coatTailR.position.set(0.11, 0.04, 0.09);
+    torso.add(coatTailR);
+    addPart(coatTailR, new THREE.BoxGeometry(0.21, 0.36, 0.05), coatMat, [0, -0.18, 0.01]);
+
+    // Brazos articulados (hombro -> brazo -> codo -> antebrazo -> puño camisa -> mano)
+    function makeArm(side) {
+      const shoulder = new THREE.Group();
+      shoulder.position.set(side * 0.275, 0.44, 0);
+      torso.add(shoulder);
+      addPart(shoulder, new THREE.CylinderGeometry(0.068, 0.058, 0.31, 10), coatMat, [0, -0.15, 0]);
+      const elbow = new THREE.Group();
+      elbow.position.set(0, -0.30, 0);
+      shoulder.add(elbow);
+      addPart(elbow, new THREE.CylinderGeometry(0.056, 0.048, 0.27, 10), coatMat, [0, -0.135, 0]);
+      addPart(elbow, new THREE.CylinderGeometry(0.046, 0.044, 0.035, 10), shirtMat, [0, -0.275, 0]);
+      addPart(elbow, new THREE.SphereGeometry(0.046, 8, 8), skinMat, [0, -0.32, 0]);
+      return { shoulder, elbow };
+    }
+    const armL = makeArm(-1);
+    const armR = makeArm(1);
+
+    // Cabeza esculpida + peinado clásico + gafas noir estilo Mafia III
+    const head = new THREE.Group();
+    head.position.set(0, 0.54, 0);
+    torso.add(head);
+    addPart(head, new THREE.CylinderGeometry(0.058, 0.066, 0.09, 10), skinMat, [0, 0.04, 0]);
+    const cranium = addPart(head, new THREE.SphereGeometry(0.125, 14, 12), skinMat, [0, 0.175, -0.005]);
+    cranium.scale.set(0.92, 1.12, 1.0);
+    // Nariz y orejas
+    addPart(head, new THREE.BoxGeometry(0.026, 0.045, 0.032), skinMat, [0, 0.165, -0.125]);
+    addPart(head, new THREE.BoxGeometry(0.024, 0.048, 0.028), skinMat, [-0.115, 0.17, 0.0]);
+    addPart(head, new THREE.BoxGeometry(0.024, 0.048, 0.028), skinMat, [0.115, 0.17, 0.0]);
+    // Cabello peinado atrás / lado estilo ejecutivo caleño 70s-80s
+    const hairTop = addPart(head, new THREE.SphereGeometry(0.128, 12, 10), hairMat, [0, 0.215, 0.012]);
+    hairTop.scale.set(0.96, 0.85, 1.04);
+    addPart(head, new THREE.BoxGeometry(0.22, 0.11, 0.11), hairMat, [0, 0.17, 0.068]);
+    // Gafas oscuras aviador Mafia III
+    addPart(head, new THREE.BoxGeometry(0.075, 0.042, 0.018), shadesMat, [-0.046, 0.19, -0.118]);
+    addPart(head, new THREE.BoxGeometry(0.075, 0.042, 0.018), shadesMat, [0.046, 0.19, -0.118]);
+    addPart(head, new THREE.BoxGeometry(0.175, 0.010, 0.016), brassMat, [0, 0.204, -0.118]);
+
+    root.visible = false;
+    scene.add(root);
+
+    return { root, body, torso, head, armL, armR, legL, legR, coatTailL, coatTailR, shadow };
+  }
+
+  const playerRig = createProtagonist();
+
+  function lerpAngle(a, b, t) {
+    let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+  }
+
+  function animateProtagonist(dt, elapsed, horizSpeed, isSprinting) {
+    const k = Math.min(1, dt * 12);
+    if (horizSpeed > 0.28) {
+      const speedNorm = Math.min(1.45, horizSpeed / 7.2);
+      fpState.bobPhase += dt * (isSprinting ? 13.0 : 8.6);
+      const s = Math.sin(fpState.bobPhase);
+      const c = Math.cos(fpState.bobPhase);
+      const legAmp = (isSprinting ? 0.84 : 0.50) * Math.min(1, speedNorm);
+      const armAmp = (isSprinting ? 0.78 : 0.42) * Math.min(1, speedNorm);
+
+      playerRig.legL.hip.rotation.x += (s * legAmp - playerRig.legL.hip.rotation.x) * k;
+      playerRig.legR.hip.rotation.x += (-s * legAmp - playerRig.legR.hip.rotation.x) * k;
+      playerRig.legL.knee.rotation.x += (Math.max(0, -c) * (isSprinting ? 0.82 : 0.44) - playerRig.legL.knee.rotation.x) * k;
+      playerRig.legR.knee.rotation.x += (Math.max(0, c) * (isSprinting ? 0.82 : 0.44) - playerRig.legR.knee.rotation.x) * k;
+
+      playerRig.armL.shoulder.rotation.x += (-s * armAmp - playerRig.armL.shoulder.rotation.x) * k;
+      playerRig.armR.shoulder.rotation.x += (s * armAmp - playerRig.armR.shoulder.rotation.x) * k;
+      const elbowBend = isSprinting ? -0.82 : -0.32;
+      playerRig.armL.elbow.rotation.x += ((elbowBend - Math.max(0, s) * 0.28) - playerRig.armL.elbow.rotation.x) * k;
+      playerRig.armR.elbow.rotation.x += ((elbowBend - Math.max(0, -s) * 0.28) - playerRig.armR.elbow.rotation.x) * k;
+      playerRig.armL.shoulder.rotation.z += (-0.08 - playerRig.armL.shoulder.rotation.z) * k;
+      playerRig.armR.shoulder.rotation.z += (0.08 - playerRig.armR.shoulder.rotation.z) * k;
+
+      const lean = isSprinting ? -0.17 : -0.06;
+      playerRig.torso.rotation.x += (lean - playerRig.torso.rotation.x) * k;
+      playerRig.torso.rotation.y += (s * 0.085 - playerRig.torso.rotation.y) * k;
+      playerRig.body.position.y += (Math.abs(s) * (isSprinting ? 0.065 : 0.036) - playerRig.body.position.y) * k;
+      playerRig.head.rotation.y += (-s * 0.05 - playerRig.head.rotation.y) * k;
+
+      // Vuelo dinámico de los faldones de la gabardina
+      const tailFlare = isSprinting ? 0.42 : 0.16;
+      playerRig.coatTailL.rotation.x += ((tailFlare + s * 0.12) - playerRig.coatTailL.rotation.x) * k;
+      playerRig.coatTailR.rotation.x += ((tailFlare - s * 0.12) - playerRig.coatTailR.rotation.x) * k;
+    } else {
+      const breath = Math.sin(elapsed * 1.85);
+      playerRig.legL.hip.rotation.x += (0 - playerRig.legL.hip.rotation.x) * k;
+      playerRig.legR.hip.rotation.x += (0 - playerRig.legR.hip.rotation.x) * k;
+      playerRig.legL.knee.rotation.x += (0 - playerRig.legL.knee.rotation.x) * k;
+      playerRig.legR.knee.rotation.x += (0 - playerRig.legR.knee.rotation.x) * k;
+
+      playerRig.armL.shoulder.rotation.x += (0.04 - playerRig.armL.shoulder.rotation.x) * k;
+      playerRig.armR.shoulder.rotation.x += (0.04 - playerRig.armR.shoulder.rotation.x) * k;
+      playerRig.armL.shoulder.rotation.z += (-0.07 - playerRig.armL.shoulder.rotation.z) * k;
+      playerRig.armR.shoulder.rotation.z += (0.07 - playerRig.armR.shoulder.rotation.z) * k;
+      playerRig.armL.elbow.rotation.x += (-0.16 - playerRig.armL.elbow.rotation.x) * k;
+      playerRig.armR.elbow.rotation.x += (-0.16 - playerRig.armR.elbow.rotation.x) * k;
+
+      playerRig.torso.rotation.x += (0 - playerRig.torso.rotation.x) * k;
+      playerRig.torso.rotation.y += (0 - playerRig.torso.rotation.y) * k;
+      playerRig.body.position.y += (breath * 0.012 - playerRig.body.position.y) * k;
+      playerRig.head.rotation.y += (Math.sin(elapsed * 0.55) * 0.08 - playerRig.head.rotation.y) * k;
+      playerRig.coatTailL.rotation.x += (0.04 - playerRig.coatTailL.rotation.x) * k;
+      playerRig.coatTailR.rotation.x += (0.04 - playerRig.coatTailR.rotation.x) * k;
+    }
+  }
+
   // ---------- Carga y caché de modelos .glb exportados en Blender ----------
   const gltfLoader = new THREE.GLTFLoader();
   const modelCache = new Map();
@@ -888,8 +1097,8 @@ const WorldEngine = (() => {
   let svOpen = false;
   let loadToken = 0;
 
-  // ---------- Estado de Primera Persona (WASD + Arrastrar para mirar 360°) ----------
-  let fpMode = false;
+  // ---------- Estado de Cámara de Personaje (3ra Persona tipo Spider-Man + 1ra Persona) ----------
+  let camMode = 'orbit'; // 'tp' (Spider-Man 3ra Persona) | 'fp' (1ra Persona) | 'orbit' (Aérea/Cancha)
   const fpState = {
     pos: new THREE.Vector3(),
     vel: new THREE.Vector3(),
@@ -897,6 +1106,7 @@ const WorldEngine = (() => {
     pitch: 0,
     targetYaw: 0,
     targetPitch: 0,
+    charYaw: 0,
     bobPhase: 0,
     bobAmp: 0,
     bounds: { minX: -20, maxX: 20, minZ: -20, maxZ: 20, y: 2.0 },
@@ -904,9 +1114,22 @@ const WorldEngine = (() => {
     lastX: 0,
     lastY: 0,
   };
+  const tpState = {
+    dist: 5.2,
+    targetDist: 5.2,
+    camPos: new THREE.Vector3(),
+    lookPos: new THREE.Vector3(),
+    initialized: false,
+  };
   const fpKeys = { w: false, a: false, s: false, d: false, shift: false, q: false, e: false };
   const FP_FOV = 56;
+  const TP_FOV = 54;
+  const TP_SPRINT_FOV = 63;
   const ORBIT_FOV = 44;
+
+  function isPlayerMode() {
+    return camMode === 'tp' || camMode === 'fp';
+  }
 
   function computeYawPitch(fromArr, toArr) {
     const dx = toArr[0] - fromArr[0];
@@ -916,6 +1139,36 @@ const WorldEngine = (() => {
     return {
       yaw: Math.atan2(-dx, -dz),
       pitch: Math.max(-0.68, Math.min(0.78, Math.atan2(dy, horiz))),
+    };
+  }
+
+  function computeThirdPersonFrame(posVec, yaw, pitch, dist) {
+    const groundY = Math.max(0.20, posVec.y - 1.75);
+    const cosP = Math.cos(pitch);
+    const lookDirX = -Math.sin(yaw) * cosP;
+    const lookDirY = Math.sin(pitch);
+    const lookDirZ = -Math.cos(yaw) * cosP;
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+
+    // Desplazamiento lateral hacia la izquierda de la cámara para que el personaje quede a la derecha del panel narrativo
+    const shoulderOffset = -0.78;
+    const pivotX = posVec.x + rightX * shoulderOffset;
+    const pivotY = groundY + 1.56;
+    const pivotZ = posVec.z + rightZ * shoulderOffset;
+
+    const camX = pivotX - lookDirX * dist;
+    const camY = Math.max(groundY + 0.58, pivotY - lookDirY * dist + 0.36);
+    const camZ = pivotZ - lookDirZ * dist;
+
+    const lookX = pivotX + lookDirX * 12;
+    const lookY = pivotY + lookDirY * 12;
+    const lookZ = pivotZ + lookDirZ * 12;
+
+    return {
+      cam: [camX, camY, camZ],
+      look: [lookX, lookY, lookZ],
+      groundY,
     };
   }
 
@@ -929,24 +1182,36 @@ const WorldEngine = (() => {
     return false;
   }
 
-  function interruptGlideIntoFp() {
-    if (!camAnim.active || !fpMode) return;
-    camAnim.active = false;
-    const dir = new THREE.Vector3();
-    camera.getWorldDirection(dir);
-    const horiz = Math.hypot(dir.x, dir.z) || 1;
-    fpState.yaw = fpState.targetYaw = Math.atan2(-dir.x, -dir.z);
-    fpState.pitch = fpState.targetPitch = Math.max(-0.68, Math.min(0.78, Math.atan2(dir.y, horiz)));
-    const b = fpState.bounds;
-    fpState.pos.set(
-      Math.max(b.minX, Math.min(b.maxX, camera.position.x)),
-      b.y,
-      Math.max(b.minZ, Math.min(b.maxZ, camera.position.z))
-    );
-    camera.rotation.order = 'YXZ';
+  function syncPlayerVisibility() {
+    const inTitle = document.getElementById('screen-start') && document.getElementById('screen-start').classList.contains('active');
+    playerRig.root.visible = !customModel && !inTitle && camMode !== 'fp';
   }
 
-  // Controles de teclado para caminar en primera persona
+  function interruptGlideIntoPlayer() {
+    if (!camAnim.active || !isPlayerMode()) return;
+    camAnim.active = false;
+    if (camMode === 'fp') {
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      const horiz = Math.hypot(dir.x, dir.z) || 1;
+      fpState.yaw = fpState.targetYaw = Math.atan2(-dir.x, -dir.z);
+      fpState.pitch = fpState.targetPitch = Math.max(-0.68, Math.min(0.78, Math.atan2(dir.y, horiz)));
+      const b = fpState.bounds;
+      fpState.pos.set(
+        Math.max(b.minX, Math.min(b.maxX, camera.position.x)),
+        b.y,
+        Math.max(b.minZ, Math.min(b.maxZ, camera.position.z))
+      );
+      camera.rotation.order = 'YXZ';
+    } else if (camMode === 'tp') {
+      tpState.camPos.copy(camera.position);
+      const f = computeThirdPersonFrame(fpState.pos, fpState.yaw, fpState.pitch, tpState.dist);
+      tpState.lookPos.set(...f.look);
+      tpState.initialized = true;
+    }
+  }
+
+  // Controles de teclado para mover el personaje (3ra Persona tipo Spider-Man y 1ra Persona)
   window.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
@@ -959,8 +1224,8 @@ const WorldEngine = (() => {
     else if (k === 'e') fpKeys.e = true;
     else if (e.key === 'Shift') fpKeys.shift = true;
     else return;
-    if (fpMode && !isOverlayBlockingInput()) {
-      interruptGlideIntoFp();
+    if (isPlayerMode() && !isOverlayBlockingInput()) {
+      interruptGlideIntoPlayer();
       if (e.key.startsWith('Arrow')) e.preventDefault();
     }
   });
@@ -981,27 +1246,35 @@ const WorldEngine = (() => {
     fpState.dragging = false;
   });
 
-  // Mirar 360° arrastrando en el lienzo (sin bloquear el puntero para mantener botones clicables)
+  // Orbitar cámara 360° alrededor del personaje arrastrando en el lienzo (sin bloquear botones)
   renderer.domElement.addEventListener('pointerdown', e => {
-    if (!fpMode || svOpen || e.button !== 0) return;
-    interruptGlideIntoFp();
+    if (!isPlayerMode() || svOpen || e.button !== 0) return;
+    interruptGlideIntoPlayer();
     fpState.dragging = true;
     fpState.lastX = e.clientX;
     fpState.lastY = e.clientY;
   });
 
   window.addEventListener('pointermove', e => {
-    if (!fpState.dragging || !fpMode) return;
+    if (!fpState.dragging || !isPlayerMode()) return;
     const dx = e.clientX - fpState.lastX;
     const dy = e.clientY - fpState.lastY;
     fpState.lastX = e.clientX;
     fpState.lastY = e.clientY;
-    fpState.targetYaw -= dx * 0.0044;
-    fpState.targetPitch = Math.max(-0.68, Math.min(0.78, fpState.targetPitch - dy * 0.0036));
+    fpState.targetYaw -= dx * 0.0046;
+    const minP = camMode === 'tp' ? -0.45 : -0.68;
+    const maxP = camMode === 'tp' ? 0.58 : 0.78;
+    fpState.targetPitch = Math.max(minP, Math.min(maxP, fpState.targetPitch - dy * 0.0036));
   });
 
   window.addEventListener('pointerup', () => { fpState.dragging = false; });
   window.addEventListener('pointercancel', () => { fpState.dragging = false; });
+
+  // Rueda del mouse: acercar o alejar la cámara dinámica en 3ra Persona
+  renderer.domElement.addEventListener('wheel', e => {
+    if (camMode !== 'tp' || isOverlayBlockingInput()) return;
+    tpState.targetDist = Math.max(3.0, Math.min(9.0, tpState.targetDist + e.deltaY * 0.004));
+  }, { passive: true });
 
   // Transición suave de cámara
   const camAnim = {
@@ -1012,13 +1285,13 @@ const WorldEngine = (() => {
     toPos: new THREE.Vector3(),
     fromTarget: new THREE.Vector3(),
     toTarget: new THREE.Vector3(),
-    toFp: false,
+    toMode: 'orbit',
   };
   const tmpTarget = new THREE.Vector3();
 
   function glideCamera(posArr, targetArr, opts = {}) {
-    if (fpMode && !opts.toFp) {
-      // Al salir de Primera Persona hacia órbita, proyectamos un punto objetivo al frente para suavizar el giro
+    const nextMode = opts.toMode || 'orbit';
+    if (isPlayerMode() && nextMode === 'orbit') {
       const dir = new THREE.Vector3();
       camera.getWorldDirection(dir);
       controls.target.copy(camera.position).addScaledVector(dir, 16);
@@ -1028,14 +1301,15 @@ const WorldEngine = (() => {
     camAnim.fromTarget.copy(controls.target);
     camAnim.toTarget.set(...targetArr);
     camAnim.t = 0;
-    camAnim.dur = opts.dur || (opts.toFp ? 0.95 : 1.25);
-    camAnim.toFp = Boolean(opts.toFp);
+    camAnim.dur = opts.dur || (nextMode === 'orbit' ? 1.2 : 0.95);
+    camAnim.toMode = nextMode;
     camAnim.active = true;
   }
 
   function getCameraPresets(p) {
     const list = [];
     if (p.fp) {
+      list.push({ label: '3ra Persona', mode: 'tp', fp: p.fp });
       list.push({ label: '1ra Persona', mode: 'fp', fp: p.fp });
     }
     if (p.cams && p.cams.length) {
@@ -1046,21 +1320,58 @@ const WorldEngine = (() => {
     return list;
   }
 
-  function applyPreset(preset, instant = false) {
+  function spawnCharacterAt(fp) {
+    const yp = computeYawPitch(fp.pos, fp.lookAt);
+    fpState.pos.set(...fp.pos);
+    fpState.vel.set(0, 0, 0);
+    fpState.yaw = fpState.targetYaw = yp.yaw;
+    fpState.charYaw = yp.yaw;
+    fpState.bounds = { ...fp.bounds };
+    fpState.bobPhase = 0;
+    fpState.bobAmp = 0;
+    const groundY = Math.max(0.20, fp.pos[1] - 1.75);
+    playerRig.root.position.set(fp.pos[0], groundY, fp.pos[2]);
+    playerRig.root.rotation.y = fpState.charYaw;
+    return yp;
+  }
+
+  function applyPreset(preset, opts = {}) {
     if (!preset) return 'Aérea';
+    const instant = Boolean(opts.instant);
+    const keepPos = Boolean(opts.keepPos);
     camLabel = preset.label;
-    if (preset.mode === 'fp' && preset.fp) {
+
+    if (preset.mode === 'tp' && preset.fp) {
       const fp = preset.fp;
-      const yp = computeYawPitch(fp.pos, fp.lookAt);
-      fpState.pos.set(...fp.pos);
-      fpState.vel.set(0, 0, 0);
-      fpState.yaw = fpState.targetYaw = yp.yaw;
-      fpState.pitch = fpState.targetPitch = yp.pitch;
-      fpState.bounds = { ...fp.bounds };
-      fpState.bobPhase = 0;
-      fpState.bobAmp = 0;
-      fpMode = true;
+      const yp = keepPos ? { yaw: fpState.yaw, pitch: fpState.pitch } : spawnCharacterAt(fp);
+      fpState.pitch = fpState.targetPitch = Math.max(-0.35, Math.min(0.45, yp.pitch - 0.04));
+      tpState.dist = tpState.targetDist = 5.2;
+      camMode = 'tp';
       controls.enabled = false;
+      syncPlayerVisibility();
+
+      const frame = computeThirdPersonFrame(fpState.pos, fpState.yaw, fpState.pitch, tpState.dist);
+      tpState.camPos.set(...frame.cam);
+      tpState.lookPos.set(...frame.look);
+      tpState.initialized = true;
+
+      if (instant) {
+        camAnim.active = false;
+        camera.position.copy(tpState.camPos);
+        camera.lookAt(tpState.lookPos);
+      } else {
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        controls.target.copy(camera.position).addScaledVector(dir, 14);
+        glideCamera(frame.cam, frame.look, { toMode: 'tp', dur: 0.95 });
+      }
+    } else if (preset.mode === 'fp' && preset.fp) {
+      const fp = preset.fp;
+      const yp = keepPos ? { yaw: fpState.yaw, pitch: fpState.pitch } : spawnCharacterAt(fp);
+      fpState.pitch = fpState.targetPitch = Math.max(-0.68, Math.min(0.78, yp.pitch));
+      camMode = 'fp';
+      controls.enabled = false;
+      syncPlayerVisibility();
 
       if (instant) {
         camAnim.active = false;
@@ -1068,30 +1379,36 @@ const WorldEngine = (() => {
         camera.rotation.order = 'YXZ';
         camera.rotation.set(fpState.pitch, fpState.yaw, 0);
       } else {
-        // Guardamos el punto que está mirando ahora para que el deslizamiento hacia el suelo sea fluido
         const dir = new THREE.Vector3();
         camera.getWorldDirection(dir);
         controls.target.copy(camera.position).addScaledVector(dir, 14);
-        glideCamera(fp.pos, fp.lookAt, { toFp: true, dur: 0.95 });
+        const targetPos = [fpState.pos.x, fpState.pos.y, fpState.pos.z];
+        const lookAt = [
+          fpState.pos.x - Math.sin(fpState.yaw) * 14,
+          fpState.pos.y + Math.sin(fpState.pitch) * 14,
+          fpState.pos.z - Math.cos(fpState.yaw) * 14,
+        ];
+        glideCamera(targetPos, lookAt, { toMode: 'fp', dur: 0.85 });
       }
     } else {
-      const wasFp = fpMode;
-      fpMode = false;
+      const wasPlayer = isPlayerMode();
+      camMode = 'orbit';
       fpState.dragging = false;
       camera.rotation.order = 'XYZ';
-      if (wasFp) {
+      if (wasPlayer) {
         const dir = new THREE.Vector3();
         camera.getWorldDirection(dir);
         controls.target.copy(camera.position).addScaledVector(dir, 16);
       }
       controls.enabled = true;
+      syncPlayerVisibility();
       if (instant) {
         camAnim.active = false;
         camera.position.set(...preset.pos);
         controls.target.set(...preset.target);
         controls.update();
       } else {
-        glideCamera(preset.pos, preset.target, { toFp: false, dur: 1.15 });
+        glideCamera(preset.pos, preset.target, { toMode: 'orbit', dur: 1.15 });
       }
     }
     return camLabel;
@@ -1133,13 +1450,14 @@ const WorldEngine = (() => {
     currentKey = PLACES[key] ? key : 'torre';
     const p = PLACES[currentKey];
     const presets = getCameraPresets(p);
-    const desiredMode = opts.mode || (fpMode ? 'fp' : 'orbit');
+    const desiredMode = opts.mode || camMode;
     let idx = presets.findIndex(pr => pr.mode === desiredMode);
     if (idx < 0) idx = 0;
     camIndex = idx;
 
     applyMood(p.mood, currentKey);
-    applyPreset(presets[camIndex], Boolean(opts.instant));
+    if (p.fp) spawnCharacterAt(p.fp);
+    applyPreset(presets[camIndex], { instant: Boolean(opts.instant), keepPos: true });
 
     if (svOpen) {
       if (p.sv) svEl.src = p.sv;
@@ -1198,10 +1516,11 @@ const WorldEngine = (() => {
         customModel = group;
         customState = { scale: 1, rotDeg: 0, altOffset: 0 };
         showStageModel(group);
-        fpMode = false;
+        camMode = 'orbit';
         controls.enabled = true;
         camera.rotation.order = 'XYZ';
         camLabel = 'Modelo .GLB';
+        syncPlayerVisibility();
         glideCamera([-58, 34, 62], [0, 8, 0]);
         setStreetView(false);
         setLoaderVisible(false);
@@ -1249,16 +1568,16 @@ const WorldEngine = (() => {
     if (!p) return 'Aérea';
     const presets = getCameraPresets(p);
     camIndex = (camIndex + 1) % presets.length;
-    return applyPreset(presets[camIndex]);
+    return applyPreset(presets[camIndex], { keepPos: true });
   }
 
-  function setFirstPerson(enable) {
+  function setCameraMode(mode) {
     const p = PLACES[currentKey];
     if (!p) return camLabel;
     const presets = getCameraPresets(p);
-    const idx = presets.findIndex(pr => pr.mode === (enable ? 'fp' : 'orbit'));
+    const idx = presets.findIndex(pr => pr.mode === mode);
     camIndex = idx >= 0 ? idx : 0;
-    return applyPreset(presets[camIndex]);
+    return applyPreset(presets[camIndex], { keepPos: true });
   }
 
   function resetCamera() {
@@ -1270,50 +1589,63 @@ const WorldEngine = (() => {
 
   // ---------- Bucle de animación 60fps ----------
   const clock = new THREE.Clock();
+  const desiredTpCam = new THREE.Vector3();
+  const desiredTpLook = new THREE.Vector3();
+
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.getElapsedTime();
 
-    // Ajuste suave del campo de visión (FOV 56° en Primera Persona, 44° en vista aérea/órbita)
-    const desiredFov = fpMode ? FP_FOV : ORBIT_FOV;
+    const horizSpeedNow = Math.hypot(fpState.vel.x, fpState.vel.z);
+    const isSprintingNow = fpKeys.shift && horizSpeedNow > 2.0;
+
+    // Ajuste dinámico de FOV (efecto velocidad tipo Spider-Man al correr en 3ra Persona)
+    let desiredFov = ORBIT_FOV;
+    if (camMode === 'tp') desiredFov = isSprintingNow ? TP_SPRINT_FOV : TP_FOV;
+    else if (camMode === 'fp') desiredFov = FP_FOV;
     if (Math.abs(camera.fov - desiredFov) > 0.05) {
-      camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 6.5);
+      camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 6.0);
       camera.updateProjectionMatrix();
     }
 
-    // Transición suave de cámara / Control en Primera Persona / Órbita cinematográfica
+    // Transición suave de cámara / Control de Personaje (3ra Persona Spider-Man o 1ra Persona) / Órbita
     if (camAnim.active) {
       camAnim.t += dt / camAnim.dur;
       const k = Math.min(camAnim.t, 1);
       const ease = 1 - Math.pow(1 - k, 3);
       camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
       tmpTarget.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
-      if (camAnim.toFp) {
+      if (camAnim.toMode === 'fp' || camAnim.toMode === 'tp') {
         camera.lookAt(tmpTarget);
       } else {
         controls.target.copy(tmpTarget);
       }
       if (k >= 1) {
         camAnim.active = false;
-        if (camAnim.toFp && fpMode) {
+        if (camAnim.toMode === 'fp' && camMode === 'fp') {
           camera.rotation.order = 'YXZ';
           camera.rotation.set(fpState.pitch, fpState.yaw, 0);
+        } else if (camAnim.toMode === 'tp' && camMode === 'tp') {
+          tpState.camPos.copy(camera.position);
+          tpState.lookPos.copy(tmpTarget);
+          tpState.initialized = true;
         }
       }
-    } else if (fpMode) {
-      // Giro opcional con teclado (Q / E)
+      animateProtagonist(dt, elapsed, 0, false);
+    } else if (isPlayerMode()) {
+      // Giro opcional de cámara con teclado (Q / E)
       if (!isOverlayBlockingInput()) {
-        if (fpKeys.q) fpState.targetYaw += dt * 1.45;
-        if (fpKeys.e) fpState.targetYaw -= dt * 1.45;
+        if (fpKeys.q) fpState.targetYaw += dt * 1.65;
+        if (fpKeys.e) fpState.targetYaw -= dt * 1.65;
       }
 
-      // Rotación suave de mirada en primera persona
+      // Rotación suave de cámara
       const lookAlpha = Math.min(1, dt * 14);
       fpState.yaw += (fpState.targetYaw - fpState.yaw) * lookAlpha;
       fpState.pitch += (fpState.targetPitch - fpState.pitch) * lookAlpha;
 
-      // Movimiento peatonal (WASD / Flechas + Shift para trotar)
+      // Movimiento relativo a la cámara (WASD / Flechas + Shift para correr)
       let moveF = 0;
       let moveR = 0;
       if (!isOverlayBlockingInput()) {
@@ -1322,7 +1654,7 @@ const WorldEngine = (() => {
         if (fpKeys.d) moveR += 1;
         if (fpKeys.a) moveR -= 1;
       }
-      const speed = fpKeys.shift ? 11.2 : 6.6;
+      const speed = fpKeys.shift ? 11.4 : 6.4;
       const mag = Math.hypot(moveF, moveR);
       let desiredVx = 0;
       let desiredVz = 0;
@@ -1345,24 +1677,59 @@ const WorldEngine = (() => {
       fpState.pos.z = Math.max(b.minZ, Math.min(b.maxZ, fpState.pos.z + fpState.vel.z * dt));
       fpState.pos.y = b.y;
 
-      // Cabeceo sutil al caminar + respiración natural cuando está quieto
       const horizSpeed = Math.hypot(fpState.vel.x, fpState.vel.z);
-      if (horizSpeed > 0.35) {
-        fpState.bobPhase += dt * (fpKeys.shift ? 11.5 : 8.2);
-        fpState.bobAmp += (0.068 - fpState.bobAmp) * Math.min(1, dt * 8);
-      } else {
-        fpState.bobAmp += (0 - fpState.bobAmp) * Math.min(1, dt * 6);
-      }
-      const walkBob = Math.sin(fpState.bobPhase) * fpState.bobAmp;
-      const idleBreath = Math.sin(elapsed * 1.45) * 0.022;
+      const sprinting = fpKeys.shift && horizSpeed > 2.0;
 
-      camera.position.set(fpState.pos.x, fpState.pos.y + walkBob + idleBreath, fpState.pos.z);
-      camera.rotation.order = 'YXZ';
-      camera.rotation.set(fpState.pitch, fpState.yaw, 0);
-    } else if (autoOrbit && !userDragging && !svOpen) {
-      const offset = camera.position.clone().sub(controls.target);
-      offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.085);
-      camera.position.copy(controls.target).add(offset);
+      // Orientación suave del personaje hacia la dirección en que corre (estilo Spider-Man)
+      if (horizSpeed > 0.35) {
+        const moveYaw = Math.atan2(-fpState.vel.x, -fpState.vel.z);
+        fpState.charYaw = lerpAngle(fpState.charYaw, moveYaw, Math.min(1, dt * 11));
+      } else if (camMode === 'fp') {
+        fpState.charYaw = fpState.yaw;
+      }
+
+      const groundY = Math.max(0.20, b.y - 1.75);
+      playerRig.root.position.set(fpState.pos.x, groundY, fpState.pos.z);
+      playerRig.root.rotation.y = fpState.charYaw;
+      animateProtagonist(dt, elapsed, horizSpeed, sprinting);
+
+      if (camMode === 'tp') {
+        // Cámara dinámica de seguimiento elástico tipo Spider-Man (con retroceso sutil al correr)
+        const sprintPull = sprinting ? 0.85 : 0.0;
+        tpState.dist += ((tpState.targetDist + sprintPull) - tpState.dist) * Math.min(1, dt * 6.5);
+        const frame = computeThirdPersonFrame(fpState.pos, fpState.yaw, fpState.pitch, tpState.dist);
+        desiredTpCam.set(...frame.cam);
+        desiredTpLook.set(...frame.look);
+        if (!tpState.initialized) {
+          tpState.camPos.copy(desiredTpCam);
+          tpState.lookPos.copy(desiredTpLook);
+          tpState.initialized = true;
+        } else {
+          tpState.camPos.lerp(desiredTpCam, Math.min(1, dt * 9.5));
+          tpState.lookPos.lerp(desiredTpLook, Math.min(1, dt * 13.5));
+        }
+        camera.position.copy(tpState.camPos);
+        camera.lookAt(tpState.lookPos);
+      } else {
+        // Primera Persona: cabeceo sutil al caminar + respiración natural
+        if (horizSpeed > 0.35) {
+          fpState.bobAmp += (0.068 - fpState.bobAmp) * Math.min(1, dt * 8);
+        } else {
+          fpState.bobAmp += (0 - fpState.bobAmp) * Math.min(1, dt * 6);
+        }
+        const walkBob = Math.sin(fpState.bobPhase) * fpState.bobAmp;
+        const idleBreath = Math.sin(elapsed * 1.45) * 0.022;
+        camera.position.set(fpState.pos.x, fpState.pos.y + walkBob + idleBreath, fpState.pos.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.set(fpState.pitch, fpState.yaw, 0);
+      }
+    } else {
+      animateProtagonist(dt, elapsed, 0, false);
+      if (autoOrbit && !userDragging && !svOpen) {
+        const offset = camera.position.clone().sub(controls.target);
+        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.085);
+        camera.position.copy(controls.target).add(offset);
+      }
     }
 
     // Partículas (lluvia noir rápida o polvo cálido flotante)
@@ -1438,7 +1805,7 @@ const WorldEngine = (() => {
 
     if (gradingPass) gradingPass.uniforms.uTime.value = elapsed;
 
-    if (!fpMode) controls.update();
+    if (!isPlayerMode()) controls.update();
     if (composer) composer.render();
     else renderer.render(scene, camera);
   }
@@ -1465,12 +1832,14 @@ const WorldEngine = (() => {
     clearGLB,
     toggleAutoOrbit,
     cycleCamera,
-    setFirstPerson,
+    setCameraMode,
     resetCamera,
     getPlace: k => PLACES[k],
     isStreetView: () => svOpen,
     isAutoOrbit: () => autoOrbit,
-    isFirstPerson: () => fpMode,
+    isFirstPerson: () => camMode === 'fp',
+    isThirdPerson: () => camMode === 'tp',
+    getCameraMode: () => camMode,
     getCameraLabel: () => camLabel,
     getCameraPos: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     listPlaces: () => Object.entries(PLACES).map(([key, p]) => ({ key, name: p.name })),

@@ -121,23 +121,37 @@ function syncStreetViewButton(place) {
 }
 
 function syncCameraUI() {
-  const isFp = WorldEngine.isFirstPerson();
+  const mode = WorldEngine.getCameraMode();
+  const isPlayer = mode === 'tp' || mode === 'fp';
   const label = WorldEngine.getCameraLabel();
   const btnCam = $('btn-reset-cam');
   const btnOrbit = $('btn-orbit');
-  const shortLabel = label === '1ra Persona' ? '1ra P.' : label;
+  const shortLabel = label === '3ra Persona' ? '3ra P.' : (label === '1ra Persona' ? '1ra P.' : label);
   btnCam.textContent = `Cám: ${shortLabel}`;
-  btnCam.classList.toggle('active', isFp);
+  btnCam.classList.toggle('active', isPlayer);
 
   const inOverlay = $('screen-start').classList.contains('active')
     || $('screen-end').classList.contains('active')
     || WorldEngine.isStreetView();
-  const showFpHud = isFp && !inOverlay;
-  $('fp-reticle').classList.toggle('hidden', !showFpHud);
-  $('fp-hint').classList.toggle('hidden', !showFpHud || !$('glb-bar').classList.contains('hidden'));
+  $('fp-reticle').classList.toggle('hidden', mode !== 'fp' || inOverlay);
 
-  btnOrbit.disabled = isFp;
-  btnOrbit.classList.toggle('active', !isFp && WorldEngine.isAutoOrbit());
+  const showHint = isPlayer && !inOverlay && $('glb-bar').classList.contains('hidden');
+  const hintEl = $('fp-hint');
+  hintEl.classList.toggle('hidden', !showHint);
+  if (showHint) {
+    const badge = $('fp-hint-badge');
+    const text = $('fp-hint-text');
+    if (mode === 'tp') {
+      badge.textContent = '3RA PERSONA';
+      text.innerHTML = '<b>WASD</b> mover · <b>Arrastra</b> cámara 360° · <b>Shift</b> correr · <b>Rueda</b> zoom';
+    } else {
+      badge.textContent = '1RA PERSONA';
+      text.innerHTML = '<b>WASD</b> / Flechas caminar · <b>Arrastra</b> mirar 360° · <b>Shift</b> correr';
+    }
+  }
+
+  btnOrbit.disabled = isPlayer;
+  btnOrbit.classList.toggle('active', !isPlayer && WorldEngine.isAutoOrbit());
   btnOrbit.textContent = WorldEngine.isAutoOrbit() ? 'Cine' : 'Libre';
 }
 
@@ -158,7 +172,9 @@ function renderNode(changed) {
   $('story-panel').classList.remove('collapsed');
   $('btn-toggle-story').textContent = '−';
 
-  const place = WorldEngine.flyTo(n.place, { mode: 'fp' });
+  const currentMode = WorldEngine.getCameraMode();
+  const targetMode = (currentMode === 'fp' || currentMode === 'tp') ? currentMode : 'tp';
+  const place = WorldEngine.flyTo(n.place, { mode: targetMode });
   $('scene-select').value = n.place;
   syncStreetViewButton(place);
   syncCameraUI();

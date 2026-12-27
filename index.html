@@ -20,11 +20,11 @@
   <div class="cinema-vignette" aria-hidden="true"></div>
   <div class="cinema-grain" aria-hidden="true"></div>
 
-  <!-- Retícula discreta y guía de controles en Primera Persona -->
+  <!-- Retícula discreta y guía de controles de personaje (3ra / 1ra Persona) -->
   <div id="fp-reticle" class="fp-reticle hidden" aria-hidden="true"></div>
   <div id="fp-hint" class="fp-hint hidden" aria-hidden="true">
-    <span class="fp-badge">1RA PERSONA</span>
-    <span><b>WASD</b> / Flechas caminar · <b>Arrastra</b> mirar 360° · <b>Shift</b> correr</span>
+    <span id="fp-hint-badge" class="fp-badge">3RA PERSONA</span>
+    <span id="fp-hint-text"><b>WASD</b> mover · <b>Arrastra</b> cámara 360° · <b>Shift</b> correr · <b>Rueda</b> zoom</span>
   </div>
 
   <!-- Indicador discreto de carga de escena Blender -->
@@ -49,7 +49,7 @@
 
     <div class="hud-actions">
       <button id="btn-orbit" class="tac-btn active" title="Alternar órbita cinematográfica automática (en vistas aéreas)">Cine</button>
-      <button id="btn-reset-cam" class="tac-btn active" title="Cambiar entre 1ra Persona, Cancha y Vista Aérea">Cám: 1ra P.</button>
+      <button id="btn-reset-cam" class="tac-btn active" title="Cambiar entre 3ra Persona (Personaje), 1ra Persona, Cancha y Vista Aérea">Cám: 3ra P.</button>
       <button id="btn-audio" class="tac-btn" title="Activar o silenciar ambiente sonoro noir">Audio</button>
       <button id="btn-glb" class="tac-btn" title="Cargar un estadio o modelo 3D propio (.glb de Blender)">+ .GLB</button>
       <input id="input-glb" type="file" accept=".glb,.gltf" hidden>
@@ -73,7 +73,7 @@
         <button id="btn-new" class="btn primary">INICIAR EXPEDIENTE</button>
         <button id="btn-continue" class="btn ghost" hidden>REANUDAR PARTIDA</button>
       </div>
-      <p class="note">Primera Persona: WASD caminar · Arrastra para mirar 360° · Botón Cámara para vista aérea · Arrastra un .glb propio</p>
+      <p class="note">3ra Persona (cámara dinámica): WASD mover · Arrastra cámara 360° · Shift correr · Botón Cámara para 1ra Persona / Aérea</p>
     </div>
   </section>
 
