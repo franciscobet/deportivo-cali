@@ -87,10 +87,45 @@ const NoirAudio = (() => {
     osc.stop(now + 0.6);
   }
 
-  return { toggle, sting, isEnabled: () => enabled };
+  function playCutsceneCue(tone = 'clean') {
+    if (!enabled || !ctx) return;
+    const now = ctx.currentTime;
+    const palettes = {
+      glory:    { notes: [146.83, 220.0, 293.66, 369.99], type: 'triangle', dur: 2.8, cutoff: 760 },
+      clean:    { notes: [130.81, 196.0, 246.94],         type: 'triangle', dur: 2.5, cutoff: 540 },
+      dark:     { notes: [55.0, 77.78, 103.83],           type: 'sawtooth', dur: 3.1, cutoff: 340 },
+      raid:     { notes: [65.41, 92.50, 123.47],          type: 'sawtooth', dur: 2.8, cutoff: 480 },
+      betrayal: { notes: [73.42, 110.0, 130.81],          type: 'sine',     dur: 3.0, cutoff: 380 },
+    };
+    const p = palettes[tone] || palettes.clean;
+    p.notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : p.type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (tone === 'dark' || tone === 'betrayal') {
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + p.dur);
+      }
+      lp.type = 'lowpass';
+      lp.frequency.value = p.cutoff;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.14 : 0.055, now + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.001, now + p.dur);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(master);
+      osc.start(now);
+      osc.stop(now + p.dur + 0.08);
+    });
+  }
+
+  return { toggle, sting, playCutsceneCue, isEnabled: () => enabled };
 })();
 
 // ---------- Estado y renderizado ----------
+let inCutscene = false;
+
 function save() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(S));
 }
@@ -130,7 +165,8 @@ function syncCameraUI() {
   btnCam.textContent = `Cám: ${shortLabel}`;
   btnCam.classList.toggle('active', isPlayer);
 
-  const inOverlay = $('screen-start').classList.contains('active')
+  const inOverlay = inCutscene
+    || $('screen-start').classList.contains('active')
     || $('screen-end').classList.contains('active')
     || WorldEngine.isStreetView();
   $('fp-reticle').classList.toggle('hidden', mode !== 'fp' || inOverlay);
@@ -153,6 +189,40 @@ function syncCameraUI() {
   btnOrbit.disabled = isPlayer;
   btnOrbit.classList.toggle('active', !isPlayer && WorldEngine.isAutoOrbit());
   btnOrbit.textContent = WorldEngine.isAutoOrbit() ? 'Cine' : 'Libre';
+}
+
+function runCutscene(cine, onFinish) {
+  if (!cine) {
+    if (onFinish) onFinish();
+    return;
+  }
+  inCutscene = true;
+  WorldEngine.setStreetView(false);
+  $('hud').classList.add('hidden');
+  $('story-panel').classList.add('hidden');
+  $('screen-end').classList.remove('active');
+  $('fp-reticle').classList.add('hidden');
+  $('fp-hint').classList.add('hidden');
+
+  const ov = $('cinema-overlay');
+  ov.className = `cinema-overlay active tone-${cine.tone || 'clean'}`;
+  $('cine-stamp').textContent = cine.stamp || 'EXPEDIENTE · CALI';
+  $('cine-subtitle').textContent = cine.subtitle || '';
+  const progEl = $('cine-progress-fill');
+  progEl.style.width = '0%';
+
+  NoirAudio.playCutsceneCue(cine.tone);
+  WorldEngine.playCutscene(
+    cine,
+    () => {
+      inCutscene = false;
+      ov.classList.remove('active');
+      if (onFinish) onFinish();
+    },
+    pct => {
+      progEl.style.width = `${Math.round(pct * 100)}%`;
+    }
+  );
 }
 
 function populateSceneSelector() {
@@ -197,6 +267,7 @@ function renderNode(changed) {
 }
 
 function choose(c) {
+  if (inCutscene) return;
   const n = STORY[S.node];
   S.path.push({ year: n.year, title: n.title, choice: c.text });
   const changed = {};
@@ -208,23 +279,39 @@ function choose(c) {
   NoirAudio.sting(Boolean(c.fx && c.fx.sospecha > 0));
   S.node = c.next;
   save();
-  renderNode(changed);
+
+  if (c.cine) {
+    runCutscene(c.cine, () => renderNode(changed));
+  } else {
+    renderNode(changed);
+  }
 }
 
 function renderEnd() {
   const e = computeEnding(S);
   WorldEngine.setStreetView(false);
-  const place = WorldEngine.flyTo(e.place, { mode: 'orbit' });
+  const place = WorldEngine.flyTo(e.place, { mode: 'orbit', instant: true });
   $('scene-select').value = e.place;
   syncStreetViewButton(place);
-  $('story-panel').classList.add('hidden');
-  $('screen-end').classList.add('active');
-  syncCameraUI();
-  $('end-kicker').textContent = e.kicker.toUpperCase();
-  $('end-title').textContent = e.title;
-  $('end-text').textContent = e.text;
-  renderStats($('end-stats'));
   localStorage.removeItem(SAVE_KEY);
+
+  const showEndCard = () => {
+    $('hud').classList.remove('hidden');
+    $('story-panel').classList.add('hidden');
+    $('screen-end').classList.add('active');
+    WorldEngine.flyTo(e.place, { mode: 'orbit' });
+    syncCameraUI();
+    $('end-kicker').textContent = e.kicker.toUpperCase();
+    $('end-title').textContent = e.title;
+    $('end-text').textContent = e.text;
+    renderStats($('end-stats'));
+  };
+
+  if (e.cine) {
+    runCutscene(e.cine, showEndCard);
+  } else {
+    showEndCard();
+  }
 }
 
 function openTree() {
@@ -235,6 +322,7 @@ function openTree() {
 }
 
 function newGame() {
+  if (inCutscene) WorldEngine.skipCutscene();
   WorldEngine.setStreetView(false);
   S = { node: 'start', stats: { ...START_STATS }, flags: {}, path: [] };
   save();
@@ -250,6 +338,15 @@ $('btn-restart').onclick = newGame;
 $('btn-tree').onclick = openTree;
 $('btn-end-tree').onclick = openTree;
 $('btn-close-tree').onclick = () => $('tree-dialog').close();
+$('btn-skip-cine').onclick = () => WorldEngine.skipCutscene();
+
+window.addEventListener('keydown', e => {
+  if (!inCutscene) return;
+  if (e.key === 'Escape' || e.key === ' ') {
+    e.preventDefault();
+    WorldEngine.skipCutscene();
+  }
+});
 
 $('btn-orbit').onclick = () => {
   WorldEngine.toggleAutoOrbit();

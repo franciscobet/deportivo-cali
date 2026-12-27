@@ -27,6 +27,22 @@
     <span id="fp-hint-text"><b>WASD</b> mover · <b>Arrastra</b> cámara 360° · <b>Shift</b> correr · <b>Rueda</b> zoom</span>
   </div>
 
+  <!-- Superposición Cinematográfica 2.39:1 estilo Mafia III (todas las decisiones y finales) -->
+  <div id="cinema-overlay" class="cinema-overlay" aria-live="polite">
+    <div class="cine-bar top">
+      <span class="cine-reel">35MM · EXPEDIENTE EN CURSO</span>
+      <button id="btn-skip-cine" class="cine-skip" title="Saltar cinemática (Espacio / Esc)">SALTAR ▸</button>
+    </div>
+    <div class="cine-caption">
+      <div class="cine-meta-row">
+        <span id="cine-stamp" class="cine-stamp">ARCHIVO · CALI</span>
+        <span class="cine-progress"><i id="cine-progress-fill"></i></span>
+      </div>
+      <p id="cine-subtitle" class="cine-subtitle"></p>
+    </div>
+    <div class="cine-bar bottom"></div>
+  </div>
+
   <!-- Indicador discreto de carga de escena Blender -->
   <div id="scene-loader" class="scene-loader hidden" role="status">
     <i class="loader-dot"></i>

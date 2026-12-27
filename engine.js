@@ -1173,7 +1173,7 @@ const WorldEngine = (() => {
   }
 
   function isOverlayBlockingInput() {
-    if (svOpen) return true;
+    if (svOpen || cutscene.active) return true;
     const startEl = document.getElementById('screen-start');
     const endEl = document.getElementById('screen-end');
     if (startEl && startEl.classList.contains('active')) return true;
@@ -1587,6 +1587,108 @@ const WorldEngine = (() => {
     applyPreset(presets[camIndex] || presets[0]);
   }
 
+  // ---------- Director de Escenas Cinematográficas 3D (Mafia III) ----------
+  const cutscene = {
+    active: false,
+    t: 0,
+    dur: 4.0,
+    tone: 'clean',
+    fromPos: new THREE.Vector3(),
+    toPos: new THREE.Vector3(),
+    fromTarget: new THREE.Vector3(),
+    toTarget: new THREE.Vector3(),
+    fovFrom: 50,
+    fovTo: 40,
+    onDone: null,
+    onProgress: null,
+    base: null,
+  };
+
+  function restoreCutsceneBaseline() {
+    const b = cutscene.base;
+    if (!b) return;
+    if (bloomPass) bloomPass.strength = b.bloom;
+    if (gradingPass) {
+      gradingPass.uniforms.uSat.value = b.sat;
+      gradingPass.uniforms.uContrast.value = b.contrast;
+      gradingPass.uniforms.uHalation.value = b.halation;
+    }
+    rimLight.color.setHex(b.rimHex);
+    rimLight.intensity = b.rimInt;
+    keyLight.intensity = b.keyInt;
+    weatherMode = b.weatherMode;
+    pMat.color.setHex(b.pColor);
+    pMat.size = b.pSize;
+    pMat.opacity = b.pOpacity;
+    cutscene.base = null;
+  }
+
+  function finishCutscene() {
+    if (!cutscene.active) return;
+    cutscene.active = false;
+    restoreCutsceneBaseline();
+    const cb = cutscene.onDone;
+    cutscene.onDone = null;
+    cutscene.onProgress = null;
+    if (cb) cb();
+  }
+
+  function playCutscene(cine, onDone, onProgress) {
+    if (cutscene.active) finishCutscene();
+    if (!cine) {
+      if (onDone) onDone();
+      return;
+    }
+    camAnim.active = false;
+    fpState.dragging = false;
+    controls.enabled = false;
+    camera.rotation.order = 'XYZ';
+    playerRig.root.visible = !customModel;
+
+    cutscene.base = {
+      bloom: bloomPass ? bloomPass.strength : 0.5,
+      sat: gradingPass ? gradingPass.uniforms.uSat.value : 1.0,
+      contrast: gradingPass ? gradingPass.uniforms.uContrast.value : 1.1,
+      halation: gradingPass ? gradingPass.uniforms.uHalation.value : 0.26,
+      rimHex: rimLight.color.getHex(),
+      rimInt: rimLight.intensity,
+      keyInt: keyLight.intensity,
+      weatherMode,
+      pColor: pMat.color.getHex(),
+      pSize: pMat.size,
+      pOpacity: pMat.opacity,
+    };
+
+    cutscene.active = true;
+    cutscene.t = 0;
+    cutscene.dur = Math.max(1.8, cine.dur || 4.0);
+    cutscene.tone = cine.tone || 'clean';
+    cutscene.fromPos.set(...(cine.camFrom || [camera.position.x, camera.position.y, camera.position.z]));
+    cutscene.toPos.set(...(cine.camTo || [camera.position.x + 8, camera.position.y + 6, camera.position.z + 8]));
+    cutscene.fromTarget.set(...(cine.targetFrom || [0, 6, 0]));
+    cutscene.toTarget.set(...(cine.targetTo || [0, 8, 0]));
+    cutscene.fovFrom = cine.fovFrom || 52;
+    cutscene.fovTo = cine.fovTo || 40;
+    cutscene.onDone = onDone || null;
+    cutscene.onProgress = onProgress || null;
+
+    if (cutscene.tone === 'dark' || cutscene.tone === 'raid') {
+      weatherMode = 'rain';
+      pMat.color.setHex(0xc8d8ea);
+      pMat.size = 0.38;
+      pMat.opacity = 0.56;
+    }
+
+    camera.position.copy(cutscene.fromPos);
+    camera.fov = cutscene.fovFrom;
+    camera.updateProjectionMatrix();
+    camera.lookAt(cutscene.fromTarget);
+  }
+
+  function skipCutscene() {
+    if (cutscene.active) finishCutscene();
+  }
+
   // ---------- Bucle de animación 60fps ----------
   const clock = new THREE.Clock();
   const desiredTpCam = new THREE.Vector3();
@@ -1600,17 +1702,77 @@ const WorldEngine = (() => {
     const horizSpeedNow = Math.hypot(fpState.vel.x, fpState.vel.z);
     const isSprintingNow = fpKeys.shift && horizSpeedNow > 2.0;
 
-    // Ajuste dinámico de FOV (efecto velocidad tipo Spider-Man al correr en 3ra Persona)
-    let desiredFov = ORBIT_FOV;
-    if (camMode === 'tp') desiredFov = isSprintingNow ? TP_SPRINT_FOV : TP_FOV;
-    else if (camMode === 'fp') desiredFov = FP_FOV;
-    if (Math.abs(camera.fov - desiredFov) > 0.05) {
-      camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 6.0);
-      camera.updateProjectionMatrix();
+    // Ajuste dinámico de FOV (durante cinemática lo controla el director 3D)
+    if (!cutscene.active) {
+      let desiredFov = ORBIT_FOV;
+      if (camMode === 'tp') desiredFov = isSprintingNow ? TP_SPRINT_FOV : TP_FOV;
+      else if (camMode === 'fp') desiredFov = FP_FOV;
+      if (Math.abs(camera.fov - desiredFov) > 0.05) {
+        camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 6.0);
+        camera.updateProjectionMatrix();
+      }
     }
 
-    // Transición suave de cámara / Control de Personaje (3ra Persona Spider-Man o 1ra Persona) / Órbita
-    if (camAnim.active) {
+    // Cinemática activa / Transición suave / Personaje (3ra o 1ra Persona) / Órbita
+    if (cutscene.active) {
+      cutscene.t += dt / cutscene.dur;
+      const k = Math.min(1, cutscene.t);
+      const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      const env = Math.sin(k * Math.PI);
+
+      camera.position.lerpVectors(cutscene.fromPos, cutscene.toPos, ease);
+      // Ligera cámara en mano 35mm
+      camera.position.x += Math.sin(elapsed * 1.9) * 0.09 * env;
+      camera.position.y += Math.cos(elapsed * 2.3) * 0.06 * env;
+      tmpTarget.lerpVectors(cutscene.fromTarget, cutscene.toTarget, ease);
+      camera.lookAt(tmpTarget);
+
+      const cineFov = cutscene.fovFrom + (cutscene.fovTo - cutscene.fovFrom) * ease;
+      if (Math.abs(camera.fov - cineFov) > 0.04) {
+        camera.fov = cineFov;
+        camera.updateProjectionMatrix();
+      }
+
+      // Atmósfera reactiva al tono dramático de la decisión
+      const b = cutscene.base;
+      if (b) {
+        if (cutscene.tone === 'glory') {
+          if (bloomPass) bloomPass.strength = b.bloom + 0.36 * env;
+          if (gradingPass) {
+            gradingPass.uniforms.uSat.value = b.sat + 0.14 * env;
+            gradingPass.uniforms.uHalation.value = b.halation + 0.16 * env;
+          }
+          keyLight.intensity = b.keyInt + 0.48 * env;
+        } else if (cutscene.tone === 'clean') {
+          if (bloomPass) bloomPass.strength = b.bloom + 0.22 * env;
+          rimLight.intensity = b.rimInt + 0.35 * env;
+        } else if (cutscene.tone === 'dark') {
+          if (bloomPass) bloomPass.strength = b.bloom + 0.30 * env;
+          if (gradingPass) {
+            gradingPass.uniforms.uHalation.value = b.halation + 0.42 * env;
+            gradingPass.uniforms.uContrast.value = b.contrast + 0.16 * env;
+          }
+          rimLight.color.setHex(0xe8241c);
+          rimLight.intensity = b.rimInt + 1.25 * env;
+        } else if (cutscene.tone === 'raid') {
+          const strobeRed = Math.sin(elapsed * 14.0) > 0;
+          rimLight.color.setHex(strobeRed ? 0xff2222 : 0x2266ff);
+          rimLight.intensity = b.rimInt + 1.45 * env;
+          if (bloomPass) bloomPass.strength = b.bloom + 0.30 * env;
+          if (gradingPass) gradingPass.uniforms.uContrast.value = b.contrast + 0.14 * env;
+        } else if (cutscene.tone === 'betrayal') {
+          if (gradingPass) {
+            gradingPass.uniforms.uSat.value = Math.max(0.28, b.sat - 0.42 * env);
+            gradingPass.uniforms.uContrast.value = b.contrast + 0.18 * env;
+          }
+          keyLight.intensity = Math.max(0.55, b.keyInt - 0.32 * env);
+        }
+      }
+
+      animateProtagonist(dt, elapsed, 0, false);
+      if (cutscene.onProgress) cutscene.onProgress(k);
+      if (k >= 1) finishCutscene();
+    } else if (camAnim.active) {
       camAnim.t += dt / camAnim.dur;
       const k = Math.min(camAnim.t, 1);
       const ease = 1 - Math.pow(1 - k, 3);
@@ -1766,14 +1928,15 @@ const WorldEngine = (() => {
       }
     }
 
-    // Flashes fotográficos de la hinchada en las tribunas (brillan con UnrealBloomPass)
+    // Flashes fotográficos de la hinchada en las tribunas (tormenta acelerada en cinemáticas de gloria)
+    const flashBoost = (cutscene.active && cutscene.tone === 'glory') ? 3.8 : 1.0;
     for (const fl of crowdFlashes) {
       if (fl.life > 0) {
         fl.life -= dt * 4.2;
         fl.mat.opacity = Math.max(0, fl.life);
         fl.mesh.scale.setScalar(0.6 + fl.life * 1.1);
       } else {
-        fl.nextPop -= dt;
+        fl.nextPop -= dt * flashBoost;
         if (fl.nextPop <= 0) {
           fl.life = 1.0;
           fl.nextPop = 1.6 + Math.random() * 5.2;
@@ -1805,7 +1968,7 @@ const WorldEngine = (() => {
 
     if (gradingPass) gradingPass.uniforms.uTime.value = elapsed;
 
-    if (!isPlayerMode()) controls.update();
+    if (!isPlayerMode() && !cutscene.active) controls.update();
     if (composer) composer.render();
     else renderer.render(scene, camera);
   }
@@ -1834,6 +1997,9 @@ const WorldEngine = (() => {
     cycleCamera,
     setCameraMode,
     resetCamera,
+    playCutscene,
+    skipCutscene,
+    isCutsceneActive: () => cutscene.active,
     getPlace: k => PLACES[k],
     isStreetView: () => svOpen,
     isAutoOrbit: () => autoOrbit,

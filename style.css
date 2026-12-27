@@ -88,6 +88,78 @@ html, body {
   color: #110d08; background: var(--brass); padding: 1px 6px;
 }
 
+/* ---------- Escenas Cinematográficas 2.39:1 estilo Mafia III ---------- */
+.cinema-overlay {
+  position: fixed; inset: 0; z-index: 18; pointer-events: none;
+  display: flex; flex-direction: column; justify-content: space-between;
+  opacity: 0; transition: opacity 0.35s ease;
+}
+.cinema-overlay.active { opacity: 1; }
+
+.cine-bar {
+  width: 100%; height: 0; background: #060504;
+  transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px; overflow: hidden;
+}
+.cinema-overlay.active .cine-bar { height: 10.5vh; min-height: 54px; max-height: 92px; }
+.cine-bar.top { border-bottom: 1px solid rgba(214, 155, 58, 0.32); }
+.cine-bar.bottom { border-top: 1px solid rgba(214, 155, 58, 0.32); }
+
+.cine-reel {
+  font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.18em;
+  color: var(--muted); text-transform: uppercase;
+}
+.cine-skip {
+  pointer-events: auto;
+  padding: 6px 14px; background: rgba(214, 155, 58, 0.14);
+  border: 1px solid var(--border-strong); color: var(--brass);
+  font-family: var(--font-display); font-size: 0.78rem; letter-spacing: 0.12em;
+  text-transform: uppercase; cursor: pointer;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.cine-skip:hover { background: var(--brass); color: #110d08; border-color: var(--brass); }
+
+.cine-caption {
+  margin-top: auto; padding: 26px 28px 18px;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+  background: linear-gradient(180deg, rgba(6, 5, 4, 0) 0%, rgba(6, 5, 4, 0.78) 65%, rgba(6, 5, 4, 0.94) 100%);
+  transform: translateY(14px); transition: transform 0.45s ease;
+}
+.cinema-overlay.active .cine-caption { transform: none; }
+
+.cine-meta-row {
+  display: flex; align-items: center; gap: 14px; max-width: 720px; width: 100%; justify-content: center;
+}
+.cine-stamp {
+  font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--brass);
+  padding: 3px 10px; border: 1px solid rgba(214, 155, 58, 0.48);
+  background: rgba(15, 13, 11, 0.85);
+}
+.cine-progress {
+  width: 110px; height: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden;
+}
+.cine-progress i {
+  display: block; height: 100%; width: 0%; background: var(--brass);
+}
+.cine-subtitle {
+  max-width: 760px; font-size: 1.08rem; line-height: 1.5; font-weight: 500;
+  color: #f4eee2; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+}
+
+/* Acentos de color por tono dramático de la decisión */
+.cinema-overlay.tone-glory .cine-stamp { color: #f2c45a; border-color: rgba(242, 196, 90, 0.68); }
+.cinema-overlay.tone-glory .cine-progress i { background: #32ba6b; }
+.cinema-overlay.tone-clean .cine-stamp { color: var(--green-bright); border-color: rgba(50, 186, 107, 0.58); }
+.cinema-overlay.tone-clean .cine-progress i { background: var(--green-bright); }
+.cinema-overlay.tone-dark .cine-stamp { color: var(--red-bright); border-color: rgba(227, 58, 53, 0.68); }
+.cinema-overlay.tone-dark .cine-progress i { background: var(--red-bright); }
+.cinema-overlay.tone-raid .cine-stamp { color: #7cb6ff; border-color: rgba(124, 182, 255, 0.65); }
+.cinema-overlay.tone-raid .cine-progress i { background: linear-gradient(90deg, #e33a35, #4d8eff); }
+.cinema-overlay.tone-betrayal .cine-stamp { color: #c7bdb0; border-color: rgba(199, 189, 176, 0.5); }
+.cinema-overlay.tone-betrayal .cine-progress i { background: #a89f93; }
+
 /* ---------- Cargador discreto Blender ---------- */
 .scene-loader {
   position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 15;
