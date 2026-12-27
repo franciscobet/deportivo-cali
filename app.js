@@ -1,11 +1,99 @@
-// Controlador del juego: estado, HUD, árbol recorrido y conexión con WorldEngine
-const SAVE_KEY = 'cali-3d-save';
+// Controlador del juego Verde y Plomo — Estética Mafia III + Blender 3D + Audio Noir
+const SAVE_KEY = 'cali-mafia3-save';
 let S = null;
 
 const $ = id => document.getElementById(id);
 const clamp = v => Math.max(0, Math.min(100, v));
 
-function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+// ---------- Sintetizador Ambiental Noir (Web Audio, opcional) ----------
+const NoirAudio = (() => {
+  let ctx = null;
+  let master = null;
+  let enabled = false;
+
+  function init() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.0;
+    master.connect(ctx.destination);
+
+    // Lluvia / estática vinilo suave (ruido filtrado)
+    const bufSize = ctx.sampleRate * 2;
+    const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuf;
+    noise.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 950;
+    filter.Q.value = 0.7;
+
+    const rainGain = ctx.createGain();
+    rainGain.gain.value = 0.14;
+    noise.connect(filter);
+    filter.connect(rainGain);
+    rainGain.connect(master);
+    noise.start();
+
+    // Drone grave cinematográfico (acorde menor oscuro estilo Mafia III)
+    [55, 82.41, 130.81].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.value = i === 0 ? 0.16 : 0.04;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 240;
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(master);
+      osc.start();
+    });
+  }
+
+  function toggle() {
+    init();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') ctx.resume();
+    enabled = !enabled;
+    master.gain.setTargetAtTime(enabled ? 0.45 : 0.0, ctx.currentTime, 0.25);
+    return enabled;
+  }
+
+  function sting(dark = false) {
+    if (!enabled || !ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(dark ? 98 : 146.83, now);
+    osc.frequency.exponentialRampToValueAtTime(dark ? 65.4 : 110, now + 0.45);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 420;
+    g.gain.setValueAtTime(0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.6);
+  }
+
+  return { toggle, sting, isEnabled: () => enabled };
+})();
+
+// ---------- Estado y renderizado ----------
+function save() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+}
 
 function renderStats(el, changed = {}) {
   el.innerHTML = Object.entries(STAT_META).map(([k, m]) => `
@@ -16,14 +104,27 @@ function renderStats(el, changed = {}) {
 }
 
 function fxTags(fx = {}) {
-  const icons = { dinero: '💰', prestigio: '🏆', sospecha: '🕵️', aficion: '💚' };
-  return Object.entries(fx).map(([k, v]) => `${icons[k]}${v > 0 ? '▲' : '▼'}`).join(' ');
+  const short = { dinero: 'DIN', prestigio: 'PRE', sospecha: 'SOS', aficion: 'AFI' };
+  return Object.entries(fx).map(([k, v]) => {
+    const cls = k === 'sospecha' ? (v > 0 ? 'neg' : 'pos') : (v > 0 ? 'pos' : 'warn');
+    return `<span class="tag ${cls}">${short[k]} ${v > 0 ? '+' : '−'}</span>`;
+  }).join('');
 }
 
 function syncStreetViewButton(place) {
   const btn = $('btn-sv');
-  btn.disabled = !place.sv;
-  btn.textContent = WorldEngine.isStreetView() ? '🛰️ Satélite 3D' : (place.sv ? '📍 Street View' : '📍 Sin Street View');
+  btn.disabled = !place || !place.sv;
+  btn.classList.toggle('active', WorldEngine.isStreetView());
+  btn.textContent = WorldEngine.isStreetView()
+    ? 'Escena 3D'
+    : (place && place.sv ? 'Street View' : 'Sin Street View');
+}
+
+function populateSceneSelector() {
+  const sel = $('scene-select');
+  sel.innerHTML = WorldEngine.listPlaces()
+    .map(p => `<option value="${p.key}">${p.name}</option>`)
+    .join('');
 }
 
 function renderNode(changed) {
@@ -33,9 +134,11 @@ function renderNode(changed) {
   $('screen-end').classList.remove('active');
   $('hud').classList.remove('hidden');
   $('story-panel').classList.remove('hidden');
+  $('story-panel').classList.remove('collapsed');
+  $('btn-toggle-story').textContent = '−';
 
   const place = WorldEngine.flyTo(n.place);
-  $('loc-pill').textContent = '📍 ' + place.name;
+  $('scene-select').value = n.place;
   syncStreetViewButton(place);
 
   renderStats($('stats'), changed);
@@ -59,8 +162,12 @@ function choose(c) {
   const n = STORY[S.node];
   S.path.push({ year: n.year, title: n.title, choice: c.text });
   const changed = {};
-  Object.entries(c.fx || {}).forEach(([k, v]) => { S.stats[k] = clamp(S.stats[k] + v); changed[k] = true; });
-  (c.set || []).forEach(f => S.flags[f] = true);
+  Object.entries(c.fx || {}).forEach(([k, v]) => {
+    S.stats[k] = clamp(S.stats[k] + v);
+    changed[k] = true;
+  });
+  (c.set || []).forEach(f => { S.flags[f] = true; });
+  NoirAudio.sting(Boolean(c.fx && c.fx.sospecha > 0));
   S.node = c.next;
   save();
   renderNode(changed);
@@ -70,10 +177,11 @@ function renderEnd() {
   const e = computeEnding(S);
   WorldEngine.setStreetView(false);
   const place = WorldEngine.flyTo(e.place);
-  $('loc-pill').textContent = '📍 ' + place.name;
+  $('scene-select').value = e.place;
+  syncStreetViewButton(place);
   $('story-panel').classList.add('hidden');
   $('screen-end').classList.add('active');
-  $('end-kicker').textContent = e.kicker;
+  $('end-kicker').textContent = e.kicker.toUpperCase();
   $('end-title').textContent = e.title;
   $('end-text').textContent = e.text;
   renderStats($('end-stats'));
@@ -83,7 +191,7 @@ function renderEnd() {
 function openTree() {
   $('tree-list').innerHTML = S && S.path.length
     ? S.path.map(p => `<li><strong>${p.year} · ${p.title}</strong><small>${p.choice}</small></li>`).join('')
-    : '<li>Aún no has tomado decisiones.</li>';
+    : '<li>Aún no hay registros en el expediente.</li>';
   $('tree-dialog').showModal();
 }
 
@@ -94,27 +202,59 @@ function newGame() {
   renderNode();
 }
 
+// ---------- Eventos UI ----------
+populateSceneSelector();
+
 $('btn-new').onclick = newGame;
 $('btn-continue').onclick = () => { S = JSON.parse(localStorage.getItem(SAVE_KEY)); renderNode(); };
 $('btn-restart').onclick = newGame;
 $('btn-tree').onclick = openTree;
 $('btn-end-tree').onclick = openTree;
 $('btn-close-tree').onclick = () => $('tree-dialog').close();
-$('btn-sv').onclick = () => {
-  const isOpen = WorldEngine.setStreetView(!WorldEngine.isStreetView());
-  $('btn-sv').textContent = isOpen ? '🛰️ Satélite 3D' : '📍 Street View';
+
+$('btn-orbit').onclick = () => {
+  const on = WorldEngine.toggleAutoOrbit();
+  $('btn-orbit').classList.toggle('active', on);
+  $('btn-orbit').textContent = on ? 'Cine' : 'Libre';
+};
+$('btn-reset-cam').onclick = () => WorldEngine.resetCamera();
+
+$('btn-audio').onclick = () => {
+  const on = NoirAudio.toggle();
+  $('btn-audio').classList.toggle('active', on);
+  $('btn-audio').textContent = on ? 'Audio On' : 'Audio';
 };
 
-// Cargador de modelos .glb (estadios PES 2021 convertidos en Blender)
+$('btn-sv').onclick = () => {
+  const isOpen = WorldEngine.setStreetView(!WorldEngine.isStreetView());
+  $('btn-sv').classList.toggle('active', isOpen);
+  $('btn-sv').textContent = isOpen ? 'Escena 3D' : 'Street View';
+};
+
+$('scene-select').onchange = e => {
+  const place = WorldEngine.flyTo(e.target.value);
+  syncStreetViewButton(place);
+};
+
+$('btn-toggle-story').onclick = () => {
+  const panel = $('story-panel');
+  const collapsed = panel.classList.toggle('collapsed');
+  $('btn-toggle-story').textContent = collapsed ? '+' : '−';
+};
+
+// Cargador de modelos .glb personalizados (Blender / PES)
 function handleGLB(file) {
   if (!file) return;
   WorldEngine.loadGLBFile(file, (err, name) => {
     if (err) { alert('No se pudo cargar el archivo .glb. Verifica que sea glTF 2.0 válido.'); return; }
-    $('glb-name').textContent = '🏟️ ' + name;
-    $('glb-scale').value = 1; $('glb-rot').value = 0; $('glb-alt').value = 0;
+    $('glb-name').textContent = name.toUpperCase();
+    $('glb-scale').value = 1;
+    $('glb-rot').value = 0;
+    $('glb-alt').value = 0;
     $('glb-bar').classList.remove('hidden');
   });
 }
+
 $('btn-glb').onclick = () => $('input-glb').click();
 $('input-glb').onchange = e => { handleGLB(e.target.files[0]); e.target.value = ''; };
 $('glb-scale').oninput = e => WorldEngine.updateGLB({ scale: parseFloat(e.target.value) });
@@ -122,7 +262,6 @@ $('glb-rot').oninput = e => WorldEngine.updateGLB({ rotDeg: parseFloat(e.target.
 $('glb-alt').oninput = e => WorldEngine.updateGLB({ altOffset: parseFloat(e.target.value) });
 $('btn-glb-clear').onclick = () => { WorldEngine.clearGLB(); $('glb-bar').classList.add('hidden'); };
 
-// Arrastrar y soltar .glb directo sobre el mapa
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => {
   e.preventDefault();

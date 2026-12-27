@@ -1,175 +1,633 @@
-// Motor 3D: MapLibre GL JS + Satélite Esri + Terreno 3D AWS + Edificios 3D OSM + Street View + Cargador .glb (Three.js)
+// Motor 3D Cinematográfico Mafia III — Three.js + Modelos Blender (.glb) + Street View
 const WorldEngine = (() => {
   const PLACES = {
-    cayzedo:   { name: 'Plaza de Cayzedo · Cali (1912)', center: [-76.5320, 3.4516], zoom: 16.4, pitch: 65, bearing: -85,
-                 sv: 'https://www.google.com/maps/embed?pb=!4v1798333616466!6m8!1m7!1sPDlRxn56B8CXl_3Q-qii3Q!2m2!1d3.447624560811302!2d-76.53043137015733!3f337.1082!4f9.474973758876203!5f0.7820865974627469' },
-    pascual:   { name: 'Estadio Pascual Guerrero · Cali', center: [-76.5411, 3.4299], zoom: 16.2, pitch: 66, bearing: -75,
-                 sv: 'https://www.google.com/maps/embed?pb=!4v1798333351816!6m8!1m7!1snDHPoHKQMxZR7srDemFsFA!2m2!1d3.429344430374075!2d-76.53974880202259!3f293.52!4f0!5f0.7820865974627469' },
-    bombonera: { name: 'La Bombonera · Buenos Aires', center: [-58.3648, -34.6356], zoom: 16.3, pitch: 64, bearing: 30, sv: null },
-    torre:     { name: 'Torre de Cali · Centro', center: [-76.5320, 3.4566], zoom: 16.0, pitch: 68, bearing: -105,
-                 sv: 'https://www.google.com/maps/embed?pb=!4v1798333575145!6m8!1m7!1sSxBq2giYtFw1-Y70Vqw1Mw!2m2!1d3.458257812371453!2d-76.5283928276205!3f312.1917273894313!4f22.416877547442084!5f0.7820865974627469' },
-    fiscalia:  { name: 'Palacio de Justicia · Cali', center: [-76.5304, 3.4476], zoom: 16.4, pitch: 65, bearing: -85,
-                 sv: 'https://www.google.com/maps/embed?pb=!4v1798333616466!6m8!1m7!1sPDlRxn56B8CXl_3Q-qii3Q!2m2!1d3.447624560811302!2d-76.53043137015733!3f337.1082!4f9.474973758876203!5f0.7820865974627469' },
-    saopaulo:  { name: 'Estádio Palestra Itália · São Paulo', center: [-46.6784, -23.5275], zoom: 16.2, pitch: 64, bearing: -20, sv: null },
-    palmaseca: { name: 'Estadio Deportivo Cali · Palmaseca', center: [-76.4170, 3.5217], zoom: 15.9, pitch: 64, bearing: -90,
-                 sv: 'https://www.google.com/maps/embed?pb=!4v1798333713796!6m8!1m7!1sEuxj2Znnco-c6qdS055Qxw!2m2!1d3.520715257137027!2d-76.41748454779399!3f326.70772123040155!4f11.079624365811782!5f0.7820865974627469' },
-    carcel:    { name: 'Cárcel de Villahermosa · Cali', center: [-76.5113, 3.4326], zoom: 16.2, pitch: 64, bearing: -80,
-                 sv: 'https://www.google.com/maps/embed?pb=!4v1798333829975!6m8!1m7!1sbcZQe9xloqruEONH3nQsqA!2m2!1d3.432599290164089!2d-76.51132752719731!3f231.71152623959728!4f0!5f0.7820865974627469' },
-  };
-
-  const map = new maplibregl.Map({
-    container: 'map',
-    center: PLACES.pascual.center,
-    zoom: 15.6,
-    pitch: 66,
-    bearing: -75,
-    maxPitch: 80,
-    antialias: true,
-    style: {
-      version: 8,
-      light: { anchor: 'viewport', color: '#fff5e4', intensity: 0.45, position: [1.5, 180, 45] },
-      sources: {
-        satellite: {
-          type: 'raster',
-          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-          tileSize: 256, maxzoom: 19, attribution: 'Esri World Imagery'
-        },
-        labels: {
-          type: 'raster',
-          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
-          tileSize: 256, maxzoom: 19
-        },
-        terrain: {
-          type: 'raster-dem',
-          tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-          encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'AWS Terrarium'
-        },
-        openmaptiles: {
-          type: 'vector',
-          url: 'https://tiles.openfreemap.org/planet',
-          attribution: 'OpenFreeMap / OSM'
-        }
+    cayzedo: {
+      name: 'Plaza de Cayzedo · Cali (1912)',
+      model: 'models/cayzedo.glb',
+      camPos: [-36, 20, 38],
+      target: [0, 5, 0],
+      mood: {
+        skyTop: 0x160e0a,
+        skyHorizon: 0x5c3318,
+        fogColor: 0x26170e,
+        fogDensity: 0.0072,
+        hemiSky: 0xffb86b,
+        hemiGround: 0x1d140e,
+        hemiInt: 0.65,
+        keyColor: 0xffa64d,
+        keyInt: 1.55,
+        keyPos: [-45, 38, -25],
+        rimColor: 0x4b7a5e,
+        rimInt: 0.45,
+        weather: 'dust',
+        accents: [
+          { color: 0xff9436, intensity: 2.2, distance: 34, pos: [0, 7, 16] },
+          { color: 0xff9436, intensity: 2.0, distance: 34, pos: [-18, 7, -18] },
+          { color: 0xffaa44, intensity: 1.8, distance: 30, pos: [20, 12, 0] },
+        ],
       },
-      terrain: { source: 'terrain', exaggeration: 1.4 },
-      layers: [
-        { id: 'sat-layer', type: 'raster', source: 'satellite' },
-        { id: 'hillshade', type: 'hillshade', source: 'terrain', paint: { 'hillshade-shadow-color': '#1b2631', 'hillshade-exaggeration': 0.25 } },
-        {
-          id: '3d-buildings',
-          type: 'fill-extrusion',
-          source: 'openmaptiles',
-          'source-layer': 'building',
-          minzoom: 14,
-          paint: {
-            'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 10], 0, '#cfc8bc', 30, '#b8c4ce', 80, '#8ea4b8'],
-            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 10],
-            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-            'fill-extrusion-opacity': 0.72
-          }
-        },
-        { id: 'labels-layer', type: 'raster', source: 'labels', paint: { 'raster-opacity': 0.85 } }
-      ]
-    }
-  });
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-
-  // ---------- Capa 3D personalizada (Three.js + GLTFLoader) para modelos .glb de PES ----------
-  const glbState = { model: null, center: PLACES.pascual.center, scale: 1, rotDeg: 0, altOffset: 0 };
-  let threeScene, threeCamera, threeRenderer;
-
-  const customLayer = {
-    id: 'custom-glb-layer',
-    type: 'custom',
-    renderingMode: '3d',
-    onAdd(mapInstance, gl) {
-      threeCamera = new THREE.Camera();
-      threeScene = new THREE.Scene();
-      threeScene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      const d1 = new THREE.DirectionalLight(0xfff5e0, 0.9); d1.position.set(80, 120, 80); threeScene.add(d1);
-      const d2 = new THREE.DirectionalLight(0xd0e8ff, 0.45); d2.position.set(-80, 60, -80); threeScene.add(d2);
-      threeRenderer = new THREE.WebGLRenderer({ canvas: mapInstance.getCanvas(), context: gl, antialias: true });
-      threeRenderer.autoClear = false;
+      sv: 'https://www.google.com/maps/embed?pb=!4v1798333616466!6m8!1m7!1sPDlRxn56B8CXl_3Q-qii3Q!2m2!1d3.447624560811302!2d-76.53043137015733!3f337.1082!4f9.474973758876203!5f0.7820865974627469',
     },
-    render(gl, matrix) {
-      if (!glbState.model || !threeRenderer) return;
-      const elev = (map.queryTerrainElevation(glbState.center) || 0) + glbState.altOffset;
-      const merc = maplibregl.MercatorCoordinate.fromLngLat(glbState.center, elev);
-      const s = merc.meterInMercatorCoordinateUnits() * glbState.scale;
-      const rx = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(1, 0, 0), Math.PI / 2);
-      const ry = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0, 1, 0), glbState.rotDeg * Math.PI / 180);
-      const m = new THREE.Matrix4().fromArray(matrix);
-      const l = new THREE.Matrix4()
-        .makeTranslation(merc.x, merc.y, merc.z)
-        .scale(new THREE.Vector3(s, -s, s))
-        .multiply(rx)
-        .multiply(ry);
-      threeCamera.projectionMatrix = m.multiply(l);
-      threeRenderer.resetState();
-      threeRenderer.render(threeScene, threeCamera);
-      map.triggerRepaint();
-    }
+    pascual: {
+      name: 'Estadio Pascual Guerrero · Cali',
+      model: 'models/pascual.glb',
+      camPos: [-58, 48, 62],
+      target: [0, 5, 0],
+      mood: {
+        skyTop: 0x070b09,
+        skyHorizon: 0x241d15,
+        fogColor: 0x101310,
+        fogDensity: 0.0052,
+        hemiSky: 0x99b8a4,
+        hemiGround: 0x17120d,
+        hemiInt: 0.55,
+        keyColor: 0xffe4b8,
+        keyInt: 1.65,
+        keyPos: [30, 65, 35],
+        rimColor: 0x2ecc71,
+        rimInt: 0.55,
+        weather: 'dust',
+        floodCones: [
+          { from: [45, 32, -31], to: [10, 0, -6], color: 0xfff0d0 },
+          { from: [-45, 32, -31], to: [-10, 0, -6], color: 0xfff0d0 },
+          { from: [-45, 32, 31], to: [-10, 0, 6], color: 0xfff0d0 },
+          { from: [45, 32, 31], to: [10, 0, 6], color: 0xfff0d0 },
+        ],
+        accents: [
+          { color: 0xfff0cc, intensity: 2.6, distance: 80, pos: [0, 26, 0] },
+          { color: 0xff8c2b, intensity: 2.0, distance: 42, pos: [0, 9, 52] },
+        ],
+      },
+      sv: 'https://www.google.com/maps/embed?pb=!4v1798333351816!6m8!1m7!1snDHPoHKQMxZR7srDemFsFA!2m2!1d3.429344430374075!2d-76.53974880202259!3f293.52!4f0!5f0.7820865974627469',
+    },
+    bombonera: {
+      name: 'La Bombonera · Buenos Aires',
+      model: 'models/bombonera.glb',
+      camPos: [-52, 48, 56],
+      target: [4, 7, 0],
+      mood: {
+        skyTop: 0x070a12,
+        skyHorizon: 0x261d14,
+        fogColor: 0x101218,
+        fogDensity: 0.0062,
+        hemiSky: 0x8aa4c8,
+        hemiGround: 0x1a150f,
+        hemiInt: 0.55,
+        keyColor: 0xffdfa8,
+        keyInt: 1.6,
+        keyPos: [-35, 62, 28],
+        rimColor: 0xf1b636,
+        rimInt: 0.65,
+        weather: 'dust',
+        floodCones: [
+          { from: [-44, 36, -25], to: [-6, 0, -5], color: 0xffeec8 },
+          { from: [-44, 36, 25], to: [-6, 0, 5], color: 0xffeec8 },
+          { from: [25, 34, 0], to: [0, 0, 0], color: 0xffe8b0 },
+        ],
+        accents: [
+          { color: 0xffe9ba, intensity: 2.5, distance: 78, pos: [0, 24, 0] },
+          { color: 0xff9f2e, intensity: 2.0, distance: 45, pos: [26, 14, 0] },
+        ],
+      },
+      sv: null,
+    },
+    torre: {
+      name: 'Torre de Cali · Centro del Cartel',
+      model: 'models/torre.glb',
+      camPos: [-48, 28, 66],
+      target: [0, 22, -4],
+      mood: {
+        skyTop: 0x090607,
+        skyHorizon: 0x3b1510,
+        fogColor: 0x160c0a,
+        fogDensity: 0.0068,
+        hemiSky: 0xd9733b,
+        hemiGround: 0x140c0a,
+        hemiInt: 0.52,
+        keyColor: 0xff9340,
+        keyInt: 1.45,
+        keyPos: [-40, 48, 36],
+        rimColor: 0xd92626,
+        rimInt: 0.85,
+        weather: 'rain',
+        flickerNeon: true,
+        accents: [
+          { color: 0xff7b1c, intensity: 2.8, distance: 46, pos: [0, 9, 18] },
+          { color: 0xe62222, intensity: 2.4, distance: 45, pos: [26, 12, 8] },
+          { color: 0xffaa2b, intensity: 2.2, distance: 42, pos: [-26, 14, 6] },
+          { color: 0xff2929, intensity: 2.6, distance: 50, pos: [0, 66, -6] },
+        ],
+      },
+      sv: 'https://www.google.com/maps/embed?pb=!4v1798333575145!6m8!1m7!1sSxBq2giYtFw1-Y70Vqw1Mw!2m2!1d3.458257812371453!2d-76.5283928276205!3f312.1917273894313!4f22.416877547442084!5f0.7820865974627469',
+    },
+    fiscalia: {
+      name: 'Palacio de Justicia · La Lista Clinton',
+      model: 'models/fiscalia.glb',
+      camPos: [-34, 20, 48],
+      target: [0, 9, -8],
+      mood: {
+        skyTop: 0x05080f,
+        skyHorizon: 0x1b2330,
+        fogColor: 0x0c1118,
+        fogDensity: 0.0074,
+        hemiSky: 0x7b98bd,
+        hemiGround: 0x12100e,
+        hemiInt: 0.55,
+        keyColor: 0xb8d0ee,
+        keyInt: 1.25,
+        keyPos: [30, 45, 35],
+        rimColor: 0xff9b40,
+        rimInt: 0.55,
+        weather: 'rain',
+        policeStrobe: true,
+        accents: [
+          { color: 0xff9636, intensity: 1.9, distance: 40, pos: [0, 12, -8] },
+          { color: 0xff2222, intensity: 3.0, distance: 35, pos: [-10, 4, 12], strobe: 'red' },
+          { color: 0x2266ff, intensity: 3.0, distance: 35, pos: [10, 4, 12], strobe: 'blue' },
+        ],
+      },
+      sv: 'https://www.google.com/maps/embed?pb=!4v1798333616466!6m8!1m7!1sPDlRxn56B8CXl_3Q-qii3Q!2m2!1d3.447624560811302!2d-76.53043137015733!3f337.1082!4f9.474973758876203!5f0.7820865974627469',
+    },
+    saopaulo: {
+      name: 'Estádio Palestra Itália · São Paulo',
+      model: 'models/saopaulo.glb',
+      camPos: [-56, 50, 62],
+      target: [0, 6, 0],
+      mood: {
+        skyTop: 0x070d09,
+        skyHorizon: 0x22291c,
+        fogColor: 0x0e1410,
+        fogDensity: 0.0054,
+        hemiSky: 0x90be9b,
+        hemiGround: 0x14120d,
+        hemiInt: 0.58,
+        keyColor: 0xffecc8,
+        keyInt: 1.65,
+        keyPos: [-25, 68, 35],
+        rimColor: 0x26b85a,
+        rimInt: 0.65,
+        weather: 'rain',
+        floodCones: [
+          { from: [43, 35, -29], to: [8, 0, -5], color: 0xeaffea },
+          { from: [-43, 35, -29], to: [-8, 0, -5], color: 0xeaffea },
+          { from: [-43, 35, 29], to: [-8, 0, 5], color: 0xeaffea },
+          { from: [43, 35, 29], to: [8, 0, 5], color: 0xeaffea },
+        ],
+        accents: [
+          { color: 0xeaffdf, intensity: 2.5, distance: 80, pos: [0, 26, 0] },
+          { color: 0x25cc64, intensity: 2.2, distance: 55, pos: [0, 14, 42] },
+        ],
+      },
+      sv: null,
+    },
+    palmaseca: {
+      name: 'Estadio Deportivo Cali · Palmaseca',
+      model: 'models/palmaseca.glb',
+      camPos: [-60, 52, 74],
+      target: [0, 6, -6],
+      mood: {
+        skyTop: 0x160f0d,
+        skyHorizon: 0x7d3b16,
+        fogColor: 0x2a180f,
+        fogDensity: 0.0044,
+        hemiSky: 0xffb366,
+        hemiGround: 0x191811,
+        hemiInt: 0.68,
+        keyColor: 0xffa64d,
+        keyInt: 1.85,
+        keyPos: [-60, 42, -55],
+        rimColor: 0x27c765,
+        rimInt: 0.72,
+        weather: 'dust',
+        floodCones: [
+          { from: [47, 36, -33], to: [10, 0, -6], color: 0xffe4b8 },
+          { from: [-47, 36, -33], to: [-10, 0, -6], color: 0xffe4b8 },
+          { from: [-47, 36, 33], to: [-10, 0, 6], color: 0xffe4b8 },
+          { from: [47, 36, 33], to: [10, 0, 6], color: 0xffe4b8 },
+        ],
+        accents: [
+          { color: 0xffe7bd, intensity: 2.5, distance: 88, pos: [0, 28, 0] },
+          { color: 0x24d168, intensity: 2.2, distance: 60, pos: [0, 16, 48] },
+          { color: 0xff8b2e, intensity: 2.0, distance: 55, pos: [0, 8, 74] },
+        ],
+      },
+      sv: 'https://www.google.com/maps/embed?pb=!4v1798333713796!6m8!1m7!1sEuxj2Znnco-c6qdS055Qxw!2m2!1d3.520715257137027!2d-76.41748454779399!3f326.70772123040155!4f11.079624365811782!5f0.7820865974627469',
+    },
+    carcel: {
+      name: 'Cárcel de Villahermosa · Cali',
+      model: 'models/carcel.glb',
+      camPos: [-42, 26, 48],
+      target: [0, 6, 0],
+      mood: {
+        skyTop: 0x050607,
+        skyHorizon: 0x1b1917,
+        fogColor: 0x0b0c0d,
+        fogDensity: 0.0082,
+        hemiSky: 0x6f7c8a,
+        hemiGround: 0x100e0d,
+        hemiInt: 0.45,
+        keyColor: 0xc8d4e0,
+        keyInt: 1.1,
+        keyPos: [-35, 50, 30],
+        rimColor: 0xd97324,
+        rimInt: 0.5,
+        weather: 'rain',
+        searchlight: true,
+        policeStrobe: true,
+        accents: [
+          { color: 0xff8826, intensity: 1.8, distance: 35, pos: [0, 9, 28] },
+          { color: 0xff2424, intensity: 2.4, distance: 28, pos: [-7, 4, 33], strobe: 'red' },
+          { color: 0x2266ff, intensity: 2.4, distance: 28, pos: [8, 4, 34], strobe: 'blue' },
+        ],
+      },
+      sv: 'https://www.google.com/maps/embed?pb=!4v1798333829975!6m8!1m7!1sbcZQe9xloqruEONH3nQsqA!2m2!1d3.432599290164089!2d-76.51132752719731!3f231.71152623959728!4f0!5f0.7820865974627469',
+    },
   };
-  map.on('load', () => map.addLayer(customLayer));
 
-  function loadGLBFile(file, onDone) {
-    const url = URL.createObjectURL(file);
-    const loader = new THREE.GLTFLoader();
-    loader.load(url, gltf => {
-      URL.revokeObjectURL(url);
-      if (glbState.model && threeScene) threeScene.remove(glbState.model);
-      const root = gltf.scene;
-      // Normalizar tamaño base a ~200 metros si el modelo viene muy grande o muy pequeño
-      const box = new THREE.Box3().setFromObject(root);
-      const size = new THREE.Vector3(); box.getSize(size);
-      const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const norm = 220 / maxDim;
-      root.scale.setScalar(norm);
-      const center = new THREE.Vector3(); box.getCenter(center);
-      root.position.set(-center.x * norm, -box.min.y * norm, -center.z * norm);
-      const group = new THREE.Group();
-      group.add(root);
-      glbState.model = group;
-      glbState.center = PLACES[currentKey].center;
-      glbState.scale = 1; glbState.rotDeg = 0; glbState.altOffset = 0;
-      if (threeScene) threeScene.add(group);
-      setStreetView(false);
-      map.triggerRepaint();
-      if (onDone) onDone(null, file.name);
-    }, undefined, err => {
-      URL.revokeObjectURL(url);
-      if (onDone) onDone(err);
-    });
-  }
-
-  function updateGLB({ scale, rotDeg, altOffset }) {
-    if (scale !== undefined) glbState.scale = scale;
-    if (rotDeg !== undefined) glbState.rotDeg = rotDeg;
-    if (altOffset !== undefined) glbState.altOffset = altOffset;
-    map.triggerRepaint();
-  }
-
-  function clearGLB() {
-    if (glbState.model && threeScene) threeScene.remove(glbState.model);
-    glbState.model = null;
-    map.triggerRepaint();
-  }
-
-  let marker = null, currentKey = 'pascual', svOpen = false;
+  // ---------- Inicialización Three.js ----------
+  const container = document.getElementById('viewport');
   const svEl = document.getElementById('sv');
+  const loaderBadge = document.getElementById('scene-loader');
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x160c0a, 0.0065);
+
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 600);
+  camera.position.set(-48, 28, 62);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.055;
+  controls.maxPolarAngle = Math.PI * 0.465;
+  controls.minPolarAngle = 0.14;
+  controls.minDistance = 16;
+  controls.maxDistance = 155;
+  controls.target.set(0, 10, 0);
+
+  let autoOrbit = true;
+  let userDragging = false;
+  controls.addEventListener('start', () => { userDragging = true; });
+  controls.addEventListener('end', () => { userDragging = false; });
+
+  // ---------- Domo celeste degradado estilo Mafia III ----------
+  const skyUniforms = {
+    topColor: { value: new THREE.Color(0x090607) },
+    horizonColor: { value: new THREE.Color(0x3b1510) },
+    bottomColor: { value: new THREE.Color(0x090707) },
+  };
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(280, 28, 18),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }`,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 horizonColor;
+        uniform vec3 bottomColor;
+        varying vec3 vWorldPos;
+        void main() {
+          float h = normalize(vWorldPos).y;
+          vec3 col = h >= 0.0
+            ? mix(horizonColor, topColor, pow(clamp(h, 0.0, 1.0), 0.55))
+            : mix(horizonColor, bottomColor, clamp(-h * 4.0, 0.0, 1.0));
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    })
+  );
+  scene.add(skyDome);
+
+  // ---------- Luces base cinematográficas ----------
+  const hemiLight = new THREE.HemisphereLight(0xffb366, 0x16110d, 0.6);
+  scene.add(hemiLight);
+
+  const keyLight = new THREE.DirectionalLight(0xffa64d, 1.5);
+  keyLight.position.set(-40, 50, 35);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 5;
+  keyLight.shadow.camera.far = 220;
+  const d = 80;
+  keyLight.shadow.camera.left = -d;
+  keyLight.shadow.camera.right = d;
+  keyLight.shadow.camera.top = d;
+  keyLight.shadow.camera.bottom = -d;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0xd92626, 0.6);
+  rimLight.position.set(45, 25, -45);
+  scene.add(rimLight);
+
+  // Grupos dinámicos por escena
+  const stageGroup = new THREE.Group();
+  const fxGroup = new THREE.Group();
+  scene.add(stageGroup);
+  scene.add(fxGroup);
+
+  // ---------- Partículas atmosféricas (Lluvia noir / Polvo húmedo) ----------
+  const PARTICLE_COUNT = 900;
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(PARTICLE_COUNT * 3);
+  const pVel = new Float32Array(PARTICLE_COUNT);
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    pPos[i * 3] = (Math.random() - 0.5) * 150;
+    pPos[i * 3 + 1] = Math.random() * 68;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 150;
+    pVel[i] = 0.6 + Math.random() * 0.9;
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const pMat = new THREE.PointsMaterial({
+    color: 0xffd29e,
+    size: 0.42,
+    transparent: true,
+    opacity: 0.48,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  let weatherMode = 'rain';
+  let activeStrobs = [];
+  let flickerLights = [];
+  let searchlightPivot = null;
+
+  // Textura suave para haces volumétricos de reflectores
+  function createBeamTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 128;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, 'rgba(255,255,255,0.42)');
+    grad.addColorStop(0.55, 'rgba(255,255,255,0.12)');
+    grad.addColorStop(1, 'rgba(255,255,255,0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+  const beamTex = createBeamTexture();
+
+  function addVolumetricCone(fromArr, toArr, colorHex, topR = 1.6, botR = 11.5, opacity = 0.30) {
+    const from = new THREE.Vector3(...fromArr);
+    const to = new THREE.Vector3(...toArr);
+    const dir = new THREE.Vector3().subVectors(to, from);
+    const len = dir.length();
+    const geom = new THREE.CylinderGeometry(topR, botR, len, 18, 1, true);
+    geom.translate(0, -len * 0.5, 0);
+    geom.rotateX(Math.PI * 0.5);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      map: beamTex,
+      transparent: true,
+      opacity,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const cone = new THREE.Mesh(geom, mat);
+    cone.position.copy(from);
+    cone.lookAt(to);
+    fxGroup.add(cone);
+    return cone;
+  }
+
+  function clearFx() {
+    while (fxGroup.children.length) {
+      const ch = fxGroup.children[0];
+      fxGroup.remove(ch);
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material) ch.material.dispose();
+    }
+    activeStrobs = [];
+    flickerLights = [];
+    searchlightPivot = null;
+  }
+
+  function applyMood(mood) {
+    clearFx();
+    skyUniforms.topColor.value.setHex(mood.skyTop);
+    skyUniforms.horizonColor.value.setHex(mood.skyHorizon);
+    skyUniforms.bottomColor.value.setHex(mood.fogColor);
+    scene.fog.color.setHex(mood.fogColor);
+    scene.fog.density = mood.fogDensity;
+
+    hemiLight.color.setHex(mood.hemiSky);
+    hemiLight.groundColor.setHex(mood.hemiGround);
+    hemiLight.intensity = mood.hemiInt;
+
+    keyLight.color.setHex(mood.keyColor);
+    keyLight.intensity = mood.keyInt;
+    keyLight.position.set(...mood.keyPos);
+
+    rimLight.color.setHex(mood.rimColor);
+    rimLight.intensity = mood.rimInt;
+
+    weatherMode = mood.weather || 'dust';
+    if (weatherMode === 'rain') {
+      pMat.color.setHex(0xb8c8d8);
+      pMat.size = 0.34;
+      pMat.opacity = 0.42;
+    } else {
+      pMat.color.setHex(0xffc985);
+      pMat.size = 0.55;
+      pMat.opacity = 0.46;
+    }
+
+    (mood.accents || []).forEach(a => {
+      const pl = new THREE.PointLight(a.color, a.intensity, a.distance, 1.5);
+      pl.position.set(...a.pos);
+      fxGroup.add(pl);
+      if (a.strobe) activeStrobs.push({ light: pl, phase: a.strobe, base: a.intensity });
+      else if (mood.flickerNeon) flickerLights.push({ light: pl, base: a.intensity, offset: Math.random() * 10 });
+    });
+
+    (mood.floodCones || []).forEach(fc => {
+      addVolumetricCone(fc.from, fc.to, fc.color, 2.2, 14.5, 0.22);
+    });
+
+    if (mood.searchlight) {
+      const pivot = new THREE.Group();
+      pivot.position.set(-20, 18.8, 20);
+      const cone = addVolumetricCone([0, 0, 0], [26, -18.5, -24], 0xffeec8, 0.9, 9.5, 0.34);
+      fxGroup.remove(cone);
+      pivot.add(cone);
+      const spot = new THREE.PointLight(0xfff0cc, 2.2, 42);
+      spot.position.set(22, -16, -20);
+      pivot.add(spot);
+      fxGroup.add(pivot);
+      searchlightPivot = pivot;
+    }
+  }
+
+  // ---------- Carga y caché de modelos .glb exportados en Blender ----------
+  const gltfLoader = new THREE.GLTFLoader();
+  const modelCache = new Map();
+  let currentModel = null;
+  let customModel = null;
+  let customState = { scale: 1, rotDeg: 0, altOffset: 0 };
+  let currentKey = 'torre';
+  let svOpen = false;
+  let loadToken = 0;
+
+  // Transición suave de cámara
+  const camAnim = {
+    active: false,
+    t: 0,
+    dur: 1.35,
+    fromPos: new THREE.Vector3(),
+    toPos: new THREE.Vector3(),
+    fromTarget: new THREE.Vector3(),
+    toTarget: new THREE.Vector3(),
+  };
+
+  function glideCamera(posArr, targetArr) {
+    camAnim.fromPos.copy(camera.position);
+    camAnim.toPos.set(...posArr);
+    camAnim.fromTarget.copy(controls.target);
+    camAnim.toTarget.set(...targetArr);
+    camAnim.t = 0;
+    camAnim.active = true;
+  }
+
+  function showStageModel(root) {
+    while (stageGroup.children.length) stageGroup.remove(stageGroup.children[0]);
+    currentModel = root;
+    if (root) stageGroup.add(root);
+  }
+
+  function prepModel(root) {
+    root.traverse(obj => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        if (obj.material && obj.material.emissive && obj.material.emissiveIntensity !== undefined) {
+          // Realzar ligeramente los emisivos de Blender en Three.js r128
+          obj.material.emissiveIntensity = Math.max(obj.material.emissiveIntensity, 1.35);
+        }
+      }
+    });
+    return root;
+  }
+
+  function setLoaderVisible(show, label) {
+    if (!loaderBadge) return;
+    loaderBadge.classList.toggle('hidden', !show);
+    if (label) {
+      const span = loaderBadge.querySelector('span');
+      if (span) span.textContent = label;
+    }
+  }
 
   function flyTo(key) {
-    currentKey = key;
-    const p = PLACES[key] || PLACES.pascual;
-    map.flyTo({ center: p.center, zoom: p.zoom, pitch: p.pitch, bearing: p.bearing, speed: 1.1, curve: 1.4, essential: true });
-    if (marker) marker.remove();
-    const el = document.createElement('div');
-    el.className = 'pin'; el.textContent = p.name;
-    marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(p.center).addTo(map);
+    currentKey = PLACES[key] ? key : 'torre';
+    const p = PLACES[currentKey];
+    applyMood(p.mood);
+    glideCamera(p.camPos, p.target);
+
     if (svOpen) {
       if (p.sv) svEl.src = p.sv;
       else setStreetView(false);
     }
+
+    if (customModel) return p; // Si el usuario cargó su propio .glb, lo respetamos
+
+    const myToken = ++loadToken;
+    if (modelCache.has(p.model)) {
+      showStageModel(modelCache.get(p.model));
+      setLoaderVisible(false);
+      return p;
+    }
+
+    setLoaderVisible(true, `Cargando escena Blender 3D · ${p.name}`);
+    gltfLoader.load(
+      p.model,
+      gltf => {
+        const root = prepModel(gltf.scene);
+        modelCache.set(p.model, root);
+        if (myToken === loadToken && !customModel) {
+          showStageModel(root);
+          setLoaderVisible(false);
+        }
+      },
+      undefined,
+      err => {
+        console.error('Error cargando modelo Blender .glb:', p.model, err);
+        if (myToken === loadToken) setLoaderVisible(false);
+      }
+    );
     return p;
+  }
+
+  function loadGLBFile(file, onDone) {
+    const url = URL.createObjectURL(file);
+    setLoaderVisible(true, `Importando ${file.name}...`);
+    gltfLoader.load(
+      url,
+      gltf => {
+        URL.revokeObjectURL(url);
+        const root = prepModel(gltf.scene);
+        const box = new THREE.Box3().setFromObject(root);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const norm = 82 / maxDim;
+        root.scale.setScalar(norm);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        root.position.set(-center.x * norm, -box.min.y * norm, -center.z * norm);
+
+        const group = new THREE.Group();
+        group.add(root);
+        customModel = group;
+        customState = { scale: 1, rotDeg: 0, altOffset: 0 };
+        showStageModel(group);
+        glideCamera([-58, 34, 62], [0, 8, 0]);
+        setStreetView(false);
+        setLoaderVisible(false);
+        if (onDone) onDone(null, file.name);
+      },
+      undefined,
+      err => {
+        URL.revokeObjectURL(url);
+        setLoaderVisible(false);
+        if (onDone) onDone(err);
+      }
+    );
+  }
+
+  function updateGLB({ scale, rotDeg, altOffset }) {
+    if (!customModel) return;
+    if (scale !== undefined) customState.scale = scale;
+    if (rotDeg !== undefined) customState.rotDeg = rotDeg;
+    if (altOffset !== undefined) customState.altOffset = altOffset;
+    customModel.scale.setScalar(customState.scale);
+    customModel.rotation.y = (customState.rotDeg * Math.PI) / 180;
+    customModel.position.y = customState.altOffset * 0.35;
+  }
+
+  function clearGLB() {
+    customModel = null;
+    flyTo(currentKey);
   }
 
   function setStreetView(open) {
@@ -180,5 +638,106 @@ const WorldEngine = (() => {
     return svOpen;
   }
 
-  return { flyTo, setStreetView, loadGLBFile, updateGLB, clearGLB, getPlace: k => PLACES[k], isStreetView: () => svOpen };
+  function toggleAutoOrbit() {
+    autoOrbit = !autoOrbit;
+    return autoOrbit;
+  }
+
+  function resetCamera() {
+    const p = PLACES[currentKey];
+    if (p) glideCamera(p.camPos, p.target);
+  }
+
+  // ---------- Bucle de animación 60fps ----------
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.getElapsedTime();
+
+    // Transición suave de cámara
+    if (camAnim.active) {
+      camAnim.t += dt / camAnim.dur;
+      const k = Math.min(camAnim.t, 1);
+      const ease = 1 - Math.pow(1 - k, 3);
+      camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+      controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+      if (k >= 1) camAnim.active = false;
+    } else if (autoOrbit && !userDragging && !svOpen) {
+      // Órbita lenta cinematográfica estilo pantalla de título Mafia III
+      const offset = camera.position.clone().sub(controls.target);
+      offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.085);
+      camera.position.copy(controls.target).add(offset);
+    }
+
+    // Partículas (lluvia noir rápida o polvo cálido flotante)
+    const pos = pGeo.attributes.position.array;
+    if (weatherMode === 'rain') {
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        pos[i * 3 + 1] -= dt * 38 * pVel[i];
+        pos[i * 3] -= dt * 4.5;
+        if (pos[i * 3 + 1] < 0) {
+          pos[i * 3 + 1] = 64 + Math.random() * 8;
+          pos[i * 3] = (Math.random() - 0.5) * 140;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 140;
+        }
+      }
+    } else {
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        pos[i * 3 + 1] += Math.sin(elapsed * 0.7 + i) * dt * 0.45;
+        pos[i * 3] += dt * 0.9 * pVel[i];
+        if (pos[i * 3] > 75) pos[i * 3] = -75;
+      }
+    }
+    pGeo.attributes.position.needsUpdate = true;
+
+    // Sirenas de policía (Fiscalía / Cárcel)
+    if (activeStrobs.length) {
+      const pulse = Math.sin(elapsed * 11.0);
+      for (const s of activeStrobs) {
+        const on = s.phase === 'red' ? pulse > 0 : pulse <= 0;
+        s.light.intensity = on ? s.base * 1.45 : s.base * 0.08;
+      }
+    }
+
+    // Parpadeo sutil de neón noir (Torre de Cali)
+    if (flickerLights.length) {
+      for (const fl of flickerLights) {
+        const n = Math.sin(elapsed * 7.3 + fl.offset) * Math.sin(elapsed * 19.1 + fl.offset);
+        fl.light.intensity = fl.base * (n > 0.78 ? 0.55 : 1.0 + 0.08 * Math.sin(elapsed * 2 + fl.offset));
+      }
+    }
+
+    // Reflector giratorio de vigilancia (Cárcel de Villahermosa)
+    if (searchlightPivot) {
+      searchlightPivot.rotation.y = Math.sin(elapsed * 0.55) * 0.72;
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Cargar escena emblemática Torre de Cali en la pantalla de título
+  flyTo('torre');
+
+  return {
+    flyTo,
+    setStreetView,
+    loadGLBFile,
+    updateGLB,
+    clearGLB,
+    toggleAutoOrbit,
+    resetCamera,
+    getPlace: k => PLACES[k],
+    isStreetView: () => svOpen,
+    isAutoOrbit: () => autoOrbit,
+    listPlaces: () => Object.entries(PLACES).map(([key, p]) => ({ key, name: p.name })),
+  };
 })();

@@ -2,10 +2,10 @@
 const START_STATS = { dinero: 35, prestigio: 30, sospecha: 5, aficion: 55 };
 
 const STAT_META = {
-  dinero:    { label: '💰 Dinero',    color: 'linear-gradient(90deg,#f1c40f,#e67e22)' },
-  prestigio: { label: '🏆 Prestigio', color: 'linear-gradient(90deg,#2ecc71,#1abc9c)' },
-  sospecha:  { label: '🕵️ Sospecha',  color: 'linear-gradient(90deg,#e67e22,#e74c3c)' },
-  aficion:   { label: '💚 Afición',   color: 'linear-gradient(90deg,#52be80,#27ae60)' },
+  dinero:    { label: 'DINERO',    color: 'linear-gradient(90deg,#b87d24,#e3a942)' },
+  prestigio: { label: 'PRESTIGIO', color: 'linear-gradient(90deg,#c9c0b1,#ede6d8)' },
+  sospecha:  { label: 'SOSPECHA',  color: 'linear-gradient(90deg,#9c1d1d,#df322d)' },
+  aficion:   { label: 'AFICIÓN',   color: 'linear-gradient(90deg,#1a7842,#2eb866)' },
 };
 
 const STORY = {
