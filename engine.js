@@ -31,31 +31,36 @@ const WorldEngine = (() => {
     pascual: {
       name: 'Estadio Pascual Guerrero · Cali',
       model: 'models/pascual.glb',
-      camPos: [-58, 48, 62],
-      target: [0, 5, 0],
+      camPos: [22, 13, 18],
+      target: [-14, 4, -2],
+      cams: [
+        { label: 'Cancha',   pos: [22, 13, 18],   target: [-14, 4, -2] },
+        { label: 'Aérea',    pos: [66, 64, 70],   target: [0, 5, 0] },
+        { label: 'Exterior', pos: [-50, 22, 82],  target: [0, 10, 14] },
+      ],
       mood: {
         skyTop: 0x070b09,
         skyHorizon: 0x241d15,
         fogColor: 0x101310,
-        fogDensity: 0.0052,
+        fogDensity: 0.0046,
         hemiSky: 0x99b8a4,
         hemiGround: 0x17120d,
-        hemiInt: 0.55,
+        hemiInt: 0.62,
         keyColor: 0xffe4b8,
-        keyInt: 1.65,
+        keyInt: 1.75,
         keyPos: [30, 65, 35],
         rimColor: 0x2ecc71,
         rimInt: 0.55,
         weather: 'dust',
         floodCones: [
-          { from: [45, 32, -31], to: [10, 0, -6], color: 0xfff0d0 },
-          { from: [-45, 32, -31], to: [-10, 0, -6], color: 0xfff0d0 },
-          { from: [-45, 32, 31], to: [-10, 0, 6], color: 0xfff0d0 },
-          { from: [45, 32, 31], to: [10, 0, 6], color: 0xfff0d0 },
+          { from: [47, 34, -33], to: [10, 0, -6], color: 0xfff0d0 },
+          { from: [-47, 34, -33], to: [-10, 0, -6], color: 0xfff0d0 },
+          { from: [-47, 34, 33], to: [-10, 0, 6], color: 0xfff0d0 },
+          { from: [47, 34, 33], to: [10, 0, 6], color: 0xfff0d0 },
         ],
         accents: [
-          { color: 0xfff0cc, intensity: 2.6, distance: 80, pos: [0, 26, 0] },
-          { color: 0xff8c2b, intensity: 2.0, distance: 42, pos: [0, 9, 52] },
+          { color: 0xfff0cc, intensity: 2.8, distance: 90, pos: [0, 26, 0] },
+          { color: 0xff8c2b, intensity: 2.0, distance: 46, pos: [0, 9, 55] },
         ],
       },
       sv: 'https://www.google.com/maps/embed?pb=!4v1798333351816!6m8!1m7!1snDHPoHKQMxZR7srDemFsFA!2m2!1d3.429344430374075!2d-76.53974880202259!3f293.52!4f0!5f0.7820865974627469',
@@ -63,29 +68,34 @@ const WorldEngine = (() => {
     bombonera: {
       name: 'La Bombonera · Buenos Aires',
       model: 'models/bombonera.glb',
-      camPos: [-52, 48, 56],
-      target: [4, 7, 0],
+      camPos: [-18, 12, 16],
+      target: [14, 7, -2],
+      cams: [
+        { label: 'Cancha',   pos: [-18, 12, 16],  target: [14, 7, -2] },
+        { label: 'Aérea',    pos: [-64, 68, 66],  target: [4, 8, 0] },
+        { label: 'Exterior', pos: [66, 24, 38],   target: [18, 12, 0] },
+      ],
       mood: {
         skyTop: 0x070a12,
         skyHorizon: 0x261d14,
         fogColor: 0x101218,
-        fogDensity: 0.0062,
+        fogDensity: 0.0056,
         hemiSky: 0x8aa4c8,
         hemiGround: 0x1a150f,
-        hemiInt: 0.55,
+        hemiInt: 0.60,
         keyColor: 0xffdfa8,
-        keyInt: 1.6,
+        keyInt: 1.7,
         keyPos: [-35, 62, 28],
         rimColor: 0xf1b636,
         rimInt: 0.65,
         weather: 'dust',
         floodCones: [
-          { from: [-44, 36, -25], to: [-6, 0, -5], color: 0xffeec8 },
-          { from: [-44, 36, 25], to: [-6, 0, 5], color: 0xffeec8 },
-          { from: [25, 34, 0], to: [0, 0, 0], color: 0xffe8b0 },
+          { from: [-47, 36, -26], to: [-6, 0, -5], color: 0xffeec8 },
+          { from: [-47, 36, 26], to: [-6, 0, 5], color: 0xffeec8 },
+          { from: [26, 36, 0], to: [0, 0, 0], color: 0xffe8b0 },
         ],
         accents: [
-          { color: 0xffe9ba, intensity: 2.5, distance: 78, pos: [0, 24, 0] },
+          { color: 0xffe9ba, intensity: 2.7, distance: 86, pos: [0, 24, 0] },
           { color: 0xff9f2e, intensity: 2.0, distance: 45, pos: [26, 14, 0] },
         ],
       },
@@ -96,6 +106,11 @@ const WorldEngine = (() => {
       model: 'models/torre.glb',
       camPos: [-48, 28, 66],
       target: [0, 22, -4],
+      cams: [
+        { label: 'Aérea',    pos: [-48, 28, 66],  target: [0, 22, -4] },
+        { label: 'Calle',    pos: [-16, 8, 34],   target: [0, 18, -4] },
+        { label: 'Cima',     pos: [36, 52, 42],   target: [0, 38, -6] },
+      ],
       mood: {
         skyTop: 0x090607,
         skyHorizon: 0x3b1510,
@@ -151,30 +166,35 @@ const WorldEngine = (() => {
     saopaulo: {
       name: 'Estádio Palestra Itália · São Paulo',
       model: 'models/saopaulo.glb',
-      camPos: [-56, 50, 62],
-      target: [0, 6, 0],
+      camPos: [22, 13, 18],
+      target: [-14, 4, -2],
+      cams: [
+        { label: 'Cancha',   pos: [22, 13, 18],   target: [-14, 4, -2] },
+        { label: 'Aérea',    pos: [66, 66, 70],   target: [0, 6, 0] },
+        { label: 'Skyline',  pos: [-64, 52, 74],  target: [0, 14, 0] },
+      ],
       mood: {
         skyTop: 0x070d09,
         skyHorizon: 0x22291c,
         fogColor: 0x0e1410,
-        fogDensity: 0.0054,
+        fogDensity: 0.0048,
         hemiSky: 0x90be9b,
         hemiGround: 0x14120d,
-        hemiInt: 0.58,
+        hemiInt: 0.62,
         keyColor: 0xffecc8,
-        keyInt: 1.65,
+        keyInt: 1.75,
         keyPos: [-25, 68, 35],
         rimColor: 0x26b85a,
         rimInt: 0.65,
         weather: 'rain',
         floodCones: [
-          { from: [43, 35, -29], to: [8, 0, -5], color: 0xeaffea },
-          { from: [-43, 35, -29], to: [-8, 0, -5], color: 0xeaffea },
-          { from: [-43, 35, 29], to: [-8, 0, 5], color: 0xeaffea },
-          { from: [43, 35, 29], to: [8, 0, 5], color: 0xeaffea },
+          { from: [45, 36, -31], to: [8, 0, -5], color: 0xeaffea },
+          { from: [-45, 36, -31], to: [-8, 0, -5], color: 0xeaffea },
+          { from: [-45, 36, 31], to: [-8, 0, 5], color: 0xeaffea },
+          { from: [45, 36, 31], to: [8, 0, 5], color: 0xeaffea },
         ],
         accents: [
-          { color: 0xeaffdf, intensity: 2.5, distance: 80, pos: [0, 26, 0] },
+          { color: 0xeaffdf, intensity: 2.7, distance: 88, pos: [0, 26, 0] },
           { color: 0x25cc64, intensity: 2.2, distance: 55, pos: [0, 14, 42] },
         ],
       },
@@ -183,32 +203,37 @@ const WorldEngine = (() => {
     palmaseca: {
       name: 'Estadio Deportivo Cali · Palmaseca',
       model: 'models/palmaseca.glb',
-      camPos: [-60, 52, 74],
-      target: [0, 6, -6],
+      camPos: [23, 13, 19],
+      target: [-14, 4, -2],
+      cams: [
+        { label: 'Cancha',   pos: [23, 13, 19],   target: [-14, 4, -2] },
+        { label: 'Aérea',    pos: [70, 68, 74],   target: [0, 6, -6] },
+        { label: 'Exterior', pos: [-50, 24, 92],  target: [0, 12, 16] },
+      ],
       mood: {
         skyTop: 0x160f0d,
         skyHorizon: 0x7d3b16,
         fogColor: 0x2a180f,
-        fogDensity: 0.0044,
+        fogDensity: 0.0040,
         hemiSky: 0xffb366,
         hemiGround: 0x191811,
-        hemiInt: 0.68,
+        hemiInt: 0.72,
         keyColor: 0xffa64d,
-        keyInt: 1.85,
+        keyInt: 1.9,
         keyPos: [-60, 42, -55],
         rimColor: 0x27c765,
-        rimInt: 0.72,
+        rimInt: 0.75,
         weather: 'dust',
         floodCones: [
-          { from: [47, 36, -33], to: [10, 0, -6], color: 0xffe4b8 },
-          { from: [-47, 36, -33], to: [-10, 0, -6], color: 0xffe4b8 },
-          { from: [-47, 36, 33], to: [-10, 0, 6], color: 0xffe4b8 },
-          { from: [47, 36, 33], to: [10, 0, 6], color: 0xffe4b8 },
+          { from: [49, 37, -34], to: [10, 0, -6], color: 0xffe4b8 },
+          { from: [-49, 37, -34], to: [-10, 0, -6], color: 0xffe4b8 },
+          { from: [-49, 37, 34], to: [-10, 0, 6], color: 0xffe4b8 },
+          { from: [49, 37, 34], to: [10, 0, 6], color: 0xffe4b8 },
         ],
         accents: [
-          { color: 0xffe7bd, intensity: 2.5, distance: 88, pos: [0, 28, 0] },
+          { color: 0xffe7bd, intensity: 2.8, distance: 92, pos: [0, 28, 0] },
           { color: 0x24d168, intensity: 2.2, distance: 60, pos: [0, 16, 48] },
-          { color: 0xff8b2e, intensity: 2.0, distance: 55, pos: [0, 8, 74] },
+          { color: 0xff8b2e, intensity: 2.0, distance: 55, pos: [0, 8, 76] },
         ],
       },
       sv: 'https://www.google.com/maps/embed?pb=!4v1798333713796!6m8!1m7!1sEuxj2Znnco-c6qdS055Qxw!2m2!1d3.520715257137027!2d-76.41748454779399!3f326.70772123040155!4f11.079624365811782!5f0.7820865974627469',
@@ -486,6 +511,7 @@ const WorldEngine = (() => {
   let customModel = null;
   let customState = { scale: 1, rotDeg: 0, altOffset: 0 };
   let currentKey = 'torre';
+  let camIndex = 0;
   let svOpen = false;
   let loadToken = 0;
 
@@ -540,6 +566,7 @@ const WorldEngine = (() => {
 
   function flyTo(key) {
     currentKey = PLACES[key] ? key : 'torre';
+    camIndex = 0;
     const p = PLACES[currentKey];
     applyMood(p.mood);
     glideCamera(p.camPos, p.target);
@@ -560,7 +587,7 @@ const WorldEngine = (() => {
 
     setLoaderVisible(true, `Cargando escena Blender 3D · ${p.name}`);
     gltfLoader.load(
-      p.model,
+      p.model + '?v=2',
       gltf => {
         const root = prepModel(gltf.scene);
         modelCache.set(p.model, root);
@@ -643,8 +670,22 @@ const WorldEngine = (() => {
     return autoOrbit;
   }
 
+  function cycleCamera() {
+    const p = PLACES[currentKey];
+    if (!p) return 'Aérea';
+    if (p.cams && p.cams.length > 1) {
+      camIndex = (camIndex + 1) % p.cams.length;
+      const preset = p.cams[camIndex];
+      glideCamera(preset.pos, preset.target);
+      return preset.label;
+    }
+    glideCamera(p.camPos, p.target);
+    return 'Aérea';
+  }
+
   function resetCamera() {
     const p = PLACES[currentKey];
+    camIndex = 0;
     if (p) glideCamera(p.camPos, p.target);
   }
 
@@ -734,6 +775,7 @@ const WorldEngine = (() => {
     updateGLB,
     clearGLB,
     toggleAutoOrbit,
+    cycleCamera,
     resetCamera,
     getPlace: k => PLACES[k],
     isStreetView: () => svOpen,

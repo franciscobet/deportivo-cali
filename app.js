@@ -217,7 +217,10 @@ $('btn-orbit').onclick = () => {
   $('btn-orbit').classList.toggle('active', on);
   $('btn-orbit').textContent = on ? 'Cine' : 'Libre';
 };
-$('btn-reset-cam').onclick = () => WorldEngine.resetCamera();
+$('btn-reset-cam').onclick = () => {
+  const label = WorldEngine.cycleCamera();
+  $('btn-reset-cam').textContent = `Cám: ${label}`;
+};
 
 $('btn-audio').onclick = () => {
   const on = NoirAudio.toggle();
@@ -233,6 +236,7 @@ $('btn-sv').onclick = () => {
 
 $('scene-select').onchange = e => {
   const place = WorldEngine.flyTo(e.target.value);
+  $('btn-reset-cam').textContent = 'Cámara';
   syncStreetViewButton(place);
 };
 
