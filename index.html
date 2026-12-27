@@ -3,64 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deportivo Cali — Mapa 3D de Cali</title>
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<title>Deportivo Cali — Street View</title>
 <style>
   body { font-family: sans-serif; background: #0d1f14; color: #eee; max-width: 720px; margin: 20px auto; padding: 0 16px; }
   h1 { color: #2ecc71; margin: 0 0 10px; }
-  #map { width: 100%; height: 360px; border-radius: 10px; overflow: hidden; border: 1px solid #1e8449; }
+  iframe { width: 100%; height: 360px; border: 1px solid #1e8449; border-radius: 10px; background: #050c08; display: block; }
   .hint { font-size: .75rem; color: #8fa; opacity: .75; margin: 4px 0 0; display: flex; justify-content: space-between; }
   .stats { background: #163222; padding: 8px 12px; border-radius: 6px; margin-top: 10px; }
   .bar { height: 10px; background: #333; border-radius: 5px; margin: 4px 0 8px; }
   .bar div { height: 100%; border-radius: 5px; transition: width .5s; }
   button { display: block; width: 100%; margin: 8px 0; padding: 12px; background: #1e8449; color: #fff; border: 0; border-radius: 6px; cursor: pointer; text-align: left; font-size: 1rem; }
   button:hover { background: #27ae60; }
-  .pin { background: #2ecc71; color: #091a10; font-weight: 700; font-size: 12px; padding: 4px 8px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.6); white-space: nowrap; }
 </style>
 </head>
 <body>
-<h1>Deportivo Cali · Mapa 3D</h1>
-<div id="map"></div>
-<div class="hint"><span id="place"></span><span>Arrastra para mover · Clic derecho para girar en 3D</span></div>
+<h1>Deportivo Cali · Street View</h1>
+<iframe id="sv" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div class="hint"><span id="place"></span><span>Arrastra para mirar en 360° y caminar por Cali</span></div>
 <div class="stats" id="stats"></div>
 <h2 id="title"></h2>
 <p id="text"></p>
 <div id="choices"></div>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
-// ---------- Lugares reales de Cali (lon, lat) ----------
+// ---------- Street View reales de Cali ----------
 const places = {
-  pascual:    { name: 'Estadio Pascual Guerrero',     center: [-76.5411, 3.4299], zoom: 16.5, pitch: 60, bearing: -25 },
-  centro:     { name: 'Centro / Torre de Cali',       center: [-76.5320, 3.4566], zoom: 16.2, pitch: 62, bearing: 35 },
-  fiscalia:   { name: 'Palacio de Justicia, Cali',    center: [-76.5321, 3.4516], zoom: 16.6, pitch: 60, bearing: -40 },
-  palmaseca:  { name: 'Estadio Deportivo Cali',       center: [-76.4170, 3.5217], zoom: 16.2, pitch: 58, bearing: 20 },
-  carcel:     { name: 'Cárcel de Villahermosa, Cali', center: [-76.5063, 3.4227], zoom: 16.4, pitch: 60, bearing: 15 },
+  pascual:   { name: 'Estadio Pascual Guerrero',     url: 'https://www.google.com/maps/embed?pb=!4v1798333351816!6m8!1m7!1snDHPoHKQMxZR7srDemFsFA!2m2!1d3.429344430374075!2d-76.53974880202259!3f293.52!4f0!5f0.7820865974627469' },
+  centro:    { name: 'Torre de Cali · Centro',       url: 'https://www.google.com/maps/embed?pb=!4v1798333575145!6m8!1m7!1sSxBq2giYtFw1-Y70Vqw1Mw!2m2!1d3.458257812371453!2d-76.5283928276205!3f312.1917273894313!4f22.416877547442084!5f0.7820865974627469' },
+  fiscalia:  { name: 'Palacio de Justicia, Cali',    url: 'https://www.google.com/maps/embed?pb=!4v1798333616466!6m8!1m7!1sPDlRxn56B8CXl_3Q-qii3Q!2m2!1d3.447624560811302!2d-76.53043137015733!3f337.1082!4f9.474973758876203!5f0.7820865974627469' },
+  palmaseca: { name: 'Estadio Deportivo Cali',       url: 'https://www.google.com/maps/embed?pb=!4v1798333713796!6m8!1m7!1sEuxj2Znnco-c6qdS055Qxw!2m2!1d3.520715257137027!2d-76.41748454779399!3f326.70772123040155!4f11.079624365811782!5f0.7820865974627469' },
+  carcel:    { name: 'Cárcel de Villahermosa, Cali', url: 'https://www.google.com/maps/embed?pb=!4v1798333829975!6m8!1m7!1sbcZQe9xloqruEONH3nQsqA!2m2!1d3.432599290164089!2d-76.51132752719731!3f231.71152623959728!4f0!5f0.7820865974627469' },
 };
-
-// ---------- Mapa 3D real (OpenStreetMap + OpenFreeMap) ----------
-const map = new maplibregl.Map({
-  container: 'map',
-  style: 'https://tiles.openfreemap.org/styles/liberty',
-  center: places.pascual.center,
-  zoom: places.pascual.zoom,
-  pitch: places.pascual.pitch,
-  bearing: places.pascual.bearing,
-  antialias: true
-});
-map.addControl(new maplibregl.NavigationControl(), 'top-right');
-
-let marker = null;
-function flyToPlace(key) {
-  const p = places[key];
-  document.getElementById('place').textContent = '📍 ' + p.name;
-  map.flyTo({ center: p.center, zoom: p.zoom, pitch: p.pitch, bearing: p.bearing, speed: 0.9, essential: true });
-  if (marker) marker.remove();
-  const el = document.createElement('div');
-  el.className = 'pin';
-  el.textContent = p.name;
-  marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(p.center).addTo(map);
-}
 
 // ---------- Estado e historia ----------
 let s = { dinero: 30, prestigio: 30, sospecha: 0 };
@@ -91,7 +64,9 @@ function go(id) {
   const n = id === 'end'
     ? { place: s.sospecha >= 50 ? 'carcel' : 'palmaseca', title: 'Final', text: ending(), choices: [['Reiniciar', null, 'start']] }
     : story[id];
-  flyToPlace(n.place);
+  const p = places[n.place];
+  document.getElementById('sv').src = p.url;
+  document.getElementById('place').textContent = '📍 ' + p.name;
   document.getElementById('title').textContent = n.title;
   document.getElementById('text').textContent = n.text;
   const box = document.getElementById('choices');
