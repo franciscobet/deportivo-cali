@@ -3,30 +3,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deportivo Cali — Street View</title>
+<title>Deportivo Cali — 3D Mejorado</title>
 <style>
-  body { font-family: sans-serif; background: #0d1f14; color: #eee; max-width: 720px; margin: 20px auto; padding: 0 16px; }
-  h1 { color: #2ecc71; margin: 0 0 10px; }
-  iframe { width: 100%; height: 360px; border: 1px solid #1e8449; border-radius: 10px; background: #050c08; display: block; }
-  .hint { font-size: .75rem; color: #8fa; opacity: .75; margin: 4px 0 0; display: flex; justify-content: space-between; }
+  body { font-family: sans-serif; background: #0b1911; color: #eee; max-width: 720px; margin: 20px auto; padding: 0 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  h1 { color: #2ecc71; margin: 0; font-size: 1.5rem; }
+  .toggle { width: auto; margin: 0; padding: 6px 12px; font-size: .85rem; background: #163222; border: 1px solid #2ecc71; color: #2ecc71; border-radius: 999px; cursor: pointer; }
+  .toggle:hover { background: #1e8449; color: #fff; }
+  .stage { position: relative; width: 100%; height: 360px; border-radius: 10px; overflow: hidden; border: 1px solid #1e8449; background: #050c08; }
+  #view3d { width: 100%; height: 100%; cursor: grab; }
+  #view3d:active { cursor: grabbing; }
+  #sv { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+  .hint { font-size: .75rem; color: #8fa; opacity: .75; margin: 5px 0 0; display: flex; justify-content: space-between; }
   .stats { background: #163222; padding: 8px 12px; border-radius: 6px; margin-top: 10px; }
-  .bar { height: 10px; background: #333; border-radius: 5px; margin: 4px 0 8px; }
+  .bar { height: 10px; background: #263a2e; border-radius: 5px; margin: 4px 0 8px; overflow: hidden; }
   .bar div { height: 100%; border-radius: 5px; transition: width .5s; }
-  button { display: block; width: 100%; margin: 8px 0; padding: 12px; background: #1e8449; color: #fff; border: 0; border-radius: 6px; cursor: pointer; text-align: left; font-size: 1rem; }
-  button:hover { background: #27ae60; }
+  button.choice { display: block; width: 100%; margin: 8px 0; padding: 12px; background: #1e8449; color: #fff; border: 0; border-radius: 6px; cursor: pointer; text-align: left; font-size: 1rem; }
+  button.choice:hover { background: #27ae60; }
 </style>
 </head>
 <body>
-<h1>Deportivo Cali · Street View</h1>
-<iframe id="sv" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-<div class="hint"><span id="place"></span><span>Arrastra para mirar en 360° y caminar por Cali</span></div>
+<header>
+  <h1>Deportivo Cali · 3D</h1>
+  <button id="btnMode" class="toggle">📍 Ver Street View</button>
+</header>
+
+<div class="stage">
+  <div id="view3d"></div>
+  <iframe id="sv" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+</div>
+<div class="hint"><span id="place"></span><span id="tip">Arrastra para girar · Rueda para zoom</span></div>
+
 <div class="stats" id="stats"></div>
 <h2 id="title"></h2>
 <p id="text"></p>
 <div id="choices"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-// ---------- Street View reales de Cali ----------
+// ---------- Lugares reales de Cali (3D + Street View) ----------
 const places = {
   pascual:   { name: 'Estadio Pascual Guerrero',     url: 'https://www.google.com/maps/embed?pb=!4v1798333351816!6m8!1m7!1snDHPoHKQMxZR7srDemFsFA!2m2!1d3.429344430374075!2d-76.53974880202259!3f293.52!4f0!5f0.7820865974627469' },
   centro:    { name: 'Torre de Cali · Centro',       url: 'https://www.google.com/maps/embed?pb=!4v1798333575145!6m8!1m7!1sSxBq2giYtFw1-Y70Vqw1Mw!2m2!1d3.458257812371453!2d-76.5283928276205!3f312.1917273894313!4f22.416877547442084!5f0.7820865974627469' },
@@ -35,14 +50,12 @@ const places = {
   carcel:    { name: 'Cárcel de Villahermosa, Cali', url: 'https://www.google.com/maps/embed?pb=!4v1798333829975!6m8!1m7!1sbcZQe9xloqruEONH3nQsqA!2m2!1d3.432599290164089!2d-76.51132752719731!3f231.71152623959728!4f0!5f0.7820865974627469' },
 };
 
-// ---------- Estado e historia ----------
 let s = { dinero: 30, prestigio: 30, sospecha: 0 };
-
 const story = {
   start: { place: 'pascual', title: '1965 · Primera estrella', text: 'Eres presidente del Deportivo Cali, un club de socios. El equipo pelea su primer título en el Pascual Guerrero.',
     choices: [['Invertir en jugadores', { dinero: -10, prestigio: 15 }, 'y1985'],
               ['Ahorrar', { dinero: 10 }, 'y1985']] },
-  y1985: { place: 'centro', title: '1985 · El cartel', text: 'El América de Cali gana todo con plata del cartel. En el centro de Cali, un intermediario te ofrece la misma plata.',
+  y1985: { place: 'centro', title: '1985 · El cartel', text: 'El América de Cali gana todo con plata del cartel. Frente a la Torre de Cali, un intermediario te ofrece la misma plata.',
     choices: [['Aceptar', { dinero: 40, sospecha: 40 }, 'y1995'],
               ['Rechazar', { prestigio: 10 }, 'y1995']] },
   y1995: { place: 'fiscalia', title: '1995 · Lista Clinton', text: 'Capturan a los jefes del cartel. La fiscalía revisa las cuentas de los clubes del Valle.',
@@ -50,6 +63,295 @@ const story = {
               ['Negarlo todo', { sospecha: 20 }, 'end']] },
 };
 
+// ---------- Motor Three.js con sombras y texturas procedurales ----------
+const wrap = document.getElementById('view3d');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 120);
+let world = new THREE.Group();
+scene.add(world);
+
+// Texturas generadas por Canvas (cancha y ventanas)
+function makePitchTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#1f7a44' : '#248c4e'; g.fillRect(i * 512 / 12, 0, 512 / 12 + 1, 256); }
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 4;
+  g.strokeRect(14, 14, 484, 228);
+  g.beginPath(); g.moveTo(256, 14); g.lineTo(256, 242); g.stroke();
+  g.beginPath(); g.arc(256, 128, 36, 0, Math.PI * 2); g.stroke();
+  g.strokeRect(14, 68, 62, 120); g.strokeRect(436, 68, 62, 120);
+  return new THREE.CanvasTexture(c);
+}
+function makeWindowTex(base, lit, cols = 8, rows = 16) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 256, 512);
+  const cw = 256 / cols, ch = 512 / rows;
+  for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
+    g.fillStyle = Math.random() > 0.35 ? lit : '#121a24';
+    g.fillRect(col * cw + 4, r * ch + 4, cw - 8, ch - 8);
+  }
+  return new THREE.CanvasTexture(c);
+}
+const pitchTex = makePitchTex();
+const towerTex = makeWindowTex('#2b333d', '#ffd27d', 6, 18);
+const courtTex = makeWindowTex('#d5cfc2', '#4a6572', 8, 6);
+
+// Helpers 3D
+const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
+function addMesh(geo, material, x = 0, y = 0, z = 0, parent = world) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  parent.add(m); return m;
+}
+const box = (w, h, d, c, x, y, z, p) => addMesh(new THREE.BoxGeometry(w, h, d), typeof c === 'number' ? mat(c) : c, x, y, z, p);
+const cyl = (rt, rb, h, c, x, y, z, p) => addMesh(new THREE.CylinderGeometry(rt, rb, h, 16), typeof c === 'number' ? mat(c) : c, x, y, z, p);
+const sph = (r, c, x, y, z, p) => addMesh(new THREE.SphereGeometry(r, 16, 16), typeof c === 'number' ? mat(c) : c, x, y, z, p);
+
+function persona(x, z, camisa, { pantalon = 0x1b1b1b, sombrero = false } = {}) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); world.add(g);
+  cyl(0.08, 0.08, 0.45, pantalon, -0.1, 0.22, 0, g);
+  cyl(0.08, 0.08, 0.45, pantalon,  0.1, 0.22, 0, g);
+  cyl(0.22, 0.26, 0.65, camisa, 0, 0.75, 0, g);
+  cyl(0.06, 0.06, 0.48, camisa, -0.28, 0.78, 0, g).rotation.z = 0.25;
+  cyl(0.06, 0.06, 0.48, camisa,  0.28, 0.78, 0, g).rotation.z = -0.25;
+  sph(0.2, 0xf1c27d, 0, 1.28, 0, g);
+  if (sombrero) {
+    cyl(0.36, 0.36, 0.04, 0x111111, 0, 1.44, 0, g);
+    cyl(0.18, 0.22, 0.2, 0x111111, 0, 1.54, 0, g);
+  }
+  return g;
+}
+
+function palmera(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); world.add(g);
+  cyl(0.1, 0.16, 2.4, 0x7d5a3b, 0, 1.2, 0, g);
+  for (let i = 0; i < 6; i++) {
+    const hoja = box(0.22, 0.06, 1.1, 0x2ecc71, 0, 2.45, 0, g);
+    hoja.rotation.y = (i * Math.PI) / 3;
+    hoja.rotation.x = 0.35;
+    hoja.translateZ(0.45);
+  }
+}
+
+let updateAnim = () => {};
+
+function setScene3D(name) {
+  scene.remove(world);
+  world = new THREE.Group();
+  scene.add(world);
+
+  world.add(new THREE.HemisphereLight(0xdff2ff, 0x1a2b1e, 0.65));
+  const sun = new THREE.DirectionalLight(0xfff5e0, 1.0);
+  sun.position.set(10, 16, 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  world.add(sun);
+
+  if (name === 'pascual') {
+    // Estadio Olímpico Pascual Guerrero
+    scene.background = new THREE.Color(0x0c2138);
+    scene.fog = new THREE.Fog(0x0c2138, 18, 42);
+    box(22, 0.4, 18, 0x263238, 0, -0.25, 0); // Base estadio
+    box(13, 0.12, 8, new THREE.MeshStandardMaterial({ map: pitchTex, roughness: 0.9 }), 0, 0, 0); // Cancha con líneas
+    // Porterías con red semitransparente
+    const netMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, wireframe: true });
+    [-6.1, 6.1].forEach(x => {
+      box(0.1, 1.3, 0.1, 0xffffff, x, 0.65, -1.1);
+      box(0.1, 1.3, 0.1, 0xffffff, x, 0.65,  1.1);
+      box(0.1, 0.1, 2.3, 0xffffff, x, 1.3, 0);
+      box(0.6, 1.25, 2.2, netMat, x + (x > 0 ? 0.3 : -0.3), 0.62, 0);
+    });
+    // Tribunas en 3 niveles + techo curvo emblemático
+    for (let i = 0; i < 4; i++) {
+      box(14.5, 0.55, 0.75, i % 2 ? 0xeaecee : 0x1e8449, 0, 0.35 + i * 0.52, -4.6 - i * 0.72);
+      box(14.5, 0.55, 0.75, i % 2 ? 0xeaecee : 0x145a32, 0, 0.35 + i * 0.52,  4.6 + i * 0.72);
+    }
+    box(14.8, 0.18, 3.2, 0xd5dbdb, 0, 3.1, -6.1).rotation.x = 0.15; // Techo oriental
+    // 4 torres de iluminación del Pascual
+    [[-7.4, -5.2], [7.4, -5.2], [-7.4, 5.2], [7.4, 5.2]].forEach(([x, z]) => {
+      cyl(0.16, 0.24, 6.2, 0x95a5a6, x, 3.1, z);
+      box(1.1, 0.6, 0.25, new THREE.MeshBasicMaterial({ color: 0xfff8cc }), x, 6.2, z);
+    });
+    const p1 = persona(-2.5, 0, 0x2ecc71, { pantalon: 0xffffff });
+    const p2 = persona(2.5, 0.9, 0x2980b9, { pantalon: 0xffffff });
+    const ball = sph(0.24, 0xffffff, -1, 0.24, 0);
+    updateAnim = t => {
+      const a = t * 1.3;
+      ball.position.set(Math.sin(a) * 4.2, 0.24 + Math.abs(Math.sin(t * 4.2)) * 0.75, Math.cos(a) * 1.8);
+      p1.position.set(ball.position.x - 0.9, 0, ball.position.z);
+      p2.position.set(Math.cos(a) * 2.4, 0, Math.sin(a) * 1.6);
+    };
+  }
+
+  else if (name === 'centro') {
+    // Torre de Cali + Río Cali + mesa del trato
+    scene.background = new THREE.Color(0x1b1524);
+    scene.fog = new THREE.Fog(0x1b1524, 18, 45);
+    box(24, 0.3, 20, 0x2c3035, 0, -0.15, 0);
+    // Río Cali + paseo verde
+    box(24, 0.08, 2.6, mat(0x2471a3, { roughness: 0.2, metalness: 0.3 }), 0, 0.02, -2.6);
+    box(24, 0.15, 1.2, 0x27ae60, 0, 0.06, -0.8);
+    [-5.5, -2.5, 4.5].forEach(x => palmera(x, -0.9));
+    // Torre de Cali (rascacielos icónico con remate y antena)
+    box(2.6, 10.5, 2.6, new THREE.MeshStandardMaterial({ map: towerTex, roughness: 0.4 }), 0.5, 5.25, -6.2);
+    box(1.9, 1.0, 1.9, 0x34495e, 0.5, 11.0, -6.2);
+    cyl(0.05, 0.09, 2.4, 0xbdc3c7, 0.5, 12.6, -6.2);
+    const beacon = sph(0.14, new THREE.MeshBasicMaterial({ color: 0xff2222 }), 0.5, 13.8, -6.2);
+    // Edificios vecinos
+    box(2.2, 5.2, 2.2, new THREE.MeshStandardMaterial({ map: towerTex }), -3.8, 2.6, -6.0);
+    box(2.4, 4.0, 2.2, new THREE.MeshStandardMaterial({ map: towerTex }),  4.6, 2.0, -5.8);
+    // Terraza del trato en primer plano
+    box(3.4, 0.95, 1.4, 0x5d2e0c, 0, 0.48, 2.4);
+    persona(-2.0, 2.4, 0x2ecc71); // Presidente
+    persona( 2.0, 2.4, 0x151515, { sombrero: true }); // Intermediario
+    const maletin = box(0.85, 0.5, 0.3, 0x5c1a14, 0, 1.2, 2.4);
+    const billetes = [0, 1, 2].map(i => box(0.42, 0.12, 0.22, 0x2ecc71, (i - 1) * 0.52, 1.8, 2.4));
+    const lamp = new THREE.PointLight(0xffb84d, 1.6, 12); lamp.position.set(0, 3.2, 3); world.add(lamp);
+    updateAnim = t => {
+      beacon.visible = Math.floor(t * 2) % 2 === 0;
+      maletin.rotation.y = Math.sin(t) * 0.2;
+      billetes.forEach((b, i) => { b.position.y = 1.85 + Math.sin(t * 3 + i) * 0.16; b.rotation.y = t + i; });
+    };
+  }
+
+  else if (name === 'fiscalia') {
+    // Palacio de Justicia Pedro Elías Serrano Abadía + patrulla
+    scene.background = new THREE.Color(0x0a101d);
+    scene.fog = new THREE.Fog(0x0a101d, 18, 45);
+    box(24, 0.2, 20, 0x263238, 0, -0.1, 0); // Plaza / calle
+    // Escalinata y edificio modernista
+    box(9.6, 0.25, 4.8, 0x95a5a6, -1.2, 0.12, -3.2);
+    box(9.0, 0.25, 4.2, 0xb2babb, -1.2, 0.37, -3.4);
+    box(8.4, 5.2, 3.6, new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.6 }), -1.2, 3.1, -3.8);
+    box(8.8, 0.45, 4.0, 0xd5dbdb, -1.2, 5.85, -3.7); // Cornisa
+    // Columnata frontal
+    for (let x = -4.8; x <= 2.4; x += 1.2) box(0.32, 5.0, 0.36, 0xe5e7e9, x, 3.0, -1.9);
+    // Bandera de Colombia
+    cyl(0.05, 0.06, 5.2, 0xbdc3c7, 4.2, 2.6, -2.0);
+    const flag = new THREE.Group(); flag.position.set(4.9, 4.7, -2.0); world.add(flag);
+    box(1.3, 0.4, 0.04, 0xf1c40f, 0,  0.2, 0, flag);
+    box(1.3, 0.2, 0.04, 0x2980b9, 0, -0.1, 0, flag);
+    box(1.3, 0.2, 0.04, 0xe74c3c, 0, -0.3, 0, flag);
+    // Patrulla 3D
+    const car = new THREE.Group(); car.position.set(2.4, 0, 2.1); car.rotation.y = -0.35; world.add(car);
+    box(3.0, 0.68, 1.35, 0xecf0f1, 0, 0.55, 0, car);
+    box(1.55, 0.55, 1.18, 0x1b4f72, -0.1, 1.12, 0, car);
+    [[-0.95, 0.68], [0.95, 0.68], [-0.95, -0.68], [0.95, -0.68]].forEach(([x, z]) => {
+      cyl(0.28, 0.28, 0.18, 0x111111, x, 0.28, z, car).rotation.x = Math.PI / 2;
+    });
+    const sirenaR = box(0.28, 0.16, 0.3, new THREE.MeshBasicMaterial({ color: 0xff2222 }), -0.1, 1.46,  0.22, car);
+    const sirenaB = box(0.28, 0.16, 0.3, new THREE.MeshBasicMaterial({ color: 0x2288ff }), -0.1, 1.46, -0.22, car);
+    const luz = new THREE.PointLight(0xff2222, 2.6, 15); luz.position.set(2.4, 2.4, 2.1); world.add(luz);
+    persona(-1.2, 1.2, 0x2c3e50);
+    updateAnim = t => {
+      const red = Math.floor(t * 6) % 2 === 0;
+      sirenaR.material.color.setHex(red ? 0xff2222 : 0x330000);
+      sirenaB.material.color.setHex(red ? 0x001133 : 0x2299ff);
+      luz.color.setHex(red ? 0xff2222 : 0x2299ff);
+      flag.rotation.y = Math.sin(t * 3) * 0.2;
+    };
+  }
+
+  else if (name === 'carcel') {
+    // Cárcel de Villahermosa: muro perimetral, garita con reflector y celda
+    scene.background = new THREE.Color(0x090b0f);
+    scene.fog = new THREE.Fog(0x090b0f, 16, 40);
+    box(20, 0.2, 18, 0x2b2e33, 0, -0.1, 0);
+    // Muro perimetral de concreto + alambre
+    box(16, 4.2, 0.6, 0x7f8c8d, 0, 2.1, -4.5);
+    // Garita de vigilancia en la esquina
+    box(1.6, 6.2, 1.6, 0x616a6b, 5.2, 3.1, -4.4);
+    box(2.0, 1.2, 2.0, 0x2c3e50, 5.2, 6.6, -4.4);
+    box(2.3, 0.25, 2.3, 0x95a5a6, 5.2, 7.3, -4.4);
+    // Haz del reflector de la garita
+    const beam = addMesh(new THREE.ConeGeometry(2.2, 7.5, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.16, side: THREE.DoubleSide }), 3.2, 3.5, -2.0);
+    beam.rotation.z = -0.55;
+    // Celda en primer plano con barrotes metálicos
+    persona(0, 0, 0xe67e22, { pantalon: 0xd35400 });
+    for (let x = -2.4; x <= 2.4; x += 0.55) cyl(0.045, 0.045, 3.4, 0xb2babb, x, 1.7, 1.8);
+    box(5.2, 0.15, 0.15, 0x95a5a6, 0, 3.4, 1.8);
+    updateAnim = t => { beam.rotation.y = Math.sin(t * 0.9) * 0.5; };
+  }
+
+  else {
+    // Estadio Deportivo Cali (Palmaseca) + Trofeo dorado + confeti
+    scene.background = new THREE.Color(0x061f12);
+    scene.fog = new THREE.Fog(0x061f12, 18, 45);
+    box(22, 0.2, 18, new THREE.MeshStandardMaterial({ map: pitchTex }), 0, -0.1, 0);
+    // Tribunas curvas en concreto con barandas verdes y techo en voladizo (como Palmaseca)
+    for (let a = -0.9; a <= 0.9; a += 0.3) {
+      const rx = Math.sin(a) * 7.8, rz = -Math.cos(a) * 6.8;
+      const g = new THREE.Group(); g.position.set(rx, 0, rz); g.rotation.y = -a; world.add(g);
+      for (let lvl = 0; lvl < 4; lvl++) {
+        box(2.6, 0.45, 0.9, 0xd0d3d4, 0, 0.5 + lvl * 0.9, -lvl * 0.55, g);
+        box(2.6, 0.12, 0.08, 0x1e8449, 0, 0.8 + lvl * 0.9, 0.42 - lvl * 0.55, g);
+      }
+      box(2.7, 0.18, 3.4, 0x145a32, 0, 4.6, -0.8, g); // Cubierta metálica verde
+    }
+    // Pedestal + Copa dorada metálica
+    cyl(1.5, 1.8, 0.5, 0x145a32, 0, 0.25, 0);
+    const gold = mat(0xf4d03f, { metalness: 0.75, roughness: 0.2 });
+    const copa = new THREE.Group(); copa.position.y = 0.65; world.add(copa);
+    cyl(0.5, 0.6, 0.25, gold, 0, 0.12, 0, copa);
+    cyl(0.16, 0.24, 0.8, gold, 0, 0.6, 0, copa);
+    cyl(0.85, 0.35, 1.15, gold, 0, 1.45, 0, copa);
+    [-0.78, 0.78].forEach(x => addMesh(new THREE.TorusGeometry(0.32, 0.06, 10, 20), gold, x, 1.5, 0, copa));
+    const conf = Array.from({ length: 40 }, (_, i) =>
+      box(0.18, 0.18, 0.03, [0x2ecc71, 0xffffff, 0xf1c40f][i % 3], (Math.random() - 0.5) * 9, Math.random() * 6, (Math.random() - 0.5) * 7));
+    updateAnim = t => {
+      copa.rotation.y = t * 1.1;
+      copa.position.y = 0.65 + Math.sin(t * 2.4) * 0.12;
+      conf.forEach((c, i) => {
+        c.position.y -= 0.035; if (c.position.y < 0) c.position.y = 6;
+        c.rotation.x = t * 2 + i; c.rotation.y = t + i;
+      });
+    };
+  }
+}
+
+// Cámara interactiva (rotar con arrastre + zoom con rueda)
+let angle = 0.45, radius = 11.5, drag = false, lastX = 0;
+wrap.onpointerdown = e => { drag = true; lastX = e.clientX; };
+addEventListener('pointerup', () => drag = false);
+addEventListener('pointermove', e => { if (drag) { angle -= (e.clientX - lastX) * 0.009; lastX = e.clientX; } });
+wrap.addEventListener('wheel', e => { e.preventDefault(); radius = Math.max(6, Math.min(20, radius + e.deltaY * 0.01)); }, { passive: false });
+addEventListener('resize', () => {
+  camera.aspect = wrap.clientWidth / wrap.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+});
+
+const clock = new THREE.Clock();
+(function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  if (!drag) angle += 0.003;
+  camera.position.set(Math.sin(angle) * radius, radius * 0.48, Math.cos(angle) * radius);
+  camera.lookAt(0, 1.4, 0);
+  updateAnim(t);
+  renderer.render(scene, camera);
+})();
+
+// ---------- Toggle 3D / Street View ----------
+let svMode = false, currentPlace = 'pascual';
+const svEl = document.getElementById('sv'), btnMode = document.getElementById('btnMode'), tipEl = document.getElementById('tip');
+btnMode.onclick = () => {
+  svMode = !svMode;
+  svEl.style.display = svMode ? 'block' : 'none';
+  if (svMode) svEl.src = places[currentPlace].url;
+  btnMode.textContent = svMode ? '🎮 Ver Modelo 3D' : '📍 Ver Street View';
+  tipEl.textContent = svMode ? 'Arrastra para mirar en 360°' : 'Arrastra para girar · Rueda para zoom';
+};
+
+// ---------- Lógica del juego ----------
 function ending() {
   if (s.sospecha >= 50) return 'Terminas en la cárcel.';
   if (s.prestigio >= 40) return 'Eres una leyenda limpia del Cali.';
@@ -64,15 +366,17 @@ function go(id) {
   const n = id === 'end'
     ? { place: s.sospecha >= 50 ? 'carcel' : 'palmaseca', title: 'Final', text: ending(), choices: [['Reiniciar', null, 'start']] }
     : story[id];
-  const p = places[n.place];
-  document.getElementById('sv').src = p.url;
-  document.getElementById('place').textContent = '📍 ' + p.name;
+  currentPlace = n.place;
+  setScene3D(currentPlace);
+  if (svMode) svEl.src = places[currentPlace].url;
+  document.getElementById('place').textContent = '📍 ' + places[currentPlace].name;
   document.getElementById('title').textContent = n.title;
   document.getElementById('text').textContent = n.text;
   const box = document.getElementById('choices');
   box.innerHTML = '';
   n.choices.forEach(([label, fx, next]) => {
     const b = document.createElement('button');
+    b.className = 'choice';
     b.textContent = label;
     b.onclick = () => {
       if (fx) for (const k in fx) s[k] += fx[k];
