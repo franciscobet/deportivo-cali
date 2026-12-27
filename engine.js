@@ -324,7 +324,18 @@ const WorldEngine = (() => {
   const envTex = buildNoirEnvMap();
   if (envTex) scene.environment = envTex;
 
-  // ---------- Post-procesado cinematográfico tipo UE5 (UnrealBloom + Gradación Mafia III) ----------
+  // ---------- Post-procesado cinematográfico Kodak 2383 / Mafia III (UnrealBloom + Óptica 35mm) ----------
+  const ERA_GRADES = {
+    cayzedo:   { hi: [1.12, 1.00, 0.80], lo: [0.95, 0.90, 0.82], sat: 0.86, contrast: 1.08, halation: 0.22 },
+    pascual:   { hi: [1.06, 1.01, 0.90], lo: [0.90, 0.97, 0.96], sat: 1.04, contrast: 1.10, halation: 0.25 },
+    bombonera: { hi: [1.10, 1.02, 0.86], lo: [0.88, 0.93, 1.04], sat: 1.02, contrast: 1.12, halation: 0.26 },
+    torre:     { hi: [1.10, 0.97, 0.84], lo: [0.88, 0.94, 0.97], sat: 1.06, contrast: 1.14, halation: 0.34 },
+    fiscalia:  { hi: [0.96, 1.01, 1.08], lo: [0.86, 0.92, 1.04], sat: 0.90, contrast: 1.14, halation: 0.24 },
+    saopaulo:  { hi: [1.04, 1.03, 0.90], lo: [0.90, 0.97, 0.93], sat: 1.04, contrast: 1.10, halation: 0.24 },
+    palmaseca: { hi: [1.12, 1.01, 0.84], lo: [0.92, 0.95, 0.90], sat: 1.08, contrast: 1.10, halation: 0.28 },
+    carcel:    { hi: [1.00, 0.98, 0.94], lo: [0.88, 0.90, 0.94], sat: 0.68, contrast: 1.16, halation: 0.18 },
+  };
+
   let composer = null;
   let bloomPass = null;
   let gradingPass = null;
@@ -332,8 +343,11 @@ const WorldEngine = (() => {
     uniforms: {
       tDiffuse: { value: null },
       uTime: { value: 0 },
-      uWarmth: { value: 0.14 },
-      uContrast: { value: 1.07 },
+      uWarmHi: { value: new THREE.Vector3(1.10, 0.97, 0.84) },
+      uCoolLo: { value: new THREE.Vector3(0.88, 0.94, 0.97) },
+      uSat: { value: 1.06 },
+      uContrast: { value: 1.14 },
+      uHalation: { value: 0.34 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -344,24 +358,66 @@ const WorldEngine = (() => {
     fragmentShader: `
       uniform sampler2D tDiffuse;
       uniform float uTime;
-      uniform float uWarmth;
+      uniform vec3 uWarmHi;
+      uniform vec3 uCoolLo;
+      uniform float uSat;
       uniform float uContrast;
+      uniform float uHalation;
       varying vec2 vUv;
+
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+
       void main() {
         vec2 dist = vUv - 0.5;
         float r2 = dot(dist, dist);
-        // Sutil aberración cromática anamórfica en bordes
-        vec2 ca = dist * r2 * 0.0045;
+
+        // Óptica anamórfica: aberración cromática + suave desenfoque de lente en extremos
+        vec2 ca = dist * r2 * 0.0052;
         float r = texture2D(tDiffuse, vUv + ca).r;
         float g = texture2D(tDiffuse, vUv).g;
         float b = texture2D(tDiffuse, vUv - ca).b;
         vec3 col = vec3(r, g, b);
-        // Curva de contraste cinematográfica + split-toning Mafia III (ámbar en luces, carbón en sombras)
+
+        float edgeBlur = smoothstep(0.14, 0.48, r2);
+        if (edgeBlur > 0.01) {
+          vec2 off = vec2(0.0018, 0.0014) * edgeBlur;
+          vec3 blurCol = (
+            texture2D(tDiffuse, vUv + off).rgb +
+            texture2D(tDiffuse, vUv - off).rgb +
+            texture2D(tDiffuse, vUv + vec2(off.x, -off.y)).rgb +
+            texture2D(tDiffuse, vUv + vec2(-off.x, off.y)).rgb
+          ) * 0.25;
+          col = mix(col, blurCol, edgeBlur * 0.42);
+        }
+
+        // Halation cálido 35mm (halo rojo-ámbar sutil alrededor de luces intensas)
+        vec2 hOff = vec2(0.0032, 0.0024);
+        vec3 hSample = (
+          texture2D(tDiffuse, vUv + vec2(hOff.x, 0.0)).rgb +
+          texture2D(tDiffuse, vUv - vec2(hOff.x, 0.0)).rgb +
+          texture2D(tDiffuse, vUv + vec2(0.0, hOff.y)).rgb +
+          texture2D(tDiffuse, vUv - vec2(0.0, hOff.y)).rgb
+        ) * 0.25;
+        float bright = max(0.0, dot(hSample, vec3(0.3, 0.59, 0.11)) - 0.68);
+        col += vec3(1.0, 0.36, 0.14) * bright * uHalation;
+
+        // Curva fílmica Kodak 2383: contraste S-curve + split-toning por época + saturación
         col = (col - 0.5) * uContrast + 0.5;
+        col = clamp(col, 0.0, 1.0);
         float lum = dot(col, vec3(0.299, 0.587, 0.114));
-        vec3 warmHi = vec3(1.06, 0.99, 0.88);
-        vec3 coolLo = vec3(0.94, 0.96, 1.02);
-        col *= mix(coolLo, warmHi, smoothstep(0.15, 0.85, lum) * (0.65 + uWarmth));
+        col = mix(vec3(lum), col, uSat);
+        col *= mix(uCoolLo, uWarmHi, smoothstep(0.12, 0.86, lum));
+        // Sombra profunda sin aplastar del todo los negros (toe de película)
+        col = mix(col, col * col * (3.0 - 2.0 * col), 0.16);
+
+        // Grano orgánico 35mm animado por GPU (más presente en sombras)
+        float grain = (hash12(vUv * 540.0 + fract(uTime * 17.3)) - 0.5) * 0.032 * (1.15 - lum * 0.7);
+        col += grain;
+
         gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
       }`,
   };
@@ -372,9 +428,9 @@ const WorldEngine = (() => {
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloomPass = new THREE.UnrealBloomPass(
         new THREE.Vector2(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5)),
-        0.52,  // strength
+        0.50,  // strength
         0.48,  // radius
-        0.74   // threshold (solo luces, neones, faros, marcadores y flashes)
+        0.74   // threshold
       );
       composer.addPass(bloomPass);
       gradingPass = new THREE.ShaderPass(Mafia3GradingShader);
@@ -767,7 +823,17 @@ const WorldEngine = (() => {
       searchlightPivot = pivot;
     }
 
-    if (placeKey) spawnLivingWorld(placeKey);
+    if (placeKey) {
+      spawnLivingWorld(placeKey);
+      if (gradingPass && ERA_GRADES[placeKey]) {
+        const g = ERA_GRADES[placeKey];
+        gradingPass.uniforms.uWarmHi.value.set(...g.hi);
+        gradingPass.uniforms.uCoolLo.value.set(...g.lo);
+        gradingPass.uniforms.uSat.value = g.sat;
+        gradingPass.uniforms.uContrast.value = g.contrast;
+        gradingPass.uniforms.uHalation.value = g.halation;
+      }
+    }
   }
 
   // ---------- Carga y caché de modelos .glb exportados en Blender ----------
@@ -856,7 +922,7 @@ const WorldEngine = (() => {
 
     setLoaderVisible(true, `Cargando escena Blender 3D · ${p.name}`);
     gltfLoader.load(
-      p.model + '?v=5',
+      p.model + '?v=6',
       gltf => {
         const root = prepModel(gltf.scene);
         modelCache.set(p.model, root);

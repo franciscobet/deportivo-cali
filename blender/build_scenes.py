@@ -865,12 +865,12 @@ def add_noir_building(P, loc, size, rot_z=0.0, mat_key="concrete_dk",
                 continue
             wx = -w * 0.40 + (c + 0.5) * (w * 0.80 / cols)
             wmat = P["glow_window"] if rng.random() < 0.82 else P["glow_cool"]
-            # Marco + repisa + vidrio frontal
-            part(add_box("WinFrameF", (1.42, 0.22, 1.62), (wx, -d * 0.5 - 0.02, wz), P["steel"]))
-            part(add_box("WinSillF", (1.56, 0.30, 0.16), (wx, -d * 0.5 - 0.08, wz - 0.82), P["concrete_lt"]))
-            part(add_box("WinF", (1.16, 0.14, 1.36), (wx, -d * 0.5 - 0.10, wz), wmat))
+            # Marco + repisa + vidrio frontal (separados limpiamente para cero z-fighting)
+            part(add_box("WinFrameF", (1.42, 0.14, 1.62), (wx, -d * 0.5 - 0.01, wz), P["steel"]))
+            part(add_box("WinSillF", (1.58, 0.28, 0.16), (wx, -d * 0.5 - 0.09, wz - 0.82), P["concrete_lt"]))
+            part(add_box("WinF", (1.14, 0.06, 1.34), (wx, -d * 0.5 - 0.13, wz), wmat))
             if rng.random() < 0.45:
-                part(add_box("WinB", (1.2, 0.14, 1.4), (wx, d * 0.5 + 0.05, wz), wmat))
+                part(add_box("WinB", (1.16, 0.08, 1.36), (wx, d * 0.5 + 0.07, wz), wmat))
 
     if neon_key is not None:
         nw = min(w * 0.65, 7.5)
