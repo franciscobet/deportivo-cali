@@ -1,4 +1,4 @@
-// Motor 3D: MapLibre GL JS + Satélite Esri + Terreno 3D AWS + Edificios 3D OSM + Street View
+// Motor 3D: MapLibre GL JS + Satélite Esri + Terreno 3D AWS + Edificios 3D OSM + Street View + Cargador .glb (Three.js)
 const WorldEngine = (() => {
   const PLACES = {
     cayzedo:   { name: 'Plaza de Cayzedo · Cali (1912)', center: [-76.5320, 3.4516], zoom: 16.4, pitch: 65, bearing: -85,
@@ -73,6 +73,87 @@ const WorldEngine = (() => {
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
+  // ---------- Capa 3D personalizada (Three.js + GLTFLoader) para modelos .glb de PES ----------
+  const glbState = { model: null, center: PLACES.pascual.center, scale: 1, rotDeg: 0, altOffset: 0 };
+  let threeScene, threeCamera, threeRenderer;
+
+  const customLayer = {
+    id: 'custom-glb-layer',
+    type: 'custom',
+    renderingMode: '3d',
+    onAdd(mapInstance, gl) {
+      threeCamera = new THREE.Camera();
+      threeScene = new THREE.Scene();
+      threeScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const d1 = new THREE.DirectionalLight(0xfff5e0, 0.9); d1.position.set(80, 120, 80); threeScene.add(d1);
+      const d2 = new THREE.DirectionalLight(0xd0e8ff, 0.45); d2.position.set(-80, 60, -80); threeScene.add(d2);
+      threeRenderer = new THREE.WebGLRenderer({ canvas: mapInstance.getCanvas(), context: gl, antialias: true });
+      threeRenderer.autoClear = false;
+    },
+    render(gl, matrix) {
+      if (!glbState.model || !threeRenderer) return;
+      const elev = (map.queryTerrainElevation(glbState.center) || 0) + glbState.altOffset;
+      const merc = maplibregl.MercatorCoordinate.fromLngLat(glbState.center, elev);
+      const s = merc.meterInMercatorCoordinateUnits() * glbState.scale;
+      const rx = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+      const ry = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0, 1, 0), glbState.rotDeg * Math.PI / 180);
+      const m = new THREE.Matrix4().fromArray(matrix);
+      const l = new THREE.Matrix4()
+        .makeTranslation(merc.x, merc.y, merc.z)
+        .scale(new THREE.Vector3(s, -s, s))
+        .multiply(rx)
+        .multiply(ry);
+      threeCamera.projectionMatrix = m.multiply(l);
+      threeRenderer.resetState();
+      threeRenderer.render(threeScene, threeCamera);
+      map.triggerRepaint();
+    }
+  };
+  map.on('load', () => map.addLayer(customLayer));
+
+  function loadGLBFile(file, onDone) {
+    const url = URL.createObjectURL(file);
+    const loader = new THREE.GLTFLoader();
+    loader.load(url, gltf => {
+      URL.revokeObjectURL(url);
+      if (glbState.model && threeScene) threeScene.remove(glbState.model);
+      const root = gltf.scene;
+      // Normalizar tamaño base a ~200 metros si el modelo viene muy grande o muy pequeño
+      const box = new THREE.Box3().setFromObject(root);
+      const size = new THREE.Vector3(); box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const norm = 220 / maxDim;
+      root.scale.setScalar(norm);
+      const center = new THREE.Vector3(); box.getCenter(center);
+      root.position.set(-center.x * norm, -box.min.y * norm, -center.z * norm);
+      const group = new THREE.Group();
+      group.add(root);
+      glbState.model = group;
+      glbState.center = PLACES[currentKey].center;
+      glbState.scale = 1; glbState.rotDeg = 0; glbState.altOffset = 0;
+      if (threeScene) threeScene.add(group);
+      setStreetView(false);
+      map.triggerRepaint();
+      if (onDone) onDone(null, file.name);
+    }, undefined, err => {
+      URL.revokeObjectURL(url);
+      if (onDone) onDone(err);
+    });
+  }
+
+  function updateGLB({ scale, rotDeg, altOffset }) {
+    if (scale !== undefined) glbState.scale = scale;
+    if (rotDeg !== undefined) glbState.rotDeg = rotDeg;
+    if (altOffset !== undefined) glbState.altOffset = altOffset;
+    map.triggerRepaint();
+  }
+
+  function clearGLB() {
+    if (glbState.model && threeScene) threeScene.remove(glbState.model);
+    glbState.model = null;
+    map.triggerRepaint();
+  }
+
   let marker = null, currentKey = 'pascual', svOpen = false;
   const svEl = document.getElementById('sv');
 
@@ -99,5 +180,5 @@ const WorldEngine = (() => {
     return svOpen;
   }
 
-  return { flyTo, setStreetView, getPlace: k => PLACES[k], isStreetView: () => svOpen };
+  return { flyTo, setStreetView, loadGLBFile, updateGLB, clearGLB, getPlace: k => PLACES[k], isStreetView: () => svOpen };
 })();

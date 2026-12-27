@@ -22,6 +22,8 @@
     </div>
     <div id="stats" class="stats"></div>
     <div class="hud-actions">
+      <button id="btn-glb" class="pill" title="Cargar un estadio o modelo 3D (.glb) en esta ubicación">🏟️ Cargar .glb</button>
+      <input id="input-glb" type="file" accept=".glb,.gltf" hidden>
       <button id="btn-sv" class="pill" title="Cambiar entre Satélite 3D y Street View">📍 Street View</button>
       <button id="btn-tree" class="pill" title="Ver árbol de decisiones">🌳 Árbol</button>
     </div>
@@ -66,6 +68,15 @@
     </div>
   </section>
 
+  <!-- Controles de ajuste para modelo .glb cargado -->
+  <div id="glb-bar" class="card glb-bar hidden">
+    <strong id="glb-name">🏟️ Modelo 3D</strong>
+    <label>Escala <input id="glb-scale" type="range" min="0.1" max="5" step="0.05" value="1"></label>
+    <label>Rotación <input id="glb-rot" type="range" min="0" max="360" step="1" value="0"></label>
+    <label>Altura <input id="glb-alt" type="range" min="-50" max="150" step="1" value="0"></label>
+    <button id="btn-glb-clear" class="pill">✕ Quitar</button>
+  </div>
+
   <!-- Modal árbol de decisiones -->
   <dialog id="tree-dialog">
     <h3>Tu árbol de decisiones</h3>
@@ -74,6 +85,8 @@
   </dialog>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="engine.js"></script>
   <script src="story.js"></script>
   <script src="app.js"></script>

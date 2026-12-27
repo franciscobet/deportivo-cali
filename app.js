@@ -105,4 +105,29 @@ $('btn-sv').onclick = () => {
   $('btn-sv').textContent = isOpen ? '🛰️ Satélite 3D' : '📍 Street View';
 };
 
+// Cargador de modelos .glb (estadios PES 2021 convertidos en Blender)
+function handleGLB(file) {
+  if (!file) return;
+  WorldEngine.loadGLBFile(file, (err, name) => {
+    if (err) { alert('No se pudo cargar el archivo .glb. Verifica que sea glTF 2.0 válido.'); return; }
+    $('glb-name').textContent = '🏟️ ' + name;
+    $('glb-scale').value = 1; $('glb-rot').value = 0; $('glb-alt').value = 0;
+    $('glb-bar').classList.remove('hidden');
+  });
+}
+$('btn-glb').onclick = () => $('input-glb').click();
+$('input-glb').onchange = e => { handleGLB(e.target.files[0]); e.target.value = ''; };
+$('glb-scale').oninput = e => WorldEngine.updateGLB({ scale: parseFloat(e.target.value) });
+$('glb-rot').oninput = e => WorldEngine.updateGLB({ rotDeg: parseFloat(e.target.value) });
+$('glb-alt').oninput = e => WorldEngine.updateGLB({ altOffset: parseFloat(e.target.value) });
+$('btn-glb-clear').onclick = () => { WorldEngine.clearGLB(); $('glb-bar').classList.add('hidden'); };
+
+// Arrastrar y soltar .glb directo sobre el mapa
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault();
+  const f = [...(e.dataTransfer.files || [])].find(x => /\.(glb|gltf)$/i.test(x.name));
+  if (f) handleGLB(f);
+});
+
 if (localStorage.getItem(SAVE_KEY)) $('btn-continue').hidden = false;

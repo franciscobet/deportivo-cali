@@ -117,6 +117,15 @@ dialog h3 { font-family: 'Playfair Display', serif; color: var(--green); margin-
 #tree-list li::before { content: ''; position: absolute; left: -22px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
 #tree-list li small { display: block; color: var(--muted); margin-top: 2px; }
 
+/* Barra de ajuste .glb */
+.glb-bar {
+  position: fixed; right: 14px; bottom: 14px; z-index: 12;
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; width: 220px; font-size: .78rem;
+}
+.glb-bar strong { color: var(--green); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glb-bar label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); }
+.glb-bar input[type="range"] { accent-color: var(--green); }
+
 @media (max-width: 640px) {
   .hud { right: 14px; padding: 8px 12px; }
   .story-card { max-height: 55vh; padding: 16px 18px; }
