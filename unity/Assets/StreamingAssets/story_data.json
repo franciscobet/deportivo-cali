@@ -1,0 +1,1193 @@
+{
+  "version": "1.0",
+  "startNode": "start",
+  "startDinero": 35,
+  "startPrestigio": 30,
+  "startSospecha": 5,
+  "startAficion": 55,
+  "nodes": [
+    {
+      "id": "start",
+      "year": "1912",
+      "chapter": "Prólogo · Los orígenes",
+      "place": "cayzedo",
+      "title": "Cali Football Club",
+      "text": [
+        "Un grupo de jóvenes caleños funda el Cali Football Club. Décadas después, convertido en Asociación Deportivo Cali, el club pertenece a sus socios, no a un dueño.",
+        "Eres elegido presidente por la Asamblea. La camiseta verde y blanca pesa más de lo que imaginabas."
+      ],
+      "choices": [
+        {
+          "text": "Prometer un club de socios, transparente y popular",
+          "dinero": 0,
+          "prestigio": 5,
+          "sospecha": 0,
+          "aficion": 10,
+          "setFlags": [],
+          "condition": "always",
+          "next": "y1965",
+          "cine": {
+            "tone": "clean",
+            "stamp": "ARCHIVO 1912 · ASAMBLEA DE SOCIOS",
+            "subtitle": "La Plaza de Cayzedo sella el pacto: el Deportivo Cali nace con dueño colectivo y sangre popular.",
+            "camFrom": {
+              "x": 16,
+              "y": 3.2,
+              "z": 16
+            },
+            "camTo": {
+              "x": 4,
+              "y": 11.5,
+              "z": 22
+            },
+            "targetFrom": {
+              "x": -4,
+              "y": 4.5,
+              "z": 0
+            },
+            "targetTo": {
+              "x": -14,
+              "y": 9.5,
+              "z": -4
+            },
+            "fovFrom": 50,
+            "fovTo": 40,
+            "dur": 4
+          }
+        },
+        {
+          "text": "Buscar grandes inversionistas para crecer rápido",
+          "dinero": 15,
+          "prestigio": 0,
+          "sospecha": 5,
+          "aficion": 0,
+          "setFlags": [],
+          "condition": "always",
+          "next": "y1965",
+          "cine": {
+            "tone": "dark",
+            "stamp": "ARCHIVO 1912 · CAPITAL PRIVADO",
+            "subtitle": "Detrás de las puertas coloniales corren los primeros cheques. El club crece rápido, pero las miradas desconfían.",
+            "camFrom": {
+              "x": 20,
+              "y": 4,
+              "z": -8
+            },
+            "camTo": {
+              "x": 8,
+              "y": 6.2,
+              "z": 14
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 3.5,
+              "z": 0
+            },
+            "targetTo": {
+              "x": 14,
+              "y": 5,
+              "z": -10
+            },
+            "fovFrom": 48,
+            "fovTo": 36,
+            "dur": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "y1965",
+      "year": "1965",
+      "chapter": "Capítulo I · La primera estrella",
+      "place": "pascual",
+      "title": "El grito de campeón",
+      "text": [
+        "El Estadio Pascual Guerrero está a reventar. El Deportivo Cali pelea su primera estrella de liga tras años de espera.",
+        "La junta directiva debate cómo afrontar el tramo final del torneo."
+      ],
+      "choices": [
+        {
+          "text": "Invertir en refuerzos y premios por el título",
+          "dinero": -12,
+          "prestigio": 16,
+          "sospecha": 0,
+          "aficion": 12,
+          "setFlags": [
+            "estrella65"
+          ],
+          "condition": "always",
+          "next": "y1978",
+          "cine": {
+            "tone": "glory",
+            "stamp": "DICIEMBRE 1965 · PRIMERA ESTRELLA",
+            "subtitle": "El Pascual Guerrero estalla en verde y blanco. La apuesta dio fruto: el Cali grita campeón por primera vez.",
+            "camFrom": {
+              "x": -18,
+              "y": 2.6,
+              "z": 12
+            },
+            "camTo": {
+              "x": 6,
+              "y": 18,
+              "z": 26
+            },
+            "targetFrom": {
+              "x": 14,
+              "y": 4,
+              "z": -2
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 7.5,
+              "z": -8
+            },
+            "fovFrom": 52,
+            "fovTo": 40,
+            "dur": 4.2
+          }
+        },
+        {
+          "text": "Cuidar las finanzas y confiar en el plantel actual",
+          "dinero": 10,
+          "prestigio": 8,
+          "sospecha": 0,
+          "aficion": 4,
+          "setFlags": [
+            "estrella65"
+          ],
+          "condition": "always",
+          "next": "y1978",
+          "cine": {
+            "tone": "clean",
+            "stamp": "DICIEMBRE 1965 · DISCIPLINA FINANCIERA",
+            "subtitle": "Con la nómina de casa y las cuentas en orden, el equipo aguanta la presión y levanta la primera estrella.",
+            "camFrom": {
+              "x": -16,
+              "y": 4.2,
+              "z": 16
+            },
+            "camTo": {
+              "x": -28,
+              "y": 12.5,
+              "z": 8
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 2.5,
+              "z": 0
+            },
+            "targetTo": {
+              "x": 18,
+              "y": 6,
+              "z": -4
+            },
+            "fovFrom": 48,
+            "fovTo": 42,
+            "dur": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "y1978",
+      "year": "1978",
+      "chapter": "Capítulo II · América del Sur",
+      "place": "bombonera",
+      "title": "Final de la Libertadores en La Bombonera",
+      "text": [
+        "Con Carlos Salvador Bilardo en el banco, el Cali se convierte en el primer club colombiano en llegar a una final de Copa Libertadores. El partido decisivo es contra Boca Juniors en Buenos Aires.",
+        "Antes de viajar, un empresario ofrece \"premios extra\" en efectivo sin explicar su origen."
+      ],
+      "choices": [
+        {
+          "text": "Rechazar el dinero y competir con las manos limpias",
+          "dinero": 0,
+          "prestigio": 10,
+          "sospecha": 0,
+          "aficion": 8,
+          "setFlags": [],
+          "condition": "always",
+          "next": "y1985",
+          "cine": {
+            "tone": "glory",
+            "stamp": "NOVIEMBRE 1978 · LA BOMBONERA",
+            "subtitle": "El Cali salta al césped de Buenos Aires sin manchas. Aunque la Copa se escapa, toda Sudamérica respeta la camiseta verde.",
+            "camFrom": {
+              "x": 14,
+              "y": 2.6,
+              "z": 11
+            },
+            "camTo": {
+              "x": 24,
+              "y": 17.5,
+              "z": 22
+            },
+            "targetFrom": {
+              "x": -16,
+              "y": 8,
+              "z": -2
+            },
+            "targetTo": {
+              "x": -22,
+              "y": 14,
+              "z": 0
+            },
+            "fovFrom": 52,
+            "fovTo": 40,
+            "dur": 4.2
+          }
+        },
+        {
+          "text": "Aceptar los premios extra para motivar al plantel",
+          "dinero": 20,
+          "prestigio": 6,
+          "sospecha": 18,
+          "aficion": 0,
+          "setFlags": [
+            "dinerosucio"
+          ],
+          "condition": "always",
+          "next": "y1985",
+          "cine": {
+            "tone": "dark",
+            "stamp": "EXPEDIENTE 1978 · FONDOS SIN ORIGEN",
+            "subtitle": "Los sobres circulan en silencio antes del pitazo inicial. El dinero compra coraje una noche, pero abre una grieta difícil de cerrar.",
+            "camFrom": {
+              "x": 8,
+              "y": 3,
+              "z": 14
+            },
+            "camTo": {
+              "x": -10,
+              "y": 5.5,
+              "z": 16
+            },
+            "targetFrom": {
+              "x": -18,
+              "y": 7,
+              "z": 0
+            },
+            "targetTo": {
+              "x": 16,
+              "y": 10,
+              "z": -14
+            },
+            "fovFrom": 48,
+            "fovTo": 35,
+            "dur": 4.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "y1985",
+      "year": "1985",
+      "chapter": "Capítulo III · La ciudad del cartel",
+      "place": "torre",
+      "title": "La oferta frente a la Torre de Cali",
+      "text": [
+        "El América de Cali domina el país y llega a finales de Libertadores con financiación ligada al Cartel de Cali. En tu camerino brilla un joven de melena dorada: Carlos \"El Pibe\" Valderrama.",
+        "En una oficina del centro, un intermediario del cartel deja un maletín sobre la mesa: \"Podemos igualar la plata del América. Solo firme aquí.\""
+      ],
+      "choices": [
+        {
+          "text": "Aceptar el dinero del cartel",
+          "dinero": 40,
+          "prestigio": 10,
+          "sospecha": 28,
+          "aficion": 0,
+          "setFlags": [
+            "narco"
+          ],
+          "condition": "always",
+          "next": "derbi",
+          "cine": {
+            "tone": "dark",
+            "stamp": "CALI 1985 · PACTO EN LA TORRE",
+            "subtitle": "La firma cae sobre el papel bajo la lluvia roja de la Torre de Cali. Ahora el club tiene millones... y un socio que jamás olvida.",
+            "camFrom": {
+              "x": 14,
+              "y": 3.2,
+              "z": 18
+            },
+            "camTo": {
+              "x": 28,
+              "y": 34,
+              "z": 32
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 12,
+              "z": -2
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 44,
+              "z": -6
+            },
+            "fovFrom": 54,
+            "fovTo": 38,
+            "dur": 4.4
+          }
+        },
+        {
+          "text": "Rechazarlo: el Cali es de los socios",
+          "dinero": -10,
+          "prestigio": 6,
+          "sospecha": 0,
+          "aficion": 12,
+          "setFlags": [
+            "limpio"
+          ],
+          "condition": "always",
+          "next": "derbi",
+          "cine": {
+            "tone": "clean",
+            "stamp": "CALI 1985 · PUERTA CERRADA",
+            "subtitle": "Cierras el maletín y sales a la avenida mojada. El presupuesto aprieta, pero la conciencia cruza el Río Cali intacta.",
+            "camFrom": {
+              "x": 10,
+              "y": 2.8,
+              "z": 16
+            },
+            "camTo": {
+              "x": -14,
+              "y": 8.5,
+              "z": 34
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 14,
+              "z": -2
+            },
+            "targetTo": {
+              "x": 6,
+              "y": 16,
+              "z": -4
+            },
+            "fovFrom": 52,
+            "fovTo": 42,
+            "dur": 4.1
+          }
+        },
+        {
+          "text": "Rechazarlo y denunciarlo públicamente",
+          "dinero": 0,
+          "prestigio": 10,
+          "sospecha": -5,
+          "aficion": 16,
+          "setFlags": [
+            "limpio",
+            "denunciante"
+          ],
+          "condition": "always",
+          "next": "derbi",
+          "cine": {
+            "tone": "raid",
+            "stamp": "CALI 1985 · DENUNCIA PÚBLICA",
+            "subtitle": "Tus declaraciones sacuden los micrófonos de todo el Valle. Te ganas el corazón de la hinchada y enemigos que vigilan desde las sombras.",
+            "camFrom": {
+              "x": -16,
+              "y": 5.5,
+              "z": 32
+            },
+            "camTo": {
+              "x": 26,
+              "y": 22,
+              "z": 42
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 16,
+              "z": -4
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 28,
+              "z": -4
+            },
+            "fovFrom": 50,
+            "fovTo": 38,
+            "dur": 4.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "derbi",
+      "year": "1986",
+      "chapter": "Capítulo III · La ciudad del cartel",
+      "place": "pascual",
+      "title": "El Clásico Vallecaucano",
+      "text": [
+        "Cali contra América en el Pascual Guerrero. La ciudad entera está partida en verde y rojo.",
+        "Un intermediario te avisa que el árbitro está \"disponible\" si quieres asegurar el clásico."
+      ],
+      "choices": [
+        {
+          "text": "Jugar limpio y confiar en el Pibe y la hinchada",
+          "dinero": 0,
+          "prestigio": 10,
+          "sospecha": 0,
+          "aficion": 12,
+          "setFlags": [],
+          "condition": "always",
+          "next": "y1995",
+          "cine": {
+            "tone": "glory",
+            "stamp": "CALI 1986 · CLÁSICO VALLECAUCANO",
+            "subtitle": "El Pibe levanta la cabeza y filtra un pase imposible. El Pascual ruge: en la cancha manda el fútbol, no los sobornos.",
+            "camFrom": {
+              "x": -14,
+              "y": 2.5,
+              "z": 10
+            },
+            "camTo": {
+              "x": 16,
+              "y": 11,
+              "z": 18
+            },
+            "targetFrom": {
+              "x": 12,
+              "y": 3.5,
+              "z": -2
+            },
+            "targetTo": {
+              "x": 22,
+              "y": 6,
+              "z": 0
+            },
+            "fovFrom": 54,
+            "fovTo": 40,
+            "dur": 4.2
+          }
+        },
+        {
+          "text": "Pagarle al árbitro para asegurar el triunfo",
+          "dinero": -15,
+          "prestigio": 0,
+          "sospecha": 25,
+          "aficion": -6,
+          "setFlags": [
+            "soborno"
+          ],
+          "condition": "always",
+          "next": "y1995",
+          "cine": {
+            "tone": "betrayal",
+            "stamp": "EXPEDIENTE 1986 · SILBATO COMPRADO",
+            "subtitle": "Un penal dudoso decide el clásico entre silbidos y murmullos. Ganaste los puntos, pero algo se pudrió en el césped.",
+            "camFrom": {
+              "x": -18,
+              "y": 3,
+              "z": -8
+            },
+            "camTo": {
+              "x": -4,
+              "y": 7,
+              "z": 18
+            },
+            "targetFrom": {
+              "x": 18,
+              "y": 2.5,
+              "z": 0
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 4.5,
+              "z": 0
+            },
+            "fovFrom": 48,
+            "fovTo": 36,
+            "dur": 4.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "y1995",
+      "year": "1995",
+      "chapter": "Capítulo IV · La caída del cartel",
+      "place": "fiscalia",
+      "title": "La Lista Clinton",
+      "text": [
+        "Capturan a los jefes del Cartel de Cali y Estados Unidos incluye al América en la Lista Clinton. La fiscalía revisa ahora las cuentas de todos los clubes del Valle.",
+        "Los investigadores llegan a tu puerta."
+      ],
+      "choices": [
+        {
+          "text": "Entregar los libros contables y colaborar",
+          "dinero": -22,
+          "prestigio": 6,
+          "sospecha": -30,
+          "aficion": 0,
+          "setFlags": [
+            "testigo"
+          ],
+          "condition": "has_narco_or_dinerosucio",
+          "next": "y1999",
+          "cine": {
+            "tone": "raid",
+            "stamp": "FISCALÍA 1995 · DECLARACIÓN BAJO RESERVA",
+            "subtitle": "Entregas los libros bajo las sirenas del Palacio de Justicia. Duele en la caja, pero salva al club del abismo de la Lista Clinton.",
+            "camFrom": {
+              "x": 4,
+              "y": 2.6,
+              "z": 22
+            },
+            "camTo": {
+              "x": 18,
+              "y": 12,
+              "z": 28
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 8.5,
+              "z": -8
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 11,
+              "z": -10
+            },
+            "fovFrom": 52,
+            "fovTo": 40,
+            "dur": 4.3
+          }
+        },
+        {
+          "text": "Abrir las cuentas: no tenemos nada que esconder",
+          "dinero": 0,
+          "prestigio": 12,
+          "sospecha": 0,
+          "aficion": 8,
+          "setFlags": [],
+          "condition": "no_narco_and_no_dinerosucio",
+          "next": "y1999",
+          "cine": {
+            "tone": "clean",
+            "stamp": "FISCALÍA 1995 · AUDITORÍA LIMPIA",
+            "subtitle": "Los auditores revisan cada folio bajo la lluvia y cierran el expediente sin cargos. El Deportivo Cali sale fortalecido.",
+            "camFrom": {
+              "x": 0,
+              "y": 2.8,
+              "z": 24
+            },
+            "camTo": {
+              "x": -14,
+              "y": 14,
+              "z": 30
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 9,
+              "z": -10
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 12,
+              "z": -8
+            },
+            "fovFrom": 50,
+            "fovTo": 40,
+            "dur": 4.1
+          }
+        },
+        {
+          "text": "Esconder documentos y negarlo todo",
+          "dinero": 10,
+          "prestigio": 0,
+          "sospecha": 20,
+          "aficion": 0,
+          "setFlags": [
+            "encubrimiento"
+          ],
+          "condition": "always",
+          "next": "y1999",
+          "cine": {
+            "tone": "dark",
+            "stamp": "FISCALÍA 1995 · OBSTRUCCIÓN",
+            "subtitle": "Las carpetas desaparecen en la madrugada mientras las patrullas iluminan las columnas. Ahora los fiscales te siguen de cerca.",
+            "camFrom": {
+              "x": -14,
+              "y": 3.5,
+              "z": 18
+            },
+            "camTo": {
+              "x": 16,
+              "y": 7.5,
+              "z": 22
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 6,
+              "z": -6
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 10,
+              "z": -12
+            },
+            "fovFrom": 50,
+            "fovTo": 36,
+            "dur": 4.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "y1999",
+      "year": "1999",
+      "chapter": "Capítulo V · Renacer verde",
+      "place": "saopaulo",
+      "title": "Otra final continental en São Paulo",
+      "text": [
+        "Tras ganar las estrellas de 1996 y 1998, el Cali regresa a una final de Copa Libertadores contra el Palmeiras en Brasil.",
+        "El club se juega la gloria continental y el presupuesto de la próxima década."
+      ],
+      "choices": [
+        {
+          "text": "Apostar todo al plantel profesional",
+          "dinero": -14,
+          "prestigio": 14,
+          "sospecha": 0,
+          "aficion": 10,
+          "setFlags": [],
+          "condition": "always",
+          "next": "y2008",
+          "cine": {
+            "tone": "glory",
+            "stamp": "JUNIO 1999 · PALESTRA ITÁLIA",
+            "subtitle": "Bajo la lluvia de São Paulo, el Cali lleva la final hasta los penales con un corazón gigante. América vuelve a mirar hacia Cali.",
+            "camFrom": {
+              "x": -16,
+              "y": 2.8,
+              "z": 12
+            },
+            "camTo": {
+              "x": 14,
+              "y": 16,
+              "z": 24
+            },
+            "targetFrom": {
+              "x": 14,
+              "y": 4.5,
+              "z": -2
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 8,
+              "z": -6
+            },
+            "fovFrom": 52,
+            "fovTo": 40,
+            "dur": 4.2
+          }
+        },
+        {
+          "text": "Reservar fondos para el proyecto del estadio propio",
+          "dinero": 12,
+          "prestigio": 6,
+          "sospecha": 0,
+          "aficion": 4,
+          "setFlags": [],
+          "condition": "always",
+          "next": "y2008",
+          "cine": {
+            "tone": "clean",
+            "stamp": "1999 · PLANOS DE PALMASECA",
+            "subtitle": "Mientras el estadio paulista se vacía bajo la llovizna, guardas los planos de un sueño inédito en Colombia: construir casa propia.",
+            "camFrom": {
+              "x": -18,
+              "y": 5,
+              "z": 18
+            },
+            "camTo": {
+              "x": 32,
+              "y": 34,
+              "z": 42
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 6,
+              "z": 0
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 12,
+              "z": -4
+            },
+            "fovFrom": 50,
+            "fovTo": 42,
+            "dur": 4.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "y2008",
+      "year": "2008",
+      "chapter": "Capítulo VI · Casa propia",
+      "place": "palmaseca",
+      "title": "El Estadio Deportivo Cali",
+      "text": [
+        "Tras la estrella de 2005, el club levanta su propio estadio en Palmaseca, una rareza en Colombia. Es el orgullo azucarero, pero las deudas aprietan.",
+        "Un grupo inversor sin rostro ofrece pagar todo a cambio de quedarse con el control del club."
+      ],
+      "choices": [
+        {
+          "text": "Venderles el control para sanear las deudas",
+          "dinero": 35,
+          "prestigio": 0,
+          "sospecha": 12,
+          "aficion": -22,
+          "setFlags": [
+            "vendido"
+          ],
+          "condition": "always",
+          "next": "y2021",
+          "cine": {
+            "tone": "betrayal",
+            "stamp": "PALMASECA 2008 · CESIÓN DE CONTROL",
+            "subtitle": "Las deudas desaparecen de un plumazo, pero las llaves del estadio cambian de manos. En las gradas empieza a enfriarse el canto.",
+            "camFrom": {
+              "x": -16,
+              "y": 3.2,
+              "z": 12
+            },
+            "camTo": {
+              "x": -46,
+              "y": 32,
+              "z": 48
+            },
+            "targetFrom": {
+              "x": 10,
+              "y": 6,
+              "z": -2
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 14,
+              "z": 24
+            },
+            "fovFrom": 50,
+            "fovTo": 38,
+            "dur": 4.3
+          }
+        },
+        {
+          "text": "Mantener el club y el estadio en manos de los socios",
+          "dinero": -10,
+          "prestigio": 6,
+          "sospecha": 0,
+          "aficion": 14,
+          "setFlags": [],
+          "condition": "always",
+          "next": "y2021",
+          "cine": {
+            "tone": "glory",
+            "stamp": "PALMASECA 2008 · CASA DE LOS SOCIOS",
+            "subtitle": "El sol cae detrás de los Farallones iluminando el coloso verde. Costará sudor pagarlo, pero cada ladrillo pertenece a su gente.",
+            "camFrom": {
+              "x": -18,
+              "y": 2.8,
+              "z": 10
+            },
+            "camTo": {
+              "x": 8,
+              "y": 18,
+              "z": 26
+            },
+            "targetFrom": {
+              "x": 22,
+              "y": 6.5,
+              "z": -4
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 10,
+              "z": -18
+            },
+            "fovFrom": 54,
+            "fovTo": 40,
+            "dur": 4.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "y2021",
+      "year": "2021",
+      "chapter": "Epílogo · La décima",
+      "place": "palmaseca",
+      "title": "La décima estrella",
+      "text": [
+        "Tras el título de 2015, en diciembre de 2021 el Cali celebra su décima estrella.",
+        "Desde la tribuna de Palmaseca miras los Farallones y un siglo de historia. Es hora de elegir tu legado."
+      ],
+      "choices": [
+        {
+          "text": "Entregar la presidencia y retirarte con honor",
+          "dinero": 0,
+          "prestigio": 0,
+          "sospecha": 0,
+          "aficion": 10,
+          "setFlags": [],
+          "condition": "always",
+          "next": "END",
+          "cine": {
+            "tone": "glory",
+            "stamp": "DICIEMBRE 2021 · LA DÉCIMA ESTRELLA",
+            "subtitle": "El marcador brilla en la noche vallecaucana: CALI 2 - 0 TOL. Dejas la silla presidencial entre aplausos y banderas verdes.",
+            "camFrom": {
+              "x": -14,
+              "y": 2.6,
+              "z": 8
+            },
+            "camTo": {
+              "x": 14,
+              "y": 15,
+              "z": 22
+            },
+            "targetFrom": {
+              "x": 30,
+              "y": 8,
+              "z": 0
+            },
+            "targetTo": {
+              "x": 46,
+              "y": 14,
+              "z": 0
+            },
+            "fovFrom": 52,
+            "fovTo": 38,
+            "dur": 4.2
+          }
+        },
+        {
+          "text": "Fundar una escuela de cantera para los barrios de Cali",
+          "dinero": -6,
+          "prestigio": 10,
+          "sospecha": 0,
+          "aficion": 8,
+          "setFlags": [],
+          "condition": "always",
+          "next": "END",
+          "cine": {
+            "tone": "clean",
+            "stamp": "DICIEMBRE 2021 · SEMILLERO AZUCARERO",
+            "subtitle": "El último decreto asegura el futuro: los niños de los barrios de Cali tendrán cancha, escuela y camiseta verde asegurada.",
+            "camFrom": {
+              "x": -16,
+              "y": 3,
+              "z": 12
+            },
+            "camTo": {
+              "x": -4,
+              "y": 14,
+              "z": -12
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 3,
+              "z": 0
+            },
+            "targetTo": {
+              "x": 24,
+              "y": 9,
+              "z": -8
+            },
+            "fovFrom": 52,
+            "fovTo": 42,
+            "dur": 4.1
+          }
+        },
+        {
+          "text": "Aferrarte al poder a cualquier precio",
+          "dinero": 10,
+          "prestigio": 0,
+          "sospecha": 12,
+          "aficion": -15,
+          "setFlags": [],
+          "condition": "always",
+          "next": "END",
+          "cine": {
+            "tone": "dark",
+            "stamp": "DICIEMBRE 2021 · PRESIDENCIA VITALICIA",
+            "subtitle": "La fiesta de la décima se celebra afuera, mientras tú aseguras votos a puerta cerrada en los palcos de cristal.",
+            "camFrom": {
+              "x": -12,
+              "y": 4,
+              "z": 14
+            },
+            "camTo": {
+              "x": -24,
+              "y": 18,
+              "z": 36
+            },
+            "targetFrom": {
+              "x": 0,
+              "y": 12,
+              "z": 32
+            },
+            "targetTo": {
+              "x": 0,
+              "y": 18,
+              "z": 40
+            },
+            "fovFrom": 50,
+            "fovTo": 36,
+            "dur": 4.2
+          }
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "prision",
+      "place": "carcel",
+      "kicker": "Final · Prisión",
+      "title": "Junto a la Lista Clinton",
+      "text": "Tu nombre aparece en los mismos expedientes que los capos. Escuchas los partidos del Cali por radio desde Villahermosa.",
+      "cine": {
+        "tone": "raid",
+        "stamp": "SENTENCIA FINAL · VILLAHERMOSA",
+        "subtitle": "El reflector barre el patio mojado. Un siglo de fútbol termina tras los muros de concreto y el eco lejano de una radio.",
+        "camFrom": {
+          "x": -8,
+          "y": 3,
+          "z": 16
+        },
+        "camTo": {
+          "x": 26,
+          "y": 22,
+          "z": 34
+        },
+        "targetFrom": {
+          "x": 6,
+          "y": 6,
+          "z": -8
+        },
+        "targetTo": {
+          "x": 0,
+          "y": 8,
+          "z": -4
+        },
+        "fovFrom": 52,
+        "fovTo": 40,
+        "dur": 4.6
+      }
+    },
+    {
+      "id": "redencion",
+      "place": "palmaseca",
+      "kicker": "Final · Redención",
+      "title": "El testigo verde",
+      "text": "Confesaste y ayudaste a limpiar el fútbol del Valle. El Deportivo Cali quedó libre de la sombra del cartel.",
+      "cine": {
+        "tone": "clean",
+        "stamp": "CASO CERRADO · REDENCIÓN",
+        "subtitle": "La verdad costó caro, pero hoy Palmaseca respira aire limpio frente a los Farallones.",
+        "camFrom": {
+          "x": -18,
+          "y": 3.2,
+          "z": 12
+        },
+        "camTo": {
+          "x": -56,
+          "y": 38,
+          "z": 56
+        },
+        "targetFrom": {
+          "x": 12,
+          "y": 6,
+          "z": -4
+        },
+        "targetTo": {
+          "x": 0,
+          "y": 8,
+          "z": -14
+        },
+        "fovFrom": 52,
+        "fovTo": 42,
+        "dur": 4.5
+      }
+    },
+    {
+      "id": "traicion",
+      "place": "palmaseca",
+      "kicker": "Final · Traición",
+      "title": "El club ya no es de los socios",
+      "text": "Los inversores sin rostro deciden todo. Hay plata, pero en las tribunas se canta contra tu gestión.",
+      "cine": {
+        "tone": "betrayal",
+        "stamp": "CASO CERRADO · PROPIEDAD PRIVADA",
+        "subtitle": "Las cuentas cuadran en los escritorios de vidrio, pero el alma popular abandonó las graderías.",
+        "camFrom": {
+          "x": 18,
+          "y": 8,
+          "z": 20
+        },
+        "camTo": {
+          "x": -44,
+          "y": 34,
+          "z": 54
+        },
+        "targetFrom": {
+          "x": 0,
+          "y": 14,
+          "z": 34
+        },
+        "targetTo": {
+          "x": 0,
+          "y": 10,
+          "z": 10
+        },
+        "fovFrom": 48,
+        "fovTo": 38,
+        "dur": 4.5
+      }
+    },
+    {
+      "id": "oscuro",
+      "place": "torre",
+      "kicker": "Final · Oscuro",
+      "title": "Plata verde, conciencia roja",
+      "text": "Igualaste al rival con la misma plata que lo hundió. Tienes trofeos y escoltas, pero no paz.",
+      "cine": {
+        "tone": "dark",
+        "stamp": "CASO CERRADO · LA TORRE NO OLVIDA",
+        "subtitle": "Lluvia negra sobre la Torre de Cali. Ganaste poder y trofeos, pero nunca volverás a caminar sin escoltas.",
+        "camFrom": {
+          "x": -24,
+          "y": 46,
+          "z": 38
+        },
+        "camTo": {
+          "x": 34,
+          "y": 18,
+          "z": 52
+        },
+        "targetFrom": {
+          "x": 0,
+          "y": 34,
+          "z": -6
+        },
+        "targetTo": {
+          "x": 0,
+          "y": 18,
+          "z": -4
+        },
+        "fovFrom": 48,
+        "fovTo": 38,
+        "dur": 4.6
+      }
+    },
+    {
+      "id": "olvido",
+      "place": "palmaseca",
+      "kicker": "Final · Olvido",
+      "title": "Palmaseca vacío",
+      "text": "El estadio propio luce vacío. La hinchada te dio la espalda.",
+      "cine": {
+        "tone": "betrayal",
+        "stamp": "CASO CERRADO · SILENCIO EN LA TRIBUNA",
+        "subtitle": "Los reflectores iluminan un césped solitario. Sin su hinchada, el gigante de concreto es solo silencio.",
+        "camFrom": {
+          "x": 0,
+          "y": 4,
+          "z": 14
+        },
+        "camTo": {
+          "x": -48,
+          "y": 36,
+          "z": 48
+        },
+        "targetFrom": {
+          "x": 18,
+          "y": 6,
+          "z": -4
+        },
+        "targetTo": {
+          "x": 0,
+          "y": 6,
+          "z": 0
+        },
+        "fovFrom": 50,
+        "fovTo": 40,
+        "dur": 4.5
+      }
+    },
+    {
+      "id": "leyenda",
+      "place": "palmaseca",
+      "kicker": "Final · Leyenda",
+      "title": "El presidente de los socios",
+      "text": "En la ciudad del cartel mantuviste al Cali limpio. Hoy tu foto cuelga en la sede y la hinchada dice tu nombre con orgullo.",
+      "cine": {
+        "tone": "glory",
+        "stamp": "CASO CERRADO · LEYENDA AZUCARERA",
+        "subtitle": "Un siglo de gloria con las manos limpias. Palmaseca entero ilumina la noche por el presidente de los socios.",
+        "camFrom": {
+          "x": -20,
+          "y": 3,
+          "z": 10
+        },
+        "camTo": {
+          "x": -52,
+          "y": 42,
+          "z": 58
+        },
+        "targetFrom": {
+          "x": 28,
+          "y": 7,
+          "z": 0
+        },
+        "targetTo": {
+          "x": 0,
+          "y": 10,
+          "z": -10
+        },
+        "fovFrom": 54,
+        "fovTo": 42,
+        "dur": 4.6
+      }
+    },
+    {
+      "id": "supervivencia",
+      "place": "palmaseca",
+      "kicker": "Final · Supervivencia",
+      "title": "Corazón azucarero",
+      "text": "Ni héroe ni villano. Atravesaste un siglo de fútbol, plata y pólvora, y el Deportivo Cali sigue en pie.",
+      "cine": {
+        "tone": "clean",
+        "stamp": "CASO CERRADO · UN SIGLO EN PIE",
+        "subtitle": "Entre luces y sombras, el escudo verde y blanco sobrevivió a la historia más brava del continente.",
+        "camFrom": {
+          "x": -22,
+          "y": 6,
+          "z": 16
+        },
+        "camTo": {
+          "x": -58,
+          "y": 40,
+          "z": 56
+        },
+        "targetFrom": {
+          "x": 14,
+          "y": 5,
+          "z": -2
+        },
+        "targetTo": {
+          "x": 0,
+          "y": 8,
+          "z": -6
+        },
+        "fovFrom": 50,
+        "fovTo": 42,
+        "dur": 4.5
+      }
+    }
+  ]
+}

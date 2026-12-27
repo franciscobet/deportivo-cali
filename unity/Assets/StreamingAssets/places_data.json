@@ -1,0 +1,1180 @@
+{
+  "places": [
+    {
+      "key": "cayzedo",
+      "name": "Plaza de Cayzedo · Cali (1912)",
+      "sceneName": "S_Cayzedo",
+      "fbxFile": "SM_cayzedo.fbx",
+      "spawnPos": {
+        "x": 11,
+        "y": 0.5,
+        "z": 11
+      },
+      "spawnLookAt": {
+        "x": -8,
+        "y": 5.2,
+        "z": -3
+      },
+      "minX": -16,
+      "maxX": 19,
+      "minZ": -17,
+      "maxZ": 17,
+      "groundY": 0.5,
+      "aerialPos": {
+        "x": 36,
+        "y": 20,
+        "z": 38
+      },
+      "aerialTarget": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "cams": [],
+      "skyTop": {
+        "r": 0.0863,
+        "g": 0.0549,
+        "b": 0.0392,
+        "a": 1
+      },
+      "skyHorizon": {
+        "r": 0.3608,
+        "g": 0.2,
+        "b": 0.0941,
+        "a": 1
+      },
+      "fogColor": {
+        "r": 0.149,
+        "g": 0.0902,
+        "b": 0.0549,
+        "a": 1
+      },
+      "fogDensity": 0.0072,
+      "keyColor": {
+        "r": 1,
+        "g": 0.651,
+        "b": 0.302,
+        "a": 1
+      },
+      "keyIntensity": 1.55,
+      "keyPos": {
+        "x": 45,
+        "y": 38,
+        "z": -25
+      },
+      "rimColor": {
+        "r": 0.2941,
+        "g": 0.4784,
+        "b": 0.3686,
+        "a": 1
+      },
+      "rimIntensity": 0.45,
+      "weather": "dust",
+      "policeStrobe": false,
+      "searchlight": false,
+      "accents": [
+        {
+          "color": {
+            "r": 1,
+            "g": 0.5804,
+            "b": 0.2118,
+            "a": 1
+          },
+          "intensity": 2.2,
+          "range": 34,
+          "pos": {
+            "x": 0,
+            "y": 7,
+            "z": 16
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.5804,
+            "b": 0.2118,
+            "a": 1
+          },
+          "intensity": 2,
+          "range": 34,
+          "pos": {
+            "x": 18,
+            "y": 7,
+            "z": -18
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.6667,
+            "b": 0.2667,
+            "a": 1
+          },
+          "intensity": 1.8,
+          "range": 30,
+          "pos": {
+            "x": -20,
+            "y": 12,
+            "z": 0
+          },
+          "strobe": ""
+        }
+      ],
+      "gradeSat": 0.86,
+      "gradeContrast": 1.08,
+      "gradeHalation": 0.22
+    },
+    {
+      "key": "pascual",
+      "name": "Estadio Pascual Guerrero · Cali",
+      "sceneName": "S_Pascual",
+      "fbxFile": "SM_pascual.fbx",
+      "spawnPos": {
+        "x": -15,
+        "y": 0.3,
+        "z": 9
+      },
+      "spawnLookAt": {
+        "x": 16,
+        "y": 4.8,
+        "z": -2
+      },
+      "minX": -21,
+      "maxX": 21,
+      "minZ": -13,
+      "maxZ": 13,
+      "groundY": 0.3,
+      "aerialPos": {
+        "x": -22,
+        "y": 13,
+        "z": 18
+      },
+      "aerialTarget": {
+        "x": 14,
+        "y": 4,
+        "z": -2
+      },
+      "cams": [
+        {
+          "label": "Cancha",
+          "pos": {
+            "x": -22,
+            "y": 13,
+            "z": 18
+          },
+          "target": {
+            "x": 14,
+            "y": 4,
+            "z": -2
+          }
+        },
+        {
+          "label": "Aérea",
+          "pos": {
+            "x": -66,
+            "y": 64,
+            "z": 70
+          },
+          "target": {
+            "x": 0,
+            "y": 5,
+            "z": 0
+          }
+        },
+        {
+          "label": "Exterior",
+          "pos": {
+            "x": 50,
+            "y": 22,
+            "z": 82
+          },
+          "target": {
+            "x": 0,
+            "y": 10,
+            "z": 14
+          }
+        }
+      ],
+      "skyTop": {
+        "r": 0.0275,
+        "g": 0.0431,
+        "b": 0.0353,
+        "a": 1
+      },
+      "skyHorizon": {
+        "r": 0.1412,
+        "g": 0.1137,
+        "b": 0.0824,
+        "a": 1
+      },
+      "fogColor": {
+        "r": 0.0627,
+        "g": 0.0745,
+        "b": 0.0627,
+        "a": 1
+      },
+      "fogDensity": 0.0046,
+      "keyColor": {
+        "r": 1,
+        "g": 0.8941,
+        "b": 0.7216,
+        "a": 1
+      },
+      "keyIntensity": 1.75,
+      "keyPos": {
+        "x": -30,
+        "y": 65,
+        "z": 35
+      },
+      "rimColor": {
+        "r": 0.1804,
+        "g": 0.8,
+        "b": 0.4431,
+        "a": 1
+      },
+      "rimIntensity": 0.55,
+      "weather": "dust",
+      "policeStrobe": false,
+      "searchlight": false,
+      "accents": [
+        {
+          "color": {
+            "r": 1,
+            "g": 0.9412,
+            "b": 0.8,
+            "a": 1
+          },
+          "intensity": 2.8,
+          "range": 90,
+          "pos": {
+            "x": 0,
+            "y": 26,
+            "z": 0
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.549,
+            "b": 0.1686,
+            "a": 1
+          },
+          "intensity": 2,
+          "range": 46,
+          "pos": {
+            "x": 0,
+            "y": 9,
+            "z": 55
+          },
+          "strobe": ""
+        }
+      ],
+      "gradeSat": 1.04,
+      "gradeContrast": 1.1,
+      "gradeHalation": 0.25
+    },
+    {
+      "key": "bombonera",
+      "name": "La Bombonera · Buenos Aires",
+      "sceneName": "S_Bombonera",
+      "fbxFile": "SM_bombonera.fbx",
+      "spawnPos": {
+        "x": 12,
+        "y": 0.25,
+        "z": 9
+      },
+      "spawnLookAt": {
+        "x": -22,
+        "y": 9.5,
+        "z": -2
+      },
+      "minX": -21,
+      "maxX": 22,
+      "minZ": -13.5,
+      "maxZ": 13.5,
+      "groundY": 0.25,
+      "aerialPos": {
+        "x": 18,
+        "y": 12,
+        "z": 16
+      },
+      "aerialTarget": {
+        "x": -14,
+        "y": 7,
+        "z": -2
+      },
+      "cams": [
+        {
+          "label": "Cancha",
+          "pos": {
+            "x": 18,
+            "y": 12,
+            "z": 16
+          },
+          "target": {
+            "x": -14,
+            "y": 7,
+            "z": -2
+          }
+        },
+        {
+          "label": "Aérea",
+          "pos": {
+            "x": 64,
+            "y": 68,
+            "z": 66
+          },
+          "target": {
+            "x": -4,
+            "y": 8,
+            "z": 0
+          }
+        },
+        {
+          "label": "Exterior",
+          "pos": {
+            "x": -66,
+            "y": 24,
+            "z": 38
+          },
+          "target": {
+            "x": -18,
+            "y": 12,
+            "z": 0
+          }
+        }
+      ],
+      "skyTop": {
+        "r": 0.0275,
+        "g": 0.0392,
+        "b": 0.0706,
+        "a": 1
+      },
+      "skyHorizon": {
+        "r": 0.149,
+        "g": 0.1137,
+        "b": 0.0784,
+        "a": 1
+      },
+      "fogColor": {
+        "r": 0.0627,
+        "g": 0.0706,
+        "b": 0.0941,
+        "a": 1
+      },
+      "fogDensity": 0.0056,
+      "keyColor": {
+        "r": 1,
+        "g": 0.8745,
+        "b": 0.6588,
+        "a": 1
+      },
+      "keyIntensity": 1.7,
+      "keyPos": {
+        "x": 35,
+        "y": 62,
+        "z": 28
+      },
+      "rimColor": {
+        "r": 0.9451,
+        "g": 0.7137,
+        "b": 0.2118,
+        "a": 1
+      },
+      "rimIntensity": 0.65,
+      "weather": "dust",
+      "policeStrobe": false,
+      "searchlight": false,
+      "accents": [
+        {
+          "color": {
+            "r": 1,
+            "g": 0.9137,
+            "b": 0.7294,
+            "a": 1
+          },
+          "intensity": 2.7,
+          "range": 86,
+          "pos": {
+            "x": 0,
+            "y": 24,
+            "z": 0
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.6235,
+            "b": 0.1804,
+            "a": 1
+          },
+          "intensity": 2,
+          "range": 45,
+          "pos": {
+            "x": -26,
+            "y": 14,
+            "z": 0
+          },
+          "strobe": ""
+        }
+      ],
+      "gradeSat": 1.02,
+      "gradeContrast": 1.12,
+      "gradeHalation": 0.26
+    },
+    {
+      "key": "torre",
+      "name": "Torre de Cali · Centro del Cartel",
+      "sceneName": "S_TorreDeCali",
+      "fbxFile": "SM_torre.fbx",
+      "spawnPos": {
+        "x": 11,
+        "y": 0.35,
+        "z": 16.5
+      },
+      "spawnLookAt": {
+        "x": -1,
+        "y": 18,
+        "z": -4
+      },
+      "minX": -28,
+      "maxX": 28,
+      "minZ": 8.5,
+      "maxZ": 17.5,
+      "groundY": 0.35,
+      "aerialPos": {
+        "x": 48,
+        "y": 28,
+        "z": 66
+      },
+      "aerialTarget": {
+        "x": 0,
+        "y": 22,
+        "z": -4
+      },
+      "cams": [
+        {
+          "label": "Aérea",
+          "pos": {
+            "x": 48,
+            "y": 28,
+            "z": 66
+          },
+          "target": {
+            "x": 0,
+            "y": 22,
+            "z": -4
+          }
+        },
+        {
+          "label": "Calle",
+          "pos": {
+            "x": 24,
+            "y": 9.5,
+            "z": 45
+          },
+          "target": {
+            "x": -2,
+            "y": 11,
+            "z": 2
+          }
+        },
+        {
+          "label": "Cima",
+          "pos": {
+            "x": -36,
+            "y": 52,
+            "z": 42
+          },
+          "target": {
+            "x": 0,
+            "y": 38,
+            "z": -6
+          }
+        }
+      ],
+      "skyTop": {
+        "r": 0.0353,
+        "g": 0.0235,
+        "b": 0.0275,
+        "a": 1
+      },
+      "skyHorizon": {
+        "r": 0.2314,
+        "g": 0.0824,
+        "b": 0.0627,
+        "a": 1
+      },
+      "fogColor": {
+        "r": 0.0863,
+        "g": 0.0471,
+        "b": 0.0392,
+        "a": 1
+      },
+      "fogDensity": 0.0068,
+      "keyColor": {
+        "r": 1,
+        "g": 0.5765,
+        "b": 0.251,
+        "a": 1
+      },
+      "keyIntensity": 1.45,
+      "keyPos": {
+        "x": 40,
+        "y": 48,
+        "z": 36
+      },
+      "rimColor": {
+        "r": 0.851,
+        "g": 0.149,
+        "b": 0.149,
+        "a": 1
+      },
+      "rimIntensity": 0.85,
+      "weather": "rain",
+      "policeStrobe": false,
+      "searchlight": false,
+      "accents": [
+        {
+          "color": {
+            "r": 1,
+            "g": 0.4824,
+            "b": 0.1098,
+            "a": 1
+          },
+          "intensity": 2.8,
+          "range": 46,
+          "pos": {
+            "x": 0,
+            "y": 9,
+            "z": 18
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 0.902,
+            "g": 0.1333,
+            "b": 0.1333,
+            "a": 1
+          },
+          "intensity": 2.4,
+          "range": 45,
+          "pos": {
+            "x": -26,
+            "y": 12,
+            "z": 8
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.6667,
+            "b": 0.1686,
+            "a": 1
+          },
+          "intensity": 2.2,
+          "range": 42,
+          "pos": {
+            "x": 26,
+            "y": 14,
+            "z": 6
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.1608,
+            "b": 0.1608,
+            "a": 1
+          },
+          "intensity": 2.6,
+          "range": 50,
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": -6
+          },
+          "strobe": ""
+        }
+      ],
+      "gradeSat": 1.06,
+      "gradeContrast": 1.14,
+      "gradeHalation": 0.34
+    },
+    {
+      "key": "fiscalia",
+      "name": "Palacio de Justicia · La Lista Clinton",
+      "sceneName": "S_Fiscalia",
+      "fbxFile": "SM_fiscalia.fbx",
+      "spawnPos": {
+        "x": 2,
+        "y": 0.35,
+        "z": 21
+      },
+      "spawnLookAt": {
+        "x": 0,
+        "y": 9.5,
+        "z": -10
+      },
+      "minX": -22,
+      "maxX": 22,
+      "minZ": 0,
+      "maxZ": 27,
+      "groundY": 0.35,
+      "aerialPos": {
+        "x": 34,
+        "y": 20,
+        "z": 48
+      },
+      "aerialTarget": {
+        "x": 0,
+        "y": 9,
+        "z": -8
+      },
+      "cams": [],
+      "skyTop": {
+        "r": 0.0196,
+        "g": 0.0314,
+        "b": 0.0588,
+        "a": 1
+      },
+      "skyHorizon": {
+        "r": 0.1059,
+        "g": 0.1373,
+        "b": 0.1882,
+        "a": 1
+      },
+      "fogColor": {
+        "r": 0.0471,
+        "g": 0.0667,
+        "b": 0.0941,
+        "a": 1
+      },
+      "fogDensity": 0.0074,
+      "keyColor": {
+        "r": 0.7216,
+        "g": 0.8157,
+        "b": 0.9333,
+        "a": 1
+      },
+      "keyIntensity": 1.25,
+      "keyPos": {
+        "x": -30,
+        "y": 45,
+        "z": 35
+      },
+      "rimColor": {
+        "r": 1,
+        "g": 0.6078,
+        "b": 0.251,
+        "a": 1
+      },
+      "rimIntensity": 0.55,
+      "weather": "rain",
+      "policeStrobe": true,
+      "searchlight": false,
+      "accents": [
+        {
+          "color": {
+            "r": 1,
+            "g": 0.5882,
+            "b": 0.2118,
+            "a": 1
+          },
+          "intensity": 1.9,
+          "range": 40,
+          "pos": {
+            "x": 0,
+            "y": 12,
+            "z": -8
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.1333,
+            "b": 0.1333,
+            "a": 1
+          },
+          "intensity": 3,
+          "range": 35,
+          "pos": {
+            "x": 10,
+            "y": 4,
+            "z": 12
+          },
+          "strobe": "red"
+        },
+        {
+          "color": {
+            "r": 0.1333,
+            "g": 0.4,
+            "b": 1,
+            "a": 1
+          },
+          "intensity": 3,
+          "range": 35,
+          "pos": {
+            "x": -10,
+            "y": 4,
+            "z": 12
+          },
+          "strobe": "blue"
+        }
+      ],
+      "gradeSat": 0.9,
+      "gradeContrast": 1.14,
+      "gradeHalation": 0.24
+    },
+    {
+      "key": "saopaulo",
+      "name": "Estádio Palestra Itália · São Paulo",
+      "sceneName": "S_SaoPaulo",
+      "fbxFile": "SM_saopaulo.fbx",
+      "spawnPos": {
+        "x": -15,
+        "y": 0.3,
+        "z": 9
+      },
+      "spawnLookAt": {
+        "x": 16,
+        "y": 5,
+        "z": -2
+      },
+      "minX": -21,
+      "maxX": 21,
+      "minZ": -13,
+      "maxZ": 13,
+      "groundY": 0.3,
+      "aerialPos": {
+        "x": -22,
+        "y": 13,
+        "z": 18
+      },
+      "aerialTarget": {
+        "x": 14,
+        "y": 4,
+        "z": -2
+      },
+      "cams": [
+        {
+          "label": "Cancha",
+          "pos": {
+            "x": -22,
+            "y": 13,
+            "z": 18
+          },
+          "target": {
+            "x": 14,
+            "y": 4,
+            "z": -2
+          }
+        },
+        {
+          "label": "Aérea",
+          "pos": {
+            "x": -66,
+            "y": 66,
+            "z": 70
+          },
+          "target": {
+            "x": 0,
+            "y": 6,
+            "z": 0
+          }
+        },
+        {
+          "label": "Skyline",
+          "pos": {
+            "x": 64,
+            "y": 52,
+            "z": 74
+          },
+          "target": {
+            "x": 0,
+            "y": 14,
+            "z": 0
+          }
+        }
+      ],
+      "skyTop": {
+        "r": 0.0275,
+        "g": 0.051,
+        "b": 0.0353,
+        "a": 1
+      },
+      "skyHorizon": {
+        "r": 0.1333,
+        "g": 0.1608,
+        "b": 0.1098,
+        "a": 1
+      },
+      "fogColor": {
+        "r": 0.0549,
+        "g": 0.0784,
+        "b": 0.0627,
+        "a": 1
+      },
+      "fogDensity": 0.0048,
+      "keyColor": {
+        "r": 1,
+        "g": 0.9255,
+        "b": 0.7843,
+        "a": 1
+      },
+      "keyIntensity": 1.75,
+      "keyPos": {
+        "x": 25,
+        "y": 68,
+        "z": 35
+      },
+      "rimColor": {
+        "r": 0.149,
+        "g": 0.7216,
+        "b": 0.3529,
+        "a": 1
+      },
+      "rimIntensity": 0.65,
+      "weather": "rain",
+      "policeStrobe": false,
+      "searchlight": false,
+      "accents": [
+        {
+          "color": {
+            "r": 0.9176,
+            "g": 1,
+            "b": 0.8745,
+            "a": 1
+          },
+          "intensity": 2.7,
+          "range": 88,
+          "pos": {
+            "x": 0,
+            "y": 26,
+            "z": 0
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 0.1451,
+            "g": 0.8,
+            "b": 0.3922,
+            "a": 1
+          },
+          "intensity": 2.2,
+          "range": 55,
+          "pos": {
+            "x": 0,
+            "y": 14,
+            "z": 42
+          },
+          "strobe": ""
+        }
+      ],
+      "gradeSat": 1.04,
+      "gradeContrast": 1.1,
+      "gradeHalation": 0.24
+    },
+    {
+      "key": "palmaseca",
+      "name": "Estadio Deportivo Cali · Palmaseca",
+      "sceneName": "S_Palmaseca",
+      "fbxFile": "SM_palmaseca.fbx",
+      "spawnPos": {
+        "x": -16,
+        "y": 0.35,
+        "z": 9
+      },
+      "spawnLookAt": {
+        "x": 24,
+        "y": 6.5,
+        "z": -3
+      },
+      "minX": -23,
+      "maxX": 23,
+      "minZ": -14,
+      "maxZ": 14,
+      "groundY": 0.35,
+      "aerialPos": {
+        "x": -23,
+        "y": 13,
+        "z": 19
+      },
+      "aerialTarget": {
+        "x": 14,
+        "y": 4,
+        "z": -2
+      },
+      "cams": [
+        {
+          "label": "Cancha",
+          "pos": {
+            "x": -23,
+            "y": 13,
+            "z": 19
+          },
+          "target": {
+            "x": 14,
+            "y": 4,
+            "z": -2
+          }
+        },
+        {
+          "label": "Aérea",
+          "pos": {
+            "x": -70,
+            "y": 68,
+            "z": 74
+          },
+          "target": {
+            "x": 0,
+            "y": 6,
+            "z": -6
+          }
+        },
+        {
+          "label": "Exterior",
+          "pos": {
+            "x": 50,
+            "y": 24,
+            "z": 92
+          },
+          "target": {
+            "x": 0,
+            "y": 12,
+            "z": 16
+          }
+        }
+      ],
+      "skyTop": {
+        "r": 0.0863,
+        "g": 0.0588,
+        "b": 0.051,
+        "a": 1
+      },
+      "skyHorizon": {
+        "r": 0.4902,
+        "g": 0.2314,
+        "b": 0.0863,
+        "a": 1
+      },
+      "fogColor": {
+        "r": 0.1647,
+        "g": 0.0941,
+        "b": 0.0588,
+        "a": 1
+      },
+      "fogDensity": 0.004,
+      "keyColor": {
+        "r": 1,
+        "g": 0.651,
+        "b": 0.302,
+        "a": 1
+      },
+      "keyIntensity": 1.9,
+      "keyPos": {
+        "x": 60,
+        "y": 42,
+        "z": -55
+      },
+      "rimColor": {
+        "r": 0.1529,
+        "g": 0.7804,
+        "b": 0.3961,
+        "a": 1
+      },
+      "rimIntensity": 0.75,
+      "weather": "dust",
+      "policeStrobe": false,
+      "searchlight": false,
+      "accents": [
+        {
+          "color": {
+            "r": 1,
+            "g": 0.9059,
+            "b": 0.7412,
+            "a": 1
+          },
+          "intensity": 2.8,
+          "range": 92,
+          "pos": {
+            "x": 0,
+            "y": 28,
+            "z": 0
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 0.1412,
+            "g": 0.8196,
+            "b": 0.4078,
+            "a": 1
+          },
+          "intensity": 2.2,
+          "range": 60,
+          "pos": {
+            "x": 0,
+            "y": 16,
+            "z": 48
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.5451,
+            "b": 0.1804,
+            "a": 1
+          },
+          "intensity": 2,
+          "range": 55,
+          "pos": {
+            "x": 0,
+            "y": 8,
+            "z": 76
+          },
+          "strobe": ""
+        }
+      ],
+      "gradeSat": 1.08,
+      "gradeContrast": 1.1,
+      "gradeHalation": 0.28
+    },
+    {
+      "key": "carcel",
+      "name": "Cárcel de Villahermosa · Cali",
+      "sceneName": "S_Carcel",
+      "fbxFile": "SM_carcel.fbx",
+      "spawnPos": {
+        "x": -5,
+        "y": 0.3,
+        "z": 12
+      },
+      "spawnLookAt": {
+        "x": 8,
+        "y": 7.5,
+        "z": -10
+      },
+      "minX": -11,
+      "maxX": 11,
+      "minZ": -7,
+      "maxZ": 16,
+      "groundY": 0.3,
+      "aerialPos": {
+        "x": 42,
+        "y": 26,
+        "z": 48
+      },
+      "aerialTarget": {
+        "x": 0,
+        "y": 6,
+        "z": 0
+      },
+      "cams": [],
+      "skyTop": {
+        "r": 0.0196,
+        "g": 0.0235,
+        "b": 0.0275,
+        "a": 1
+      },
+      "skyHorizon": {
+        "r": 0.1059,
+        "g": 0.098,
+        "b": 0.0902,
+        "a": 1
+      },
+      "fogColor": {
+        "r": 0.0431,
+        "g": 0.0471,
+        "b": 0.051,
+        "a": 1
+      },
+      "fogDensity": 0.0082,
+      "keyColor": {
+        "r": 0.7843,
+        "g": 0.8314,
+        "b": 0.8784,
+        "a": 1
+      },
+      "keyIntensity": 1.1,
+      "keyPos": {
+        "x": 35,
+        "y": 50,
+        "z": 30
+      },
+      "rimColor": {
+        "r": 0.851,
+        "g": 0.451,
+        "b": 0.1412,
+        "a": 1
+      },
+      "rimIntensity": 0.5,
+      "weather": "rain",
+      "policeStrobe": true,
+      "searchlight": true,
+      "accents": [
+        {
+          "color": {
+            "r": 1,
+            "g": 0.5333,
+            "b": 0.149,
+            "a": 1
+          },
+          "intensity": 1.8,
+          "range": 35,
+          "pos": {
+            "x": 0,
+            "y": 9,
+            "z": 28
+          },
+          "strobe": ""
+        },
+        {
+          "color": {
+            "r": 1,
+            "g": 0.1412,
+            "b": 0.1412,
+            "a": 1
+          },
+          "intensity": 2.4,
+          "range": 28,
+          "pos": {
+            "x": 7,
+            "y": 4,
+            "z": 33
+          },
+          "strobe": "red"
+        },
+        {
+          "color": {
+            "r": 0.1333,
+            "g": 0.4,
+            "b": 1,
+            "a": 1
+          },
+          "intensity": 2.4,
+          "range": 28,
+          "pos": {
+            "x": -8,
+            "y": 4,
+            "z": 34
+          },
+          "strobe": "blue"
+        }
+      ],
+      "gradeSat": 0.68,
+      "gradeContrast": 1.16,
+      "gradeHalation": 0.18
+    }
+  ]
+}
