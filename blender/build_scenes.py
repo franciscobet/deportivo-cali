@@ -30,88 +30,161 @@ def clear_scene():
         bpy.data.materials.remove(mat, do_unlink=True)
 
 
+TEX_DIR = os.path.join(SCRIPT_DIR, "textures")
+
+
+def load_tex(filename, non_color=False):
+    path = os.path.join(TEX_DIR, filename)
+    if not os.path.exists(path):
+        return None
+    img = bpy.data.images.load(path, check_existing=True)
+    if non_color:
+        img.colorspace_settings.name = 'Non-Color'
+    try:
+        img.pack()
+    except Exception:
+        pass
+    return img
+
+
 def make_mat(name, color=(0.5, 0.5, 0.5), roughness=0.7, metallic=0.0,
-             emission=None, emission_strength=0.0, alpha=1.0):
+             emission=None, emission_strength=0.0, alpha=1.0,
+             albedo_tex=None, rough_tex=None, emission_tex=None):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (color[0], color[1], color[2], 1.0)
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
+
+    if albedo_tex:
+        img = load_tex(albedo_tex, non_color=False)
+        if img:
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+
+    if rough_tex:
+        img = load_tex(rough_tex, non_color=True)
+        if img:
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Roughness"])
+
     if alpha < 1.0:
         bsdf.inputs["Alpha"].default_value = alpha
         mat.blend_method = 'BLEND'
-    if emission is not None and emission_strength > 0.0:
-        if "Emission Color" in bsdf.inputs:
-            bsdf.inputs["Emission Color"].default_value = (emission[0], emission[1], emission[2], 1.0)
-        elif "Emission" in bsdf.inputs:
-            bsdf.inputs["Emission"].default_value = (emission[0], emission[1], emission[2], 1.0)
+
+    em_input = bsdf.inputs.get("Emission Color") or bsdf.inputs.get("Emission")
+    if emission_tex and em_input is not None:
+        img = load_tex(emission_tex, non_color=False)
+        if img:
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+            nt.links.new(tex.outputs["Color"], em_input)
+            if "Emission Strength" in bsdf.inputs:
+                bsdf.inputs["Emission Strength"].default_value = max(emission_strength, 1.8)
+    elif emission is not None and emission_strength > 0.0 and em_input is not None:
+        em_input.default_value = (emission[0], emission[1], emission[2], 1.0)
         if "Emission Strength" in bsdf.inputs:
             bsdf.inputs["Emission Strength"].default_value = emission_strength
     return mat
 
 
 def build_palette():
-    """Paleta PBR Mafia III (asfalto mojado, concreto envejecido, vapor de sodio, verde azucarero vintage)."""
+    """Paleta PBR avanzada Mafia III + Football Life con texturas embebidas (asfalto mojado, concreto, césped, marcadores, neones)."""
     return {
-        "asphalt":      make_mat("M3_Asphalt",      (0.042, 0.042, 0.046), roughness=0.20, metallic=0.08),
-        "sidewalk":     make_mat("M3_Sidewalk",     (0.155, 0.140, 0.120), roughness=0.84),
-        "cobble":       make_mat("M3_Cobble",       (0.135, 0.115, 0.092), roughness=0.58),
-        "concrete":     make_mat("M3_Concrete",     (0.25, 0.23, 0.20),    roughness=0.86),
-        "concrete_dk":  make_mat("M3_ConcreteDk",   (0.13, 0.125, 0.118),  roughness=0.88),
-        "concrete_lt":  make_mat("M3_ConcreteLt",   (0.42, 0.38, 0.32),    roughness=0.78),
-        "aisle":        make_mat("M3_Aisle",        (0.32, 0.29, 0.25),    roughness=0.84),
-        "vomitory":     make_mat("M3_Vomitory",     (0.025, 0.024, 0.024), roughness=0.95),
-        "stucco":       make_mat("M3_Stucco",       (0.48, 0.40, 0.29),    roughness=0.82),
-        "stucco_warm":  make_mat("M3_StuccoWarm",   (0.42, 0.29, 0.19),    roughness=0.84),
-        "steel":        make_mat("M3_Steel",        (0.11, 0.115, 0.125),  roughness=0.40, metallic=0.85),
-        "steel_lt":     make_mat("M3_SteelLt",      (0.45, 0.44, 0.42),    roughness=0.35, metallic=0.78),
-        "chrome":       make_mat("M3_Chrome",       (0.75, 0.74, 0.72),    roughness=0.14, metallic=0.95),
-        "brass":        make_mat("M3_Brass",        (0.55, 0.40, 0.14),    roughness=0.35, metallic=0.85),
-        "glass_dark":   make_mat("M3_GlassDark",    (0.028, 0.04, 0.05),   roughness=0.12, metallic=0.68),
-        "water":        make_mat("M3_Water",        (0.025, 0.04, 0.045),  roughness=0.08, metallic=0.35),
-        "grass_a":      make_mat("M3_GrassA",       (0.052, 0.23, 0.078),  roughness=0.90),
-        "grass_b":      make_mat("M3_GrassB",       (0.076, 0.29, 0.098),  roughness=0.90),
-        "grass_apron":  make_mat("M3_GrassApron",   (0.042, 0.16, 0.058),  roughness=0.92),
+        "asphalt":      make_mat("M3_Asphalt",      (0.05, 0.05, 0.055), roughness=0.22, metallic=0.10, albedo_tex="asphalt_albedo.png", rough_tex="asphalt_rough.png"),
+        "sidewalk":     make_mat("M3_Sidewalk",     (0.16, 0.145, 0.125), roughness=0.78, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png"),
+        "cobble":       make_mat("M3_Cobble",       (0.14, 0.12, 0.095),  roughness=0.45, albedo_tex="cobble_albedo.png", rough_tex="asphalt_rough.png"),
+        "concrete":     make_mat("M3_Concrete",     (0.26, 0.24, 0.21),   roughness=0.84, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png"),
+        "concrete_dk":  make_mat("M3_ConcreteDk",   (0.14, 0.135, 0.125), roughness=0.86, albedo_tex="concrete_dk_albedo.png", rough_tex="concrete_rough.png"),
+        "concrete_lt":  make_mat("M3_ConcreteLt",   (0.42, 0.38, 0.32),   roughness=0.76, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png"),
+        "aisle":        make_mat("M3_Aisle",        (0.32, 0.29, 0.25),   roughness=0.84),
+        "vomitory":     make_mat("M3_Vomitory",     (0.02, 0.02, 0.02),   roughness=0.95),
+        "stucco":       make_mat("M3_Stucco",       (0.48, 0.40, 0.29),   roughness=0.80, albedo_tex="stucco_albedo.png", rough_tex="concrete_rough.png"),
+        "stucco_warm":  make_mat("M3_StuccoWarm",   (0.42, 0.29, 0.19),   roughness=0.82, albedo_tex="stucco_albedo.png"),
+        "steel":        make_mat("M3_Steel",        (0.11, 0.115, 0.125), roughness=0.34, metallic=0.88),
+        "steel_lt":     make_mat("M3_SteelLt",      (0.48, 0.46, 0.44),   roughness=0.28, metallic=0.84),
+        "chrome":       make_mat("M3_Chrome",       (0.80, 0.79, 0.76),   roughness=0.10, metallic=0.98),
+        "brass":        make_mat("M3_Brass",        (0.62, 0.44, 0.16),   roughness=0.28, metallic=0.88),
+        "glass_dark":   make_mat("M3_GlassDark",    (0.025, 0.038, 0.048), roughness=0.08, metallic=0.78),
+        "water":        make_mat("M3_Water",        (0.02, 0.038, 0.042), roughness=0.05, metallic=0.45),
+        "grass_a":      make_mat("M3_GrassA",       (0.052, 0.23, 0.078), roughness=0.88, albedo_tex="grass_a_albedo.png"),
+        "grass_b":      make_mat("M3_GrassB",       (0.076, 0.29, 0.098), roughness=0.88, albedo_tex="grass_b_albedo.png"),
+        "grass_apron":  make_mat("M3_GrassApron",   (0.042, 0.16, 0.058), roughness=0.92),
         "cane_field":   make_mat("M3_CaneField",    (0.055, 0.105, 0.042), roughness=0.94),
         "mountain":     make_mat("M3_Mountain",     (0.052, 0.056, 0.062), roughness=0.95),
-        "track":        make_mat("M3_Track",        (0.35, 0.105, 0.072),  roughness=0.84),
-        "white_line":   make_mat("M3_WhiteLine",    (0.86, 0.84, 0.78),    roughness=0.68),
-        "net_white":    make_mat("M3_NetWhite",     (0.72, 0.72, 0.70),    roughness=0.65),
-        "cali_green":   make_mat("M3_CaliGreen",    (0.045, 0.34, 0.135),  roughness=0.56),
-        "cali_green_d": make_mat("M3_CaliGreenDk",  (0.028, 0.22, 0.09),   roughness=0.64),
-        "cali_white":   make_mat("M3_CaliWhite",    (0.78, 0.75, 0.69),    roughness=0.62),
-        "seat_red":     make_mat("M3_SeatRed",      (0.45, 0.07, 0.065),   roughness=0.58),
-        "seat_gold":    make_mat("M3_SeatGold",     (0.68, 0.47, 0.09),    roughness=0.56),
-        "boca_blue":    make_mat("M3_BocaBlue",     (0.045, 0.11, 0.29),   roughness=0.62),
-        "boca_gold":    make_mat("M3_BocaGold",     (0.72, 0.50, 0.07),    roughness=0.52),
-        "palmeiras":    make_mat("M3_Palmeiras",    (0.038, 0.29, 0.115),  roughness=0.60),
-        "ad_board":     make_mat("M3_AdBoard",      (0.11, 0.10, 0.09),    roughness=0.50),
-        "trunk":        make_mat("M3_Trunk",        (0.18, 0.13, 0.085),   roughness=0.92),
-        "palm_leaf":    make_mat("M3_PalmLeaf",     (0.055, 0.17, 0.06),   roughness=0.80),
+        "track":        make_mat("M3_Track",        (0.35, 0.105, 0.072), roughness=0.84),
+        "white_line":   make_mat("M3_WhiteLine",    (0.88, 0.86, 0.80),   roughness=0.65),
+        "net_white":    make_mat("M3_NetWhite",     (0.76, 0.76, 0.74),   roughness=0.62),
+        "cali_green":   make_mat("M3_CaliGreen",    (0.045, 0.34, 0.135), roughness=0.56),
+        "cali_green_d": make_mat("M3_CaliGreenDk",  (0.028, 0.22, 0.09),  roughness=0.64),
+        "cali_white":   make_mat("M3_CaliWhite",    (0.78, 0.75, 0.69),   roughness=0.62),
+        "seats_cali":   make_mat("M3_SeatsCali",    (0.10, 0.40, 0.18),   roughness=0.72, albedo_tex="seats_cali.png"),
+        "seats_pascual": make_mat("M3_SeatsPascual", (0.12, 0.36, 0.20),  roughness=0.72, albedo_tex="seats_pascual.png"),
+        "seats_boca":   make_mat("M3_SeatsBoca",    (0.08, 0.16, 0.38),   roughness=0.72, albedo_tex="seats_boca.png"),
+        "seats_palmeiras": make_mat("M3_SeatsPalmeiras", (0.08, 0.34, 0.16), roughness=0.72, albedo_tex="seats_palmeiras.png"),
+        "seat_red":     make_mat("M3_SeatRed",      (0.45, 0.07, 0.065),  roughness=0.58),
+        "seat_gold":    make_mat("M3_SeatGold",     (0.68, 0.47, 0.09),   roughness=0.56),
+        "boca_blue":    make_mat("M3_BocaBlue",     (0.045, 0.11, 0.29),  roughness=0.62),
+        "boca_gold":    make_mat("M3_BocaGold",     (0.72, 0.50, 0.07),   roughness=0.52),
+        "palmeiras":    make_mat("M3_Palmeiras",    (0.038, 0.29, 0.115), roughness=0.60),
+        "ad_board":     make_mat("M3_AdBoard",      (0.11, 0.10, 0.09),   roughness=0.45),
+        "ad_vintage":   make_mat("M3_AdVintage",    (1.0, 1.0, 1.0),      roughness=0.35, emission_tex="adboard_vintage.png", emission_strength=1.15),
+        "trunk":        make_mat("M3_Trunk",        (0.18, 0.13, 0.085),  roughness=0.92),
+        "palm_leaf":    make_mat("M3_PalmLeaf",     (0.055, 0.17, 0.06),  roughness=0.80),
         "tire":         make_mat("M3_Tire",         (0.025, 0.025, 0.028), roughness=0.85),
-        "car_black":    make_mat("M3_CarBlack",     (0.03, 0.03, 0.035),   roughness=0.18, metallic=0.55),
-        "car_burgundy": make_mat("M3_CarBurgundy",  (0.24, 0.035, 0.04),   roughness=0.20, metallic=0.45),
-        "car_cream":    make_mat("M3_CarCream",     (0.55, 0.48, 0.36),    roughness=0.25, metallic=0.35),
-        "car_green":    make_mat("M3_CarGreen",     (0.04, 0.18, 0.09),    roughness=0.20, metallic=0.45),
-        "car_police":   make_mat("M3_CarPolice",    (0.06, 0.10, 0.14),    roughness=0.22, metallic=0.40),
-        # Materiales emisivos (vapor de sodio, reflectores, marcadores, neón Mafia III)
-        "glow_amber":   make_mat("M3_GlowAmber",    (1.0, 0.66, 0.22), roughness=0.2, emission=(1.0, 0.62, 0.18), emission_strength=3.2),
-        "glow_window":  make_mat("M3_GlowWindow",   (0.98, 0.74, 0.38), roughness=0.2, emission=(0.98, 0.70, 0.30), emission_strength=2.2),
-        "glow_cool":    make_mat("M3_GlowCool",     (0.75, 0.88, 1.0), roughness=0.2, emission=(0.72, 0.86, 1.0), emission_strength=2.2),
-        "glow_flood":   make_mat("M3_GlowFlood",    (1.0, 0.94, 0.80), roughness=0.1, emission=(1.0, 0.93, 0.78), emission_strength=4.8),
+        "car_black":    make_mat("M3_CarBlack",     (0.03, 0.03, 0.035),  roughness=0.14, metallic=0.65),
+        "car_burgundy": make_mat("M3_CarBurgundy",  (0.24, 0.035, 0.04),  roughness=0.16, metallic=0.55),
+        "car_cream":    make_mat("M3_CarCream",     (0.55, 0.48, 0.36),   roughness=0.20, metallic=0.42),
+        "car_green":    make_mat("M3_CarGreen",     (0.04, 0.18, 0.09),   roughness=0.16, metallic=0.55),
+        "car_police":   make_mat("M3_CarPolice",    (0.06, 0.10, 0.14),   roughness=0.18, metallic=0.48),
+        # Marcadores LED reales y letreros de neón Mafia III (texturas emisivas)
+        "sb_palmaseca": make_mat("M3_SBPalmaseca",  (1, 1, 1), roughness=0.2, emission_tex="sb_palmaseca.png", emission_strength=2.2),
+        "sb_pascual":   make_mat("M3_SBPascual",    (1, 1, 1), roughness=0.2, emission_tex="sb_pascual.png",   emission_strength=2.2),
+        "sb_bombonera": make_mat("M3_SBBombonera",  (1, 1, 1), roughness=0.2, emission_tex="sb_bombonera.png", emission_strength=2.2),
+        "sb_saopaulo":  make_mat("M3_SBSaoPaulo",   (1, 1, 1), roughness=0.2, emission_tex="sb_saopaulo.png",  emission_strength=2.2),
+        "sign_torre":   make_mat("M3_SignTorre",    (1, 1, 1), roughness=0.2, emission_tex="neon_torre.png",   emission_strength=2.8),
+        "sign_hotel":   make_mat("M3_SignHotel",    (1, 1, 1), roughness=0.2, emission_tex="neon_hotel.png",   emission_strength=2.6),
+        "sign_club":    make_mat("M3_SignClub",     (1, 1, 1), roughness=0.2, emission_tex="neon_club.png",    emission_strength=2.6),
+        # Materiales emisivos (calibrados para UnrealBloomPass!)
+        "glow_amber":   make_mat("M3_GlowAmber",    (1.0, 0.66, 0.22), roughness=0.2, emission=(1.0, 0.62, 0.18), emission_strength=3.4),
+        "glow_window":  make_mat("M3_GlowWindow",   (0.98, 0.74, 0.38), roughness=0.2, emission=(0.98, 0.70, 0.30), emission_strength=2.1),
+        "glow_cool":    make_mat("M3_GlowCool",     (0.75, 0.88, 1.0), roughness=0.2, emission=(0.72, 0.86, 1.0), emission_strength=2.1),
+        "glow_flood":   make_mat("M3_GlowFlood",    (1.0, 0.94, 0.80), roughness=0.1, emission=(1.0, 0.93, 0.78), emission_strength=5.2),
         "neon_red":     make_mat("M3_NeonRed",      (1.0, 0.14, 0.10), roughness=0.15, emission=(1.0, 0.12, 0.08), emission_strength=4.2),
-        "neon_green":   make_mat("M3_NeonGreen",    (0.12, 0.95, 0.42), roughness=0.15, emission=(0.12, 0.92, 0.40), emission_strength=3.6),
+        "neon_green":   make_mat("M3_NeonGreen",    (0.12, 0.95, 0.42), roughness=0.15, emission=(0.12, 0.92, 0.40), emission_strength=3.5),
         "neon_gold":    make_mat("M3_NeonGold",     (1.0, 0.74, 0.16), roughness=0.15, emission=(1.0, 0.70, 0.12), emission_strength=3.8),
         "police_blue":  make_mat("M3_PoliceBlue",   (0.10, 0.42, 1.0), roughness=0.1, emission=(0.10, 0.42, 1.0), emission_strength=4.5),
-        "headlight":    make_mat("M3_Headlight",    (1.0, 0.92, 0.68), roughness=0.1, emission=(1.0, 0.90, 0.62), emission_strength=3.8),
-        "taillight":    make_mat("M3_Taillight",    (0.95, 0.08, 0.05), roughness=0.1, emission=(0.95, 0.06, 0.04), emission_strength=3.5),
+        "headlight":    make_mat("M3_Headlight",    (1.0, 0.92, 0.68), roughness=0.1, emission=(1.0, 0.90, 0.62), emission_strength=4.0),
+        "taillight":    make_mat("M3_Taillight",    (0.95, 0.08, 0.05), roughness=0.1, emission=(0.95, 0.06, 0.04), emission_strength=3.6),
     }
 
 
-def link_mesh(name, bm, mat, loc=(0, 0, 0), rot=(0, 0, 0)):
+def apply_box_uv(bm, scale=0.08):
+    """Proyección UV triplanar automática para que las texturas PBR nunca se estiren."""
+    uv_layer = bm.loops.layers.uv.verify()
+    bm.faces.ensure_lookup_table()
+    for f in bm.faces:
+        nx, ny, nz = abs(f.normal.x), abs(f.normal.y), abs(f.normal.z)
+        for loop in f.loops:
+            co = loop.vert.co
+            if nz >= nx and nz >= ny:
+                loop[uv_layer].uv = (co.x * scale, co.y * scale)
+            elif nx >= ny:
+                loop[uv_layer].uv = (co.y * scale, co.z * scale)
+            else:
+                loop[uv_layer].uv = (co.x * scale, co.z * scale)
+
+
+def link_mesh(name, bm, mat, loc=(0, 0, 0), rot=(0, 0, 0), uv_scale=0.08, auto_uv=True):
+    if auto_uv:
+        apply_box_uv(bm, scale=uv_scale)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
@@ -124,18 +197,35 @@ def link_mesh(name, bm, mat, loc=(0, 0, 0), rot=(0, 0, 0)):
     return obj
 
 
-def add_box(name, size, loc, mat, rot=(0, 0, 0)):
+def add_sign_plane(name, width, height, loc, mat, rot=(0, 0, 0)):
+    """Crea un panel vertical mirando hacia -Y con UV exacto 0..1 para texto legible (marcadores, vallas, neones)."""
+    bm = bmesh.new()
+    hw, hh = width * 0.5, height * 0.5
+    v0 = bm.verts.new((-hw, 0, -hh))
+    v1 = bm.verts.new((hw, 0, -hh))
+    v2 = bm.verts.new((hw, 0, hh))
+    v3 = bm.verts.new((-hw, 0, hh))
+    f = bm.faces.new((v0, v1, v2, v3))
+    uv_layer = bm.loops.layers.uv.verify()
+    uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    for loop, uv in zip(f.loops, uvs):
+        loop[uv_layer].uv = uv
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return link_mesh(name, bm, mat, loc=loc, rot=rot, auto_uv=False)
+
+
+def add_box(name, size, loc, mat, rot=(0, 0, 0), uv_scale=0.08):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=size, verts=bm.verts)
-    return link_mesh(name, bm, mat, loc=loc, rot=rot)
+    return link_mesh(name, bm, mat, loc=loc, rot=rot, uv_scale=uv_scale)
 
 
-def add_cyl(name, r1, r2, depth, segs, loc, mat, rot=(0, 0, 0)):
+def add_cyl(name, r1, r2, depth, segs, loc, mat, rot=(0, 0, 0), uv_scale=0.06):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs,
                           radius1=r1, radius2=r2, depth=depth)
-    return link_mesh(name, bm, mat, loc=loc, rot=rot)
+    return link_mesh(name, bm, mat, loc=loc, rot=rot, uv_scale=uv_scale)
 
 
 def add_ring_segment(name, r_inner, r_outer, h_inner, h_outer, base_z,
@@ -348,8 +438,8 @@ def add_exterior_buttresses(P, name, radius, height, count=28, scale=(1.22, 0.92
         add_box(f"{name}_Rib_{i}", (1.35, 0.85, height), (x, y, height * 0.5), mat, rot=(0, 0, ang))
 
 
-def add_scoreboard(P, loc, rot_z=0.0, glow_key="neon_gold", accent_key="cali_green"):
-    """Marcador electrónico luminoso de estadio (retro/LED)."""
+def add_scoreboard(P, loc, rot_z=0.0, screen_key="sb_palmaseca", accent_key="cali_green"):
+    """Marcador electrónico LED real con textura emisiva legible."""
     parent = bpy.data.objects.new("Scoreboard", None)
     bpy.context.collection.objects.link(parent)
     parent.location = loc
@@ -359,18 +449,11 @@ def add_scoreboard(P, loc, rot_z=0.0, glow_key="neon_gold", accent_key="cali_gre
         obj.parent = parent
         return obj
 
-    # Soportes de acero
-    part(add_box("SBPoleL", (0.8, 0.8, 7.5), (-6.0, 0, 3.75), P["steel"]))
-    part(add_box("SBPoleR", (0.8, 0.8, 7.5), (6.0, 0, 3.75), P["steel"]))
-    # Marco principal
-    part(add_box("SBFrame", (16.2, 1.4, 6.8), (0, 0, 9.5), P["steel"]))
-    part(add_box("SBHeader", (15.6, 1.6, 1.1), (0, 0, 12.6), P[accent_key]))
-    part(add_box("SBScreen", (14.8, 0.3, 4.9), (0, -0.68, 9.1), P["glass_dark"]))
-    # Bloques LED encendidos (simula marcador 2 - 0 y cronómetro)
-    for dx in (-4.8, -3.5, 3.5, 4.8):
-        part(add_box("SBDigit", (0.85, 0.2, 2.2), (dx, -0.84, 9.2), P[glow_key]))
-    part(add_box("SBColon", (0.55, 0.2, 0.55), (0, -0.84, 9.6), P["neon_red"]))
-    part(add_box("SBTicker", (12.8, 0.2, 0.48), (0, -0.84, 7.3), P["neon_green"]))
+    part(add_box("SBPoleL", (0.85, 0.85, 7.5), (-6.2, 0, 3.75), P["steel"]))
+    part(add_box("SBPoleR", (0.85, 0.85, 7.5), (6.2, 0, 3.75), P["steel"]))
+    part(add_box("SBFrame", (16.8, 1.4, 7.6), (0, 0, 9.8), P["steel"]))
+    part(add_box("SBHeader", (16.2, 1.5, 0.6), (0, 0, 13.7), P[accent_key]))
+    part(add_sign_plane("SBScreen", 15.6, 6.8, (0, -0.76, 9.7), P[screen_key]))
     return parent
 
 
@@ -539,17 +622,21 @@ def add_pro_pitch(P, center=(0, 0, 0.18), length=50.0, width=32.0,
         add_box("DugoutRoof", (5.6, 1.35, 0.16), (cx + bx, cy - hy - 2.05, lz + 1.62), P[accent_key])
         add_box("DugoutBench", (5.0, 0.48, 0.45), (cx + bx, cy - hy - 2.25, lz + 0.25), P["brass"])
 
-    # Vallas publicitarias vintage estilo Mafia III / Libertadores bordeando el campo
+    # Vallas publicitarias vintage con texto real (Deportivo Cali · Libertadores · Radio Cali)
     ad_y = cy + hy + 2.3
-    for i in range(9):
-        ax = cx - length * 0.44 + i * (length * 0.88 / 8)
-        add_box(f"AdN_{i}", (4.6, 0.24, 0.92), (ax, ad_y, lz + 0.46), P["ad_board"])
-        trim_mat = P["neon_gold"] if i % 3 == 0 else (P["neon_green"] if i % 3 == 1 else P["neon_red"])
-        add_box(f"AdTrimN_{i}", (4.2, 0.12, 0.16), (ax, ad_y - 0.14, lz + 0.72), trim_mat)
+    for i in range(6):
+        ax = cx - length * 0.42 + i * (length * 0.84 / 5)
+        add_box(f"AdN_{i}", (7.6, 0.24, 1.15), (ax, ad_y, lz + 0.58), P["ad_board"])
+        add_sign_plane(f"AdFaceN_{i}", 7.4, 1.05, (ax, ad_y - 0.14, lz + 0.58), P["ad_vintage"])
     for side in (-1, 1):
-        for j in range(5):
-            ay = cy - width * 0.38 + j * (width * 0.76 / 4)
-            add_box(f"AdEnd_{side}_{j}", (0.24, 4.2, 0.92), (cx + side * (hx + 2.7), ay, lz + 0.46), P["ad_board"])
+        for j in range(3):
+            ay = cy - width * 0.34 + j * (width * 0.68 / 2)
+            add_box(f"AdEnd_{side}_{j}", (0.24, 7.4, 1.15), (cx + side * (hx + 2.7), ay, lz + 0.58), P["ad_board"])
+            add_sign_plane(
+                f"AdEndFace_{side}_{j}", 7.2, 1.05,
+                (cx + side * (hx + 2.55), ay, lz + 0.58),
+                P["ad_vintage"], rot=(0, 0, math.pi * 0.5 if side > 0 else -math.pi * 0.5)
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -733,7 +820,7 @@ def build_pascual():
     add_stepped_tribune(
         P, "PascualLower", 28.5, 38.5, 1.2, 9.2, 0, 2 * math.pi,
         arc_steps=48, num_rows=9, scale=sc,
-        seat_mat=P["cali_green"], seat_alt_mat=P["cali_white"],
+        seat_mat=P["seats_pascual"], seat_alt_mat=P["cali_white"],
         fascia_mat=P["concrete_lt"], aisle_count=16, with_vomitories=True,
     )
     # Anillo intermedio con cinta luminosa verde/ámbar
@@ -743,7 +830,7 @@ def build_pascual():
     add_stepped_tribune(
         P, "PascualUpper", 37.5, 47.0, 10.2, 18.8, 0, 2 * math.pi,
         arc_steps=48, num_rows=8, scale=sc,
-        seat_mat=P["concrete_lt"], seat_alt_mat=P["seat_red"],
+        seat_mat=P["seats_pascual"], seat_alt_mat=P["seat_red"],
         fascia_mat=P["cali_white"], aisle_count=16, with_vomitories=True,
     )
 
@@ -767,7 +854,7 @@ def build_pascual():
     add_box("PressGlass", (20.2, 0.4, 1.8), (0, -37.7, 19.8), P["glow_window"])
 
     # Marcador electrónico luminoso en tribuna Norte (-X)
-    add_scoreboard(P, (-55.0, 0, 14.5), rot_z=math.pi * 0.5, glow_key="neon_gold", accent_key="cali_green")
+    add_scoreboard(P, (-55.0, 0, 14.5), rot_z=math.pi * 0.5, screen_key="sb_pascual", accent_key="cali_green")
 
     # 4 Torres de iluminación en celosía metálica real
     for cx, cy, rz in ((48, 34, -2.45), (-48, 34, -0.68), (-48, -34, 0.68), (48, -34, 2.45)):
@@ -805,19 +892,19 @@ def build_bombonera():
     add_stepped_tribune(
         P, "BocaTier1", 21.0, 29.0, 1.4, 9.2, a0, a1,
         arc_steps=38, num_rows=8, scale=sc,
-        seat_mat=P["boca_blue"], seat_alt_mat=P["boca_blue"],
+        seat_mat=P["seats_boca"], seat_alt_mat=P["boca_blue"],
         fascia_mat=P["boca_gold"], aisle_count=12, with_vomitories=True,
     )
     add_stepped_tribune(
         P, "BocaTier2", 26.2, 34.4, 9.6, 18.2, a0, a1,
         arc_steps=38, num_rows=8, scale=sc,
-        seat_mat=P["boca_gold"], seat_alt_mat=P["boca_blue"],
+        seat_mat=P["boca_gold"], seat_alt_mat=P["seats_boca"],
         fascia_mat=P["boca_blue"], aisle_count=12, with_vomitories=True,
     )
     add_stepped_tribune(
         P, "BocaTier3", 31.2, 39.8, 18.6, 27.6, a0, a1,
         arc_steps=38, num_rows=8, scale=sc,
-        seat_mat=P["boca_blue"], seat_alt_mat=P["boca_gold"],
+        seat_mat=P["seats_boca"], seat_alt_mat=P["boca_gold"],
         fascia_mat=P["boca_gold"], aisle_count=12, with_vomitories=True,
     )
     # Contrafuertes exteriores de concreto
@@ -843,7 +930,7 @@ def build_bombonera():
     add_lattice_floodlight_tower(P, (-49, -27, 0), rot_z=0.55, height=34.0)
 
     # Marcador electrónico clásico en la cabecera Sur
-    add_scoreboard(P, (-2, -37.5, 23.0), rot_z=math.pi, glow_key="neon_gold", accent_key="boca_blue")
+    add_scoreboard(P, (-2, -37.5, 23.0), rot_z=math.pi, screen_key="sb_bombonera", accent_key="boca_blue")
 
     for i in range(10):
         ang = (i / 10) * 2 * math.pi
@@ -867,13 +954,13 @@ def build_saopaulo():
     add_stepped_tribune(
         P, "SPLower", 24.5, 34.5, 1.3, 10.6, 0, 2 * math.pi,
         arc_steps=46, num_rows=9, scale=sc,
-        seat_mat=P["palmeiras"], seat_alt_mat=P["cali_white"],
+        seat_mat=P["seats_palmeiras"], seat_alt_mat=P["cali_white"],
         fascia_mat=P["cali_white"], aisle_count=16, with_vomitories=True,
     )
     add_stepped_tribune(
         P, "SPUpper", 33.5, 43.2, 11.2, 20.6, 0, 2 * math.pi,
         arc_steps=46, num_rows=9, scale=sc,
-        seat_mat=P["cali_white"], seat_alt_mat=P["palmeiras"],
+        seat_mat=P["seats_palmeiras"], seat_alt_mat=P["palmeiras"],
         fascia_mat=P["palmeiras"], aisle_count=16, with_vomitories=True,
     )
     add_exterior_buttresses(P, "SPExt", 43.8, 21.0, count=28, scale=sc, mat=P["concrete"])
@@ -885,7 +972,7 @@ def build_saopaulo():
         -math.pi * 0.74, -math.pi * 0.26, arc_steps=24, rib_count=10,
         scale=sc, roof_mat=P["cali_white"], truss_mat=P["steel_lt"],
     )
-    add_scoreboard(P, (-51.5, 0, 16.0), rot_z=math.pi * 0.5, glow_key="neon_green", accent_key="palmeiras")
+    add_scoreboard(P, (-51.5, 0, 16.0), rot_z=math.pi * 0.5, screen_key="sb_saopaulo", accent_key="palmeiras")
 
     # 4 Torres paulistas en celosía metálica
     for cx, cy, rz in ((46, 32, -2.5), (-46, 32, -0.65), (-46, -32, 0.65), (46, -32, 2.5)):
@@ -913,11 +1000,11 @@ def build_palmaseca():
     add_pro_pitch(P, center=(0, 0, 0.25), length=50, width=32, with_track=False, accent_key="cali_green")
 
     sc = (1.24, 0.94)
-    # Bandeja inferior escalonada (verde azucarero y blanco)
+    # Bandeja inferior escalonada (verde azucarero y blanco con textura densa de público/asientos)
     add_stepped_tribune(
         P, "PalmaLower", 25.0, 35.5, 1.4, 10.6, 0, 2 * math.pi,
         arc_steps=52, num_rows=10, scale=sc,
-        seat_mat=P["cali_green"], seat_alt_mat=P["cali_white"],
+        seat_mat=P["seats_cali"], seat_alt_mat=P["cali_white"],
         fascia_mat=P["cali_white"], aisle_count=18, with_vomitories=True,
     )
     # Cinturón LED perimetral verde Deportivo Cali entre bandejas
@@ -927,7 +1014,7 @@ def build_palmaseca():
     add_stepped_tribune(
         P, "PalmaUpper", 34.5, 46.2, 11.8, 22.8, 0, 2 * math.pi,
         arc_steps=52, num_rows=10, scale=sc,
-        seat_mat=P["cali_green_d"], seat_alt_mat=P["cali_white"],
+        seat_mat=P["seats_cali"], seat_alt_mat=P["cali_green_d"],
         fascia_mat=P["cali_green"], aisle_count=18, with_vomitories=True,
     )
 
@@ -966,7 +1053,7 @@ def build_palmaseca():
     )
 
     # Marcador electrónico gigante en cabecera Norte (-X)
-    add_scoreboard(P, (-56.5, 0, 18.5), rot_z=math.pi * 0.5, glow_key="neon_green", accent_key="cali_green")
+    add_scoreboard(P, (-56.5, 0, 18.5), rot_z=math.pi * 0.5, screen_key="sb_palmaseca", accent_key="cali_green")
 
     # 4 Torres de iluminación modernas en celosía metálica
     for cx, cy, rz in ((50, 35, -2.48), (-50, 35, -0.66), (-50, -35, 0.66), (50, -35, 2.48)):
@@ -1063,11 +1150,14 @@ def build_torre():
                 if rng.random() < 0.5:
                     add_box("TorreWinB", (1.6, 0.25, 1.15), (wx, 6 + td * 0.5 + 0.15, fz), wmat)
     add_box("TorreCrown", (tw + 0.6, td + 0.6, 3.2), (0, 6, 63.5), P["concrete_dk"])
-    add_box("TorreNeonSign", (14, 0.4, 1.2), (0, 6 - td * 0.5 - 0.4, 63.8), P["neon_red"])
+    add_sign_plane("TorreNeonSign", 15.5, 3.6, (0, 6 - td * 0.5 - 0.5, 63.8), P["sign_torre"])
+    add_sign_plane("TorreLobbySign", 12.0, 2.8, (0, -7.2, 6.2), P["sign_torre"])
     add_cyl("TorreMast", 0.35, 0.08, 15.0, 8, (0, 6, 72.5), P["steel"])
     add_cyl("TorreBeacon", 0.48, 0.48, 0.6, 10, (0, 6, 80.2), P["neon_red"])
     add_noir_building(P, (-29, 10, 0), (16, 16, 28), mat_key="concrete_dk", lit_ratio=0.48, neon_key="neon_gold", seed=851)
+    add_sign_plane("HotelNeon", 11.5, 2.8, (-29, 1.5, 11.5), P["sign_hotel"])
     add_noir_building(P, (30, 8, 0), (17, 15, 24), mat_key="stucco_warm", lit_ratio=0.45, neon_key="neon_red", seed=852)
+    add_sign_plane("ClubNeon", 11.5, 2.8, (30, 0.1, 10.5), P["sign_club"])
     add_noir_building(P, (-32, -11, 0), (14, 11, 16), mat_key="concrete", lit_ratio=0.50, neon_key="neon_green", seed=853)
     add_noir_building(P, (32, -10, 0), (15, 12, 18), mat_key="concrete_dk", lit_ratio=0.45, neon_key="neon_gold", seed=854)
     add_city_ring(P, inner_r=46, outer_r=76, count=18, min_h=10, max_h=30, seed=855, neon_chance=0.45)

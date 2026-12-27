@@ -282,13 +282,107 @@ const WorldEngine = (() => {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.12;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   container.appendChild(renderer.domElement);
+
+  // ---------- Mapa de entorno IBL (PMREM) para reflejos reales en charcos, vidrio y metal ----------
+  function buildNoirEnvMap() {
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x120c09);
+      const addPanel = (color, pos, scale) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, 1),
+          new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+        );
+        m.position.set(...pos);
+        m.scale.set(...scale);
+        m.lookAt(0, 0, 0);
+        envScene.add(m);
+      };
+      addPanel(0xff9d42, [-12, 8, 10], [18, 8, 1]);   // Atardecer / vapor de sodio cálido
+      addPanel(0xffe7c0, [10, 14, -8], [16, 6, 1]);   // Reflectores de estadio
+      addPanel(0xd93026, [12, 4, 12], [10, 5, 1]);    // Acento neón rojo Mafia III
+      addPanel(0x28b862, [-10, 4, -12], [10, 5, 1]);  // Acento verde Deportivo Cali
+      addPanel(0x4b6a88, [0, 18, 0], [22, 22, 1]);    // Cenit nocturno
+      const envRT = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      return envRT.texture;
+    } catch (e) {
+      return null;
+    }
+  }
+  const envTex = buildNoirEnvMap();
+  if (envTex) scene.environment = envTex;
+
+  // ---------- Post-procesado cinematográfico tipo UE5 (UnrealBloom + Gradación Mafia III) ----------
+  let composer = null;
+  let bloomPass = null;
+  let gradingPass = null;
+  const Mafia3GradingShader = {
+    uniforms: {
+      tDiffuse: { value: null },
+      uTime: { value: 0 },
+      uWarmth: { value: 0.14 },
+      uContrast: { value: 1.07 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float uTime;
+      uniform float uWarmth;
+      uniform float uContrast;
+      varying vec2 vUv;
+      void main() {
+        vec2 dist = vUv - 0.5;
+        float r2 = dot(dist, dist);
+        // Sutil aberración cromática anamórfica en bordes
+        vec2 ca = dist * r2 * 0.0045;
+        float r = texture2D(tDiffuse, vUv + ca).r;
+        float g = texture2D(tDiffuse, vUv).g;
+        float b = texture2D(tDiffuse, vUv - ca).b;
+        vec3 col = vec3(r, g, b);
+        // Curva de contraste cinematográfica + split-toning Mafia III (ámbar en luces, carbón en sombras)
+        col = (col - 0.5) * uContrast + 0.5;
+        float lum = dot(col, vec3(0.299, 0.587, 0.114));
+        vec3 warmHi = vec3(1.06, 0.99, 0.88);
+        vec3 coolLo = vec3(0.94, 0.96, 1.02);
+        col *= mix(coolLo, warmHi, smoothstep(0.15, 0.85, lum) * (0.65 + uWarmth));
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }`,
+  };
+
+  if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass && THREE.ShaderPass) {
+    try {
+      composer = new THREE.EffectComposer(renderer);
+      composer.addPass(new THREE.RenderPass(scene, camera));
+      bloomPass = new THREE.UnrealBloomPass(
+        new THREE.Vector2(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5)),
+        0.52,  // strength
+        0.48,  // radius
+        0.74   // threshold (solo luces, neones, faros, marcadores y flashes)
+      );
+      composer.addPass(bloomPass);
+      gradingPass = new THREE.ShaderPass(Mafia3GradingShader);
+      composer.addPass(gradingPass);
+    } catch (e) {
+      composer = null;
+    }
+  }
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -394,6 +488,8 @@ const WorldEngine = (() => {
   let activeStrobs = [];
   let flickerLights = [];
   let searchlightPivot = null;
+  let trafficCars = [];
+  let crowdFlashes = [];
 
   // Textura suave para haces volumétricos de reflectores
   function createBeamTexture() {
@@ -411,6 +507,91 @@ const WorldEngine = (() => {
     return tex;
   }
   const beamTex = createBeamTexture();
+
+  // Geometrías compartidas para autos de tráfico animados (estilo Mafia III)
+  const carBodyGeo = new THREE.BoxGeometry(4.2, 0.72, 1.8);
+  const carTopGeo = new THREE.BoxGeometry(2.0, 0.56, 1.55);
+  const carLampGeo = new THREE.BoxGeometry(0.18, 0.22, 0.36);
+  const carBodyMats = [0x141416, 0x3b1012, 0x102c18, 0x5c4f3d].map(c =>
+    new THREE.MeshStandardMaterial({ color: c, roughness: 0.2, metalness: 0.6 })
+  );
+  const carHeadMat = new THREE.MeshBasicMaterial({ color: 0xfff0c4 });
+  const carTailMat = new THREE.MeshBasicMaterial({ color: 0xff241c });
+  const flashGeo = new THREE.SphereGeometry(0.42, 6, 6);
+
+  function spawnTrafficCar(axis, fixedCoord, y, minVal, maxVal, speed, dir, colorIdx) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(carBodyGeo, carBodyMats[colorIdx % carBodyMats.length]);
+    body.position.y = 0.6;
+    const top = new THREE.Mesh(carTopGeo, carBodyMats[colorIdx % carBodyMats.length]);
+    top.position.set(-0.2, 1.15, 0);
+    g.add(body, top);
+    [-0.58, 0.58].forEach(z => {
+      const hl = new THREE.Mesh(carLampGeo, carHeadMat);
+      hl.position.set(2.12, 0.65, z);
+      const tl = new THREE.Mesh(carLampGeo, carTailMat);
+      tl.position.set(-2.12, 0.65, z);
+      g.add(hl, tl);
+    });
+    const headLight = new THREE.PointLight(0xffdd99, 1.4, 14);
+    headLight.position.set(3.2, 0.8, 0);
+    g.add(headLight);
+
+    const startVal = minVal + Math.random() * (maxVal - minVal);
+    if (axis === 'x') {
+      g.position.set(startVal, y, fixedCoord);
+      g.rotation.y = dir > 0 ? 0 : Math.PI;
+    } else {
+      g.position.set(fixedCoord, y, startVal);
+      g.rotation.y = dir > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+    }
+    fxGroup.add(g);
+    trafficCars.push({ mesh: g, axis, minVal, maxVal, speed, dir });
+  }
+
+  function spawnCrowdFlashes(rIn, rOut, sx, sz, yMin, yMax, count = 28, a0 = 0, a1 = Math.PI * 2) {
+    for (let i = 0; i < count; i++) {
+      const ang = a0 + Math.random() * (a1 - a0);
+      const r = rIn + Math.random() * (rOut - rIn);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+      const m = new THREE.Mesh(flashGeo, mat);
+      m.position.set(Math.cos(ang) * r * sx, yMin + Math.random() * (yMax - yMin), Math.sin(ang) * r * sz);
+      fxGroup.add(m);
+      crowdFlashes.push({
+        mesh: m,
+        mat,
+        nextPop: Math.random() * 4.5,
+        life: 0,
+      });
+    }
+  }
+
+  function spawnLivingWorld(key) {
+    if (key === 'torre') {
+      // Tráfico nocturno cruzando la avenida frente a Torre de Cali y el Río Cali
+      spawnTrafficCar('x', 36, 0.15, -62, 62, 13, 1, 0);
+      spawnTrafficCar('x', 39.5, 0.15, -62, 62, 11, -1, 1);
+      spawnTrafficCar('x', 13, 0.15, -56, 56, 9, 1, 2);
+      spawnTrafficCar('z', 0, 0.9, -4, 48, 10, 1, 3);
+    } else if (key === 'palmaseca') {
+      spawnTrafficCar('z', -3.2, 0.25, 58, 112, 11, -1, 2);
+      spawnTrafficCar('z', 3.2, 0.25, 58, 112, 12, 1, 0);
+      spawnCrowdFlashes(27, 44, 1.24, 0.94, 4, 21, 34);
+    } else if (key === 'pascual') {
+      spawnTrafficCar('x', 56, 0.15, -54, 54, 11, 1, 1);
+      spawnTrafficCar('x', 60, 0.15, -54, 54, 10, -1, 0);
+      spawnCrowdFlashes(30, 45, 1.24, 0.93, 3.5, 18, 32);
+    } else if (key === 'bombonera') {
+      spawnTrafficCar('z', 41, 0.15, -36, 36, 9, 1, 0);
+      spawnCrowdFlashes(22, 38, 1.28, 0.96, 4, 25, 36, Math.PI * 0.30, Math.PI * 1.70);
+    } else if (key === 'saopaulo') {
+      spawnTrafficCar('x', 50, 0.15, -48, 48, 11, -1, 2);
+      spawnCrowdFlashes(26, 42, 1.22, 0.92, 4, 19, 30);
+    } else if (key === 'cayzedo') {
+      spawnTrafficCar('x', 24, 0.12, -44, 44, 8, 1, 3);
+      spawnTrafficCar('z', -24, 0.12, -44, 44, 7.5, -1, 0);
+    }
+  }
 
   function addVolumetricCone(fromArr, toArr, colorHex, topR = 1.6, botR = 11.5, opacity = 0.30) {
     const from = new THREE.Vector3(...fromArr);
@@ -440,15 +621,21 @@ const WorldEngine = (() => {
     while (fxGroup.children.length) {
       const ch = fxGroup.children[0];
       fxGroup.remove(ch);
-      if (ch.geometry) ch.geometry.dispose();
-      if (ch.material) ch.material.dispose();
+      if (ch.geometry && ch.geometry !== carBodyGeo && ch.geometry !== carTopGeo && ch.geometry !== carLampGeo && ch.geometry !== flashGeo) {
+        ch.geometry.dispose();
+      }
+      if (ch.material && !carBodyMats.includes(ch.material) && ch.material !== carHeadMat && ch.material !== carTailMat) {
+        ch.material.dispose();
+      }
     }
     activeStrobs = [];
     flickerLights = [];
+    trafficCars = [];
+    crowdFlashes = [];
     searchlightPivot = null;
   }
 
-  function applyMood(mood) {
+  function applyMood(mood, placeKey) {
     clearFx();
     skyUniforms.topColor.value.setHex(mood.skyTop);
     skyUniforms.horizonColor.value.setHex(mood.skyHorizon);
@@ -502,6 +689,8 @@ const WorldEngine = (() => {
       fxGroup.add(pivot);
       searchlightPivot = pivot;
     }
+
+    if (placeKey) spawnLivingWorld(placeKey);
   }
 
   // ---------- Carga y caché de modelos .glb exportados en Blender ----------
@@ -539,6 +728,7 @@ const WorldEngine = (() => {
     while (stageGroup.children.length) stageGroup.remove(stageGroup.children[0]);
     currentModel = root;
     if (root) stageGroup.add(root);
+    renderer.shadowMap.needsUpdate = true;
   }
 
   function prepModel(root) {
@@ -546,9 +736,11 @@ const WorldEngine = (() => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
-        if (obj.material && obj.material.emissive && obj.material.emissiveIntensity !== undefined) {
-          // Realzar ligeramente los emisivos de Blender en Three.js r128
-          obj.material.emissiveIntensity = Math.max(obj.material.emissiveIntensity, 1.35);
+        if (obj.material) {
+          if (obj.material.envMapIntensity !== undefined) obj.material.envMapIntensity = 1.25;
+          if (obj.material.emissive && obj.material.emissiveIntensity !== undefined) {
+            obj.material.emissiveIntensity = Math.max(obj.material.emissiveIntensity, 1.35);
+          }
         }
       }
     });
@@ -568,7 +760,7 @@ const WorldEngine = (() => {
     currentKey = PLACES[key] ? key : 'torre';
     camIndex = 0;
     const p = PLACES[currentKey];
-    applyMood(p.mood);
+    applyMood(p.mood, currentKey);
     glideCamera(p.camPos, p.target);
 
     if (svOpen) {
@@ -587,7 +779,7 @@ const WorldEngine = (() => {
 
     setLoaderVisible(true, `Cargando escena Blender 3D · ${p.name}`);
     gltfLoader.load(
-      p.model + '?v=2',
+      p.model + '?v=3',
       gltf => {
         const root = prepModel(gltf.scene);
         modelCache.set(p.model, root);
@@ -705,7 +897,6 @@ const WorldEngine = (() => {
       controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
       if (k >= 1) camAnim.active = false;
     } else if (autoOrbit && !userDragging && !svOpen) {
-      // Órbita lenta cinematográfica estilo pantalla de título Mafia III
       const offset = camera.position.clone().sub(controls.target);
       offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.085);
       camera.position.copy(controls.target).add(offset);
@@ -732,6 +923,34 @@ const WorldEngine = (() => {
     }
     pGeo.attributes.position.needsUpdate = true;
 
+    // Tráfico nocturno animado de sedanes Mafia III
+    for (const car of trafficCars) {
+      if (car.axis === 'x') {
+        car.mesh.position.x += car.dir * car.speed * dt;
+        if (car.dir > 0 && car.mesh.position.x > car.maxVal) car.mesh.position.x = car.minVal;
+        if (car.dir < 0 && car.mesh.position.x < car.minVal) car.mesh.position.x = car.maxVal;
+      } else {
+        car.mesh.position.z += car.dir * car.speed * dt;
+        if (car.dir > 0 && car.mesh.position.z > car.maxVal) car.mesh.position.z = car.minVal;
+        if (car.dir < 0 && car.mesh.position.z < car.minVal) car.mesh.position.z = car.maxVal;
+      }
+    }
+
+    // Flashes fotográficos de la hinchada en las tribunas (brillan con UnrealBloomPass)
+    for (const fl of crowdFlashes) {
+      if (fl.life > 0) {
+        fl.life -= dt * 4.2;
+        fl.mat.opacity = Math.max(0, fl.life);
+        fl.mesh.scale.setScalar(0.6 + fl.life * 1.1);
+      } else {
+        fl.nextPop -= dt;
+        if (fl.nextPop <= 0) {
+          fl.life = 1.0;
+          fl.nextPop = 1.6 + Math.random() * 5.2;
+        }
+      }
+    }
+
     // Sirenas de policía (Fiscalía / Cárcel)
     if (activeStrobs.length) {
       const pulse = Math.sin(elapsed * 11.0);
@@ -754,15 +973,22 @@ const WorldEngine = (() => {
       searchlightPivot.rotation.y = Math.sin(elapsed * 0.55) * 0.72;
     }
 
+    if (gradingPass) gradingPass.uniforms.uTime.value = elapsed;
+
     controls.update();
-    renderer.render(scene, camera);
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
   }
   animate();
 
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(w, h);
+    if (composer) composer.setSize(w, h);
+    if (bloomPass) bloomPass.setSize(Math.floor(w * 0.5), Math.floor(h * 0.5));
   });
 
   // Cargar escena emblemática Torre de Cali en la pantalla de título
