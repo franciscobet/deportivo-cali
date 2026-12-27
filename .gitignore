@@ -2,3 +2,15 @@
 *.blend2
 __pycache__/
 .DS_Store
+
+# Unreal Engine 5 local build & cache folders
+ue5/Binaries/
+ue5/Intermediate/
+ue5/Saved/
+ue5/DerivedDataCache/
+ue5/.vs/
+ue5/.idea/
+ue5/.vscode/
+ue5/*.sln
+ue5/*.xcworkspace
+
