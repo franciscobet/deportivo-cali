@@ -108,7 +108,7 @@ const WorldEngine = (() => {
       target: [0, 22, -4],
       cams: [
         { label: 'Aérea',    pos: [-48, 28, 66],  target: [0, 22, -4] },
-        { label: 'Calle',    pos: [-16, 8, 34],   target: [0, 18, -4] },
+        { label: 'Calle',    pos: [-24, 9.5, 45], target: [2, 11, 2] },
         { label: 'Cima',     pos: [36, 52, 42],   target: [0, 38, -6] },
       ],
       mood: {
@@ -566,18 +566,60 @@ const WorldEngine = (() => {
     }
   }
 
+  function addWetReflector(geo, pos, tintHex = 0x3b3832, overlayOpacity = 0.34, res = 384) {
+    if (!THREE.Reflector) return null;
+    const mirror = new THREE.Reflector(geo, {
+      clipBias: 0.004,
+      textureWidth: res,
+      textureHeight: res,
+      color: tintHex,
+    });
+    mirror.rotation.x = -Math.PI * 0.5;
+    mirror.position.set(...pos);
+    fxGroup.add(mirror);
+
+    // Película oscura translúcida encima para dar aspecto de agua nocturna / asfalto mojado (no espejo cromado)
+    const sheen = new THREE.Mesh(
+      geo.clone(),
+      new THREE.MeshBasicMaterial({
+        color: 0x0b0e10,
+        transparent: true,
+        opacity: overlayOpacity,
+        depthWrite: false,
+      })
+    );
+    sheen.rotation.x = -Math.PI * 0.5;
+    sheen.position.set(pos[0], pos[1] + 0.015, pos[2]);
+    fxGroup.add(sheen);
+    return mirror;
+  }
+
+  function addRainPuddle(rx, rz, pos, tintHex = 0x453e36, overlayOpacity = 0.42) {
+    const geo = new THREE.CircleGeometry(1.0, 24);
+    geo.scale(rx, rz, 1);
+    return addWetReflector(geo, pos, tintHex, overlayOpacity, 384);
+  }
+
   function spawnLivingWorld(key) {
     if (key === 'torre') {
+      // Reflejo real en el Río Cali + charco lluvioso frente a la Torre de Cali
+      addWetReflector(new THREE.PlaneGeometry(138, 13.5), [0, 0.145, 24], 0x344346, 0.30, 512);
+      addRainPuddle(11.5, 4.2, [-14, 0.06, 36.5], 0x4b3f35, 0.40);
       // Tráfico nocturno cruzando la avenida frente a Torre de Cali y el Río Cali
       spawnTrafficCar('x', 36, 0.15, -62, 62, 13, 1, 0);
       spawnTrafficCar('x', 39.5, 0.15, -62, 62, 11, -1, 1);
       spawnTrafficCar('x', 13, 0.15, -56, 56, 9, 1, 2);
       spawnTrafficCar('z', 0, 0.9, -4, 48, 10, 1, 3);
+    } else if (key === 'fiscalia') {
+      // Charco pluvial frente a las escalinatas reflejando sirenas rojas/azules y columnas
+      addRainPuddle(14.5, 7.5, [0, 0.345, 13.0], 0x3e424a, 0.36);
     } else if (key === 'palmaseca') {
+      addRainPuddle(6.2, 22.0, [0, 0.30, 82.0], 0x4a3d30, 0.42);
       spawnTrafficCar('z', -3.2, 0.25, 58, 112, 11, -1, 2);
       spawnTrafficCar('z', 3.2, 0.25, 58, 112, 12, 1, 0);
       spawnCrowdFlashes(27, 44, 1.24, 0.94, 4, 21, 34);
     } else if (key === 'pascual') {
+      addRainPuddle(18.0, 5.5, [0, 0.06, 57.5], 0x453e36, 0.42);
       spawnTrafficCar('x', 56, 0.15, -54, 54, 11, 1, 1);
       spawnTrafficCar('x', 60, 0.15, -54, 54, 10, -1, 0);
       spawnCrowdFlashes(30, 45, 1.24, 0.93, 3.5, 18, 32);
@@ -588,8 +630,11 @@ const WorldEngine = (() => {
       spawnTrafficCar('x', 50, 0.15, -48, 48, 11, -1, 2);
       spawnCrowdFlashes(26, 42, 1.22, 0.92, 4, 19, 30);
     } else if (key === 'cayzedo') {
+      addRainPuddle(14.0, 4.2, [-4, 0.04, 24.0], 0x4b3d2d, 0.42);
       spawnTrafficCar('x', 24, 0.12, -44, 44, 8, 1, 3);
       spawnTrafficCar('z', -24, 0.12, -44, 44, 7.5, -1, 0);
+    } else if (key === 'carcel') {
+      addRainPuddle(11.0, 7.5, [0, 0.27, 4.0], 0x383a3e, 0.42);
     }
   }
 
@@ -621,6 +666,10 @@ const WorldEngine = (() => {
     while (fxGroup.children.length) {
       const ch = fxGroup.children[0];
       fxGroup.remove(ch);
+      if (ch.getRenderTarget) {
+        const rt = ch.getRenderTarget();
+        if (rt) rt.dispose();
+      }
       if (ch.geometry && ch.geometry !== carBodyGeo && ch.geometry !== carTopGeo && ch.geometry !== carLampGeo && ch.geometry !== flashGeo) {
         ch.geometry.dispose();
       }
@@ -779,7 +828,7 @@ const WorldEngine = (() => {
 
     setLoaderVisible(true, `Cargando escena Blender 3D · ${p.name}`);
     gltfLoader.load(
-      p.model + '?v=3',
+      p.model + '?v=4',
       gltf => {
         const root = prepModel(gltf.scene);
         modelCache.set(p.model, root);

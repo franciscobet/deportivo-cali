@@ -49,7 +49,8 @@ def load_tex(filename, non_color=False):
 
 def make_mat(name, color=(0.5, 0.5, 0.5), roughness=0.7, metallic=0.0,
              emission=None, emission_strength=0.0, alpha=1.0,
-             albedo_tex=None, rough_tex=None, emission_tex=None):
+             albedo_tex=None, rough_tex=None, emission_tex=None,
+             normal_tex=None, normal_strength=1.0):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name=name)
@@ -74,6 +75,16 @@ def make_mat(name, color=(0.5, 0.5, 0.5), roughness=0.7, metallic=0.0,
             tex.image = img
             nt.links.new(tex.outputs["Color"], bsdf.inputs["Roughness"])
 
+    if normal_tex:
+        img = load_tex(normal_tex, non_color=True)
+        if img:
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            nmap = nt.nodes.new("ShaderNodeNormalMap")
+            nmap.inputs["Strength"].default_value = normal_strength
+            nt.links.new(tex.outputs["Color"], nmap.inputs["Color"])
+            nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
     if alpha < 1.0:
         bsdf.inputs["Alpha"].default_value = alpha
         mat.blend_method = 'BLEND'
@@ -96,26 +107,26 @@ def make_mat(name, color=(0.5, 0.5, 0.5), roughness=0.7, metallic=0.0,
 
 
 def build_palette():
-    """Paleta PBR avanzada Mafia III + Football Life con texturas embebidas (asfalto mojado, concreto, césped, marcadores, neones)."""
+    """Paleta PBR fotorrealista Mafia III + Football Life (Albedo + Roughness + Normal Maps + AO)."""
     return {
-        "asphalt":      make_mat("M3_Asphalt",      (0.05, 0.05, 0.055), roughness=0.22, metallic=0.10, albedo_tex="asphalt_albedo.png", rough_tex="asphalt_rough.png"),
-        "sidewalk":     make_mat("M3_Sidewalk",     (0.16, 0.145, 0.125), roughness=0.78, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png"),
-        "cobble":       make_mat("M3_Cobble",       (0.14, 0.12, 0.095),  roughness=0.45, albedo_tex="cobble_albedo.png", rough_tex="asphalt_rough.png"),
-        "concrete":     make_mat("M3_Concrete",     (0.26, 0.24, 0.21),   roughness=0.84, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png"),
-        "concrete_dk":  make_mat("M3_ConcreteDk",   (0.14, 0.135, 0.125), roughness=0.86, albedo_tex="concrete_dk_albedo.png", rough_tex="concrete_rough.png"),
-        "concrete_lt":  make_mat("M3_ConcreteLt",   (0.42, 0.38, 0.32),   roughness=0.76, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png"),
+        "asphalt":      make_mat("M3_Asphalt",      (0.05, 0.05, 0.055), roughness=0.22, metallic=0.10, albedo_tex="asphalt_albedo.png", rough_tex="asphalt_rough.png", normal_tex="asphalt_normal.png", normal_strength=1.1),
+        "sidewalk":     make_mat("M3_Sidewalk",     (0.16, 0.145, 0.125), roughness=0.78, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png", normal_tex="concrete_normal.png", normal_strength=0.9),
+        "cobble":       make_mat("M3_Cobble",       (0.14, 0.12, 0.095),  roughness=0.45, albedo_tex="cobble_albedo.png", rough_tex="asphalt_rough.png", normal_tex="cobble_normal.png", normal_strength=1.25),
+        "concrete":     make_mat("M3_Concrete",     (0.26, 0.24, 0.21),   roughness=0.84, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png", normal_tex="concrete_normal.png", normal_strength=1.05),
+        "concrete_dk":  make_mat("M3_ConcreteDk",   (0.14, 0.135, 0.125), roughness=0.86, albedo_tex="concrete_dk_albedo.png", rough_tex="concrete_rough.png", normal_tex="concrete_normal.png", normal_strength=1.0),
+        "concrete_lt":  make_mat("M3_ConcreteLt",   (0.42, 0.38, 0.32),   roughness=0.76, albedo_tex="concrete_albedo.png", rough_tex="concrete_rough.png", normal_tex="concrete_normal.png", normal_strength=0.95),
         "aisle":        make_mat("M3_Aisle",        (0.32, 0.29, 0.25),   roughness=0.84),
         "vomitory":     make_mat("M3_Vomitory",     (0.02, 0.02, 0.02),   roughness=0.95),
-        "stucco":       make_mat("M3_Stucco",       (0.48, 0.40, 0.29),   roughness=0.80, albedo_tex="stucco_albedo.png", rough_tex="concrete_rough.png"),
-        "stucco_warm":  make_mat("M3_StuccoWarm",   (0.42, 0.29, 0.19),   roughness=0.82, albedo_tex="stucco_albedo.png"),
+        "stucco":       make_mat("M3_Stucco",       (0.48, 0.40, 0.29),   roughness=0.80, albedo_tex="stucco_albedo.png", rough_tex="concrete_rough.png", normal_tex="concrete_normal.png", normal_strength=0.75),
+        "stucco_warm":  make_mat("M3_StuccoWarm",   (0.42, 0.29, 0.19),   roughness=0.82, albedo_tex="stucco_albedo.png", normal_tex="concrete_normal.png", normal_strength=0.75),
         "steel":        make_mat("M3_Steel",        (0.11, 0.115, 0.125), roughness=0.34, metallic=0.88),
         "steel_lt":     make_mat("M3_SteelLt",      (0.48, 0.46, 0.44),   roughness=0.28, metallic=0.84),
         "chrome":       make_mat("M3_Chrome",       (0.80, 0.79, 0.76),   roughness=0.10, metallic=0.98),
         "brass":        make_mat("M3_Brass",        (0.62, 0.44, 0.16),   roughness=0.28, metallic=0.88),
         "glass_dark":   make_mat("M3_GlassDark",    (0.025, 0.038, 0.048), roughness=0.08, metallic=0.78),
         "water":        make_mat("M3_Water",        (0.02, 0.038, 0.042), roughness=0.05, metallic=0.45),
-        "grass_a":      make_mat("M3_GrassA",       (0.052, 0.23, 0.078), roughness=0.88, albedo_tex="grass_a_albedo.png"),
-        "grass_b":      make_mat("M3_GrassB",       (0.076, 0.29, 0.098), roughness=0.88, albedo_tex="grass_b_albedo.png"),
+        "grass_a":      make_mat("M3_GrassA",       (0.052, 0.23, 0.078), roughness=0.88, albedo_tex="grass_a_albedo.png", normal_tex="grass_normal.png", normal_strength=0.65),
+        "grass_b":      make_mat("M3_GrassB",       (0.076, 0.29, 0.098), roughness=0.88, albedo_tex="grass_b_albedo.png", normal_tex="grass_normal.png", normal_strength=0.65),
         "grass_apron":  make_mat("M3_GrassApron",   (0.042, 0.16, 0.058), roughness=0.92),
         "cane_field":   make_mat("M3_CaneField",    (0.055, 0.105, 0.042), roughness=0.94),
         "mountain":     make_mat("M3_Mountain",     (0.052, 0.056, 0.062), roughness=0.95),
@@ -125,10 +136,10 @@ def build_palette():
         "cali_green":   make_mat("M3_CaliGreen",    (0.045, 0.34, 0.135), roughness=0.56),
         "cali_green_d": make_mat("M3_CaliGreenDk",  (0.028, 0.22, 0.09),  roughness=0.64),
         "cali_white":   make_mat("M3_CaliWhite",    (0.78, 0.75, 0.69),   roughness=0.62),
-        "seats_cali":   make_mat("M3_SeatsCali",    (0.10, 0.40, 0.18),   roughness=0.72, albedo_tex="seats_cali.png"),
-        "seats_pascual": make_mat("M3_SeatsPascual", (0.12, 0.36, 0.20),  roughness=0.72, albedo_tex="seats_pascual.png"),
-        "seats_boca":   make_mat("M3_SeatsBoca",    (0.08, 0.16, 0.38),   roughness=0.72, albedo_tex="seats_boca.png"),
-        "seats_palmeiras": make_mat("M3_SeatsPalmeiras", (0.08, 0.34, 0.16), roughness=0.72, albedo_tex="seats_palmeiras.png"),
+        "seats_cali":   make_mat("M3_SeatsCali",    (0.10, 0.40, 0.18),   roughness=0.72, albedo_tex="seats_cali.png", normal_tex="seats_normal.png", normal_strength=0.9),
+        "seats_pascual": make_mat("M3_SeatsPascual", (0.12, 0.36, 0.20),  roughness=0.72, albedo_tex="seats_pascual.png", normal_tex="seats_normal.png", normal_strength=0.9),
+        "seats_boca":   make_mat("M3_SeatsBoca",    (0.08, 0.16, 0.38),   roughness=0.72, albedo_tex="seats_boca.png", normal_tex="seats_normal.png", normal_strength=0.9),
+        "seats_palmeiras": make_mat("M3_SeatsPalmeiras", (0.08, 0.34, 0.16), roughness=0.72, albedo_tex="seats_palmeiras.png", normal_tex="seats_normal.png", normal_strength=0.9),
         "seat_red":     make_mat("M3_SeatRed",      (0.45, 0.07, 0.065),  roughness=0.58),
         "seat_gold":    make_mat("M3_SeatGold",     (0.68, 0.47, 0.09),   roughness=0.56),
         "boca_blue":    make_mat("M3_BocaBlue",     (0.045, 0.11, 0.29),  roughness=0.62),
@@ -1251,6 +1262,7 @@ def build_carcel():
 def main():
     import sys
     only_stadiums = "--stadiums" in sys.argv
+    preview_pair = "--preview-pair" in sys.argv
     stadium_builders = [
         ("Estadio Pascual Guerrero · Football Life Detail", build_pascual),
         ("La Bombonera · Football Life Detail", build_bombonera),
@@ -1263,15 +1275,23 @@ def main():
         ("Palacio de Justicia · Lista Clinton (1995)", build_fiscalia),
         ("Cárcel de Villahermosa (Prisión)", build_carcel),
     ]
-    targets = stadium_builders if only_stadiums else (stadium_builders + urban_builders)
+    if preview_pair:
+        targets = [
+            ("Torre de Cali · Cartel (1985) [Normal Maps]", build_torre),
+            ("Estadio Deportivo Cali · Palmaseca [Normal Maps]", build_palmaseca),
+        ]
+    elif only_stadiums:
+        targets = stadium_builders
+    else:
+        targets = stadium_builders + urban_builders
     for label, fn in targets:
         print(f"=== Construyendo en Blender: {label} ===")
         fn()
-    # Guardar Palmaseca detallado también como .blend editable
-    build_palmaseca()
-    blend_path = os.path.join(SCRIPT_DIR, "estadio_palmaseca_mafia3.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-    print(f"[Blender] Archivo fuente guardado: {blend_path}")
+    if not preview_pair:
+        build_palmaseca()
+        blend_path = os.path.join(SCRIPT_DIR, "estadio_palmaseca_mafia3.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+        print(f"[Blender] Archivo fuente guardado: {blend_path}")
 
 
 if __name__ == "__main__":

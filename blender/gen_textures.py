@@ -1,8 +1,7 @@
 """
-Generador de texturas PBR procedurales y letreros (Mafia III + Football Life)
-para incrustar directamente en los modelos .glb exportados desde Blender 4.0.
+Generador de texturas PBR procedurales (Albedo + Roughness + Normal Maps + AO)
+y señalética retro (Mafia III + Football Life) para incrustar en los .glb de Blender 4.0.
 """
-import math
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -50,79 +49,107 @@ def save_gray(name, arr):
     Image.fromarray(arr, mode="L").save(os.path.join(TEX_DIR, name), optimize=True)
 
 
+def height_to_normal(height, strength=3.0):
+    """Convierte un mapa de altura [0..1] en Normal Map espacio tangente OpenGL (+Y) para glTF 2.0 / Three.js."""
+    dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 0.5 * strength
+    dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 0.5 * strength
+    nx = -dx
+    ny = dy
+    nz = np.ones_like(height, dtype=np.float32)
+    norm = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6
+    r = (nx / norm * 0.5 + 0.5) * 255.0
+    g = (ny / norm * 0.5 + 0.5) * 255.0
+    b = (nz / norm * 0.5 + 0.5) * 255.0
+    return np.stack([r, g, b], axis=-1)
+
+
 def gen_asphalt():
     w, h = 512, 512
     n = fbm(w, h, seed=11)
-    fine = value_noise(w, h, 180, seed=19)
+    fine = value_noise(w, h, 200, seed=19)
     puddles = fbm(w, h, seed=27)
+    cracks = np.abs(fbm(w, h, seed=33) - 0.5)
+    crack_mask = np.clip(1.0 - cracks * 22.0, 0.0, 1.0)
 
-    # Asfalto oscuro mojado con manchas de humedad y grano fino
-    base = 22 + n * 16 + fine * 14
-    wet_mask = np.clip((puddles - 0.54) * 5.0, 0.0, 1.0)
-    dark_wet = base * (1.0 - 0.42 * wet_mask)
+    # Asfalto oscuro mojado con charcos, grietas con oclusión ambiental (AO) y grano fino
+    wet_mask = np.clip((puddles - 0.52) * 5.2, 0.0, 1.0)
+    ao = 1.0 - 0.45 * crack_mask
+    base = (24 + n * 16 + fine * 14) * ao
+    dark_wet = base * (1.0 - 0.44 * wet_mask)
 
     rgb = np.stack([dark_wet * 1.02, dark_wet * 1.00, dark_wet * 1.04], axis=-1)
     save_rgb("asphalt_albedo.png", rgb)
 
-    # Mapa de rugosidad: charcos casi espejo (0.06), asfalto húmedo (0.56)
-    rough = 0.58 - 0.50 * wet_mask + (fine - 0.5) * 0.14
+    # Mapa de rugosidad: charcos espejo (0.05), asfalto húmedo granulado (0.60)
+    rough = 0.60 - 0.54 * wet_mask + (fine - 0.5) * 0.14 + crack_mask * 0.12
     save_gray("asphalt_rough.png", rough * 255.0)
+
+    # Normal Map: grano + grietas en zonas secas, pero COMPLETAMENTE PLANO (espejo) en los charcos!
+    height = (fine * 0.55 + n * 0.30 - crack_mask * 0.45) * (1.0 - wet_mask)
+    save_rgb("asphalt_normal.png", height_to_normal(height, strength=3.6))
 
 
 def gen_concrete():
     w, h = 512, 512
     n = fbm(w, h, seed=41)
+    fine = value_noise(w, h, 180, seed=43)
     streaks = value_noise(w, h, 48, seed=49)
-    # Estirar verticalmente para manchas de lluvia tropical (Mafia III)
     streak_img = Image.fromarray((streaks * 255).astype(np.uint8)).resize((w, h // 6), Image.BILINEAR).resize((w, h), Image.BILINEAR)
     rain_stain = np.asarray(streak_img, dtype=np.float32) / 255.0
 
-    # Juntas de paneles de concreto brutalista
+    # Juntas de paneles de concreto brutalista con oclusión (AO)
     y_idx = np.arange(h)[:, None]
     x_idx = np.arange(w)[None, :]
-    seam = ((y_idx % 128) < 3) | ((x_idx % 128) < 2)
+    seam = (((y_idx % 128) < 4) | ((x_idx % 128) < 3)).astype(np.float32)
+    ao_seam = 1.0 - 0.36 * seam
 
-    lum = 92 + n * 38 - rain_stain * 24 - seam.astype(np.float32) * 26
+    lum = (94 + n * 38 + fine * 10 - rain_stain * 26) * ao_seam
     rgb = np.stack([lum * 1.06, lum * 1.00, lum * 0.90], axis=-1)
     save_rgb("concrete_albedo.png", rgb)
 
-    # Concreto oscuro para edificios noir y bases
-    lum_dk = 48 + n * 24 - rain_stain * 14 - seam.astype(np.float32) * 16
+    lum_dk = (48 + n * 24 + fine * 6 - rain_stain * 16) * ao_seam
     rgb_dk = np.stack([lum_dk * 1.03, lum_dk * 0.99, lum_dk * 0.94], axis=-1)
     save_rgb("concrete_dk_albedo.png", rgb_dk)
 
-    # Estuco colonial cálido envejecido
-    lum_st = 138 + n * 40 - rain_stain * 26
+    lum_st = (138 + n * 40 + fine * 8 - rain_stain * 28) * (1.0 - 0.14 * seam)
     rgb_st = np.stack([lum_st * 1.12, lum_st * 0.96, lum_st * 0.74], axis=-1)
     save_rgb("stucco_albedo.png", rgb_st)
 
-    rough = 0.74 + n * 0.20 - rain_stain * 0.18
+    rough = 0.76 + n * 0.18 - rain_stain * 0.22 + seam * 0.10
     save_gray("concrete_rough.png", rough * 255.0)
+
+    # Normal Map de concreto: juntas hundidas + porosidad + desgaste superficial
+    height = n * 0.45 + fine * 0.25 - seam * 0.65 - rain_stain * 0.12
+    save_rgb("concrete_normal.png", height_to_normal(height, strength=3.4))
 
 
 def gen_cobble():
     w, h = 512, 512
-    img = Image.new("RGB", (w, h), (26, 22, 18))
+    img = Image.new("RGB", (w, h), (18, 15, 12))
+    h_img = Image.new("L", (w, h), 20)
     draw = ImageDraw.Draw(img)
+    hdraw = ImageDraw.Draw(h_img)
     rng = np.random.default_rng(77)
     rows, cols = 16, 12
     rh, cw = h // rows, w // cols
     for r in range(rows):
         off = (cw // 2) if (r % 2) else 0
         for c in range(-1, cols + 1):
-            v = int(42 + rng.integers(-10, 18))
+            v = int(46 + rng.integers(-10, 18))
             col = (int(v * 1.12), int(v * 0.98), int(v * 0.80))
-            x0, y0 = c * cw + off + 2, r * rh + 2
-            draw.rectangle([x0, y0, x0 + cw - 4, y0 + rh - 4], fill=col)
+            x0, y0 = c * cw + off + 3, r * rh + 3
+            draw.rectangle([x0, y0, x0 + cw - 6, y0 + rh - 6], fill=col)
+            hdraw.rectangle([x0, y0, x0 + cw - 6, y0 + rh - 6], fill=int(200 + rng.integers(-25, 35)))
     img = img.filter(ImageFilter.GaussianBlur(radius=0.6))
     img.save(os.path.join(TEX_DIR, "cobble_albedo.png"), optimize=True)
+    h_arr = np.asarray(h_img.filter(ImageFilter.GaussianBlur(radius=1.6)), dtype=np.float32) / 255.0
+    save_rgb("cobble_normal.png", height_to_normal(h_arr, strength=4.2))
 
 
 def gen_pitch_grass():
     w, h = 512, 512
-    fine = value_noise(w, h, 220, seed=91)
+    fine = value_noise(w, h, 240, seed=91)
     med = fbm(w, h, seed=97)
-    # Textura de césped profesional con fibra orgánica
     g_a = np.stack([
         22 + fine * 14 + med * 10,
         74 + fine * 24 + med * 16,
@@ -137,35 +164,42 @@ def gen_pitch_grass():
     ], axis=-1)
     save_rgb("grass_b_albedo.png", g_b)
 
+    # Micro-relieve de fibras de césped
+    grass_h = fine * 0.72 + med * 0.28
+    save_rgb("grass_normal.png", height_to_normal(grass_h, strength=2.6))
 
-def gen_seats_texture(filename, primary, secondary, crowd_colors, seed=1):
-    """Textura densa de silletería + público estilo estadio Football Life."""
+
+def gen_seats_texture(filename, primary, secondary, crowd_colors, seed=1, write_normal=False):
     w, h = 512, 256
     rng = np.random.default_rng(seed)
     arr = np.zeros((h, w, 3), dtype=np.float32)
+    hmap = np.zeros((h, w), dtype=np.float32)
     rows = 16
     rh = h // rows
     for r in range(rows):
         y0, y1 = r * rh, (r + 1) * rh
         base = np.array(primary if (r % 4 != 2) else secondary, dtype=np.float32)
-        # Sombra bajo cada fila de asientos
-        arr[y0:y0 + 3, :] = base * 0.38
+        arr[y0:y0 + 3, :] = base * 0.34
+        hmap[y0:y0 + 3, :] = 0.12
         arr[y0 + 3:y1, :] = base
-        # Pequeños asientos individuales + siluetas dispersas de hinchada
+        hmap[y0 + 3:y1, :] = 0.65
         for x in range(0, w, 8):
             shade = float(rng.uniform(0.84, 1.14))
             arr[y0 + 3:y1 - 1, x:x + 6] = base * shade
+            hmap[y0 + 4:y1 - 2, x + 1:x + 6] = 0.85
             if rng.random() < 0.34:
                 cc = np.array(crowd_colors[int(rng.integers(0, len(crowd_colors)))], dtype=np.float32)
                 arr[y0 + 4:y1 - 2, x + 1:x + 5] = cc * float(rng.uniform(0.75, 1.1))
+                hmap[y0 + 4:y1 - 2, x + 1:x + 5] = 1.0
     save_rgb(filename, arr)
+    if write_normal:
+        save_rgb("seats_normal.png", height_to_normal(hmap, strength=3.2))
 
 
 def gen_scoreboard(filename, title, score_line, sub_line, accent_rgb, digit_rgb):
     w, h = 512, 256
     img = Image.new("RGB", (w, h), (8, 10, 9))
     draw = ImageDraw.Draw(img)
-    # Marco exterior y encabezado del club
     draw.rectangle([8, 8, w - 9, h - 9], outline=accent_rgb, width=4)
     draw.rectangle([12, 12, w - 13, 56], fill=accent_rgb)
 
@@ -178,7 +212,6 @@ def gen_scoreboard(filename, title, score_line, sub_line, accent_rgb, digit_rgb)
     draw.rectangle([24, 194, w - 24, 232], fill=(18, 22, 18))
     draw.text((w // 2, 213), sub_line, fill=(235, 195, 105), font=f_sub, anchor="mm")
 
-    # Efecto matriz LED sutil (líneas de escaneo)
     arr = np.asarray(img, dtype=np.float32)
     arr[::4, :, :] *= 0.72
     arr[:, ::4, :] *= 0.85
@@ -189,7 +222,6 @@ def gen_adboard():
     w, h = 512, 128
     img = Image.new("RGB", (w, h), (16, 14, 12))
     draw = ImageDraw.Draw(img)
-    # 3 paneles retro estilo Libertadores / Mafia III
     draw.rectangle([4, 6, 168, h - 7], fill=(18, 72, 36), outline=(214, 155, 58), width=3)
     draw.rectangle([174, 6, 338, h - 7], fill=(115, 22, 22), outline=(214, 155, 58), width=3)
     draw.rectangle([344, 6, 507, h - 7], fill=(26, 22, 18), outline=(214, 155, 58), width=3)
@@ -217,7 +249,6 @@ def gen_neon_sign(filename, text, subtext, color_rgb):
     f_sm = load_font(FONT_MONO, 18)
     draw.text((w // 2, 50), text, fill=color_rgb, font=f_big, anchor="mm")
     draw.text((w // 2, 98), subtext, fill=(240, 220, 185), font=f_sm, anchor="mm")
-    # Halo suave de neón
     glow = img.filter(ImageFilter.GaussianBlur(radius=4))
     blended = np.clip(np.asarray(img, dtype=np.float32) + np.asarray(glow, dtype=np.float32) * 0.75, 0, 255)
     save_rgb(filename, blended)
@@ -229,7 +260,7 @@ def main():
     gen_cobble()
     gen_pitch_grass()
     gen_seats_texture("seats_cali.png", (24, 112, 48), (195, 190, 176),
-                      [(230, 230, 220), (42, 165, 76), (225, 180, 72), (35, 40, 38)], seed=10)
+                      [(230, 230, 220), (42, 165, 76), (225, 180, 72), (35, 40, 38)], seed=10, write_normal=True)
     gen_seats_texture("seats_pascual.png", (32, 102, 54), (160, 152, 138),
                       [(230, 226, 214), (45, 160, 78), (185, 42, 38), (220, 175, 75)], seed=11)
     gen_seats_texture("seats_boca.png", (22, 46, 118), (212, 156, 28),
@@ -246,7 +277,7 @@ def main():
     gen_neon_sign("neon_torre.png", "TORRE DE CALI", "CENTRO FINANCIERO · 1985", (255, 62, 46))
     gen_neon_sign("neon_hotel.png", "HOTEL INTER", "BAR · CASINO · NOCTURNO", (255, 186, 54))
     gen_neon_sign("neon_club.png", "CLUB AZUCARERO", "SOCIOS · SANTIAGO DE CALI", (48, 242, 118))
-    print(f"[Textures] Generadas {len(os.listdir(TEX_DIR))} texturas PBR en {TEX_DIR}")
+    print(f"[Textures] Generadas {len(os.listdir(TEX_DIR))} texturas PBR (con Normal Maps y AO) en {TEX_DIR}")
 
 
 if __name__ == "__main__":
