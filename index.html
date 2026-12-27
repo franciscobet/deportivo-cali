@@ -1,189 +1,81 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deportivo Cali — Satélite 3D</title>
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-<style>
-  body { font-family: sans-serif; background: #0b1911; color: #eee; max-width: 760px; margin: 20px auto; padding: 0 16px; }
-  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
-  h1 { color: #2ecc71; margin: 0; font-size: 1.45rem; }
-  .toggle { padding: 6px 12px; font-size: .85rem; background: #163222; border: 1px solid #2ecc71; color: #2ecc71; border-radius: 999px; cursor: pointer; }
-  .toggle:hover { background: #1e8449; color: #fff; }
-  .stage { position: relative; width: 100%; height: 400px; border-radius: 10px; overflow: hidden; border: 1px solid #1e8449; background: linear-gradient(#6ca6d9, #cbe0f5 55%, #0b1911); }
-  #map { width: 100%; height: 100%; }
-  #sv { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; z-index: 5; }
-  .hint { font-size: .75rem; color: #8fa; opacity: .8; margin: 5px 0 0; display: flex; justify-content: space-between; gap: 8px; }
-  .stats { background: #163222; padding: 8px 12px; border-radius: 6px; margin-top: 10px; }
-  .bar { height: 10px; background: #263a2e; border-radius: 5px; margin: 4px 0 8px; overflow: hidden; }
-  .bar div { height: 100%; border-radius: 5px; transition: width .5s; }
-  button.choice { display: block; width: 100%; margin: 8px 0; padding: 12px; background: #1e8449; color: #fff; border: 0; border-radius: 6px; cursor: pointer; text-align: left; font-size: 1rem; }
-  button.choice:hover { background: #27ae60; }
-  .pin { background: #2ecc71; color: #07170e; font-weight: 700; font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.7); white-space: nowrap; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verde y Plomo — Deportivo Cali 3D</title>
+  <meta name="description" content="Historia interactiva del Deportivo Cali (1912–2021) sobre mapa satelital 3D real, relieve de los Farallones, edificios 3D y Street View.">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>Deportivo Cali · Satélite 3D</h1>
-  <button id="btnMode" class="toggle">📍 Ver Street View</button>
-</header>
-
-<div class="stage">
+  <!-- Motor de mapa satelital 3D a pantalla completa -->
   <div id="map"></div>
   <iframe id="sv" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-</div>
-<div class="hint"><span id="place"></span><span id="tip">Arrastra para mover · Clic derecho para girar/inclinar en 3D</span></div>
 
-<div class="stats" id="stats"></div>
-<h2 id="title"></h2>
-<p id="text"></p>
-<div id="choices"></div>
+  <!-- Barra superior HUD -->
+  <header id="hud" class="hud hidden">
+    <div class="brand">
+      <strong>DEPORTIVO CALI</strong>
+      <span id="loc-pill">📍 Cali, Colombia</span>
+    </div>
+    <div id="stats" class="stats"></div>
+    <div class="hud-actions">
+      <button id="btn-sv" class="pill" title="Cambiar entre Satélite 3D y Street View">📍 Street View</button>
+      <button id="btn-tree" class="pill" title="Ver árbol de decisiones">🌳 Árbol</button>
+    </div>
+  </header>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script>
-// ---------- Lugares reales de Cali (Satélite 3D mirando hacia los Farallones + Street View) ----------
-const places = {
-  pascual:   { name: 'Estadio Pascual Guerrero',     center: [-76.5411, 3.4299], zoom: 16.1, pitch: 66, bearing: -75,
-               url: 'https://www.google.com/maps/embed?pb=!4v1798333351816!6m8!1m7!1snDHPoHKQMxZR7srDemFsFA!2m2!1d3.429344430374075!2d-76.53974880202259!3f293.52!4f0!5f0.7820865974627469' },
-  centro:    { name: 'Torre de Cali · Centro',       center: [-76.5320, 3.4566], zoom: 16.0, pitch: 68, bearing: -105,
-               url: 'https://www.google.com/maps/embed?pb=!4v1798333575145!6m8!1m7!1sSxBq2giYtFw1-Y70Vqw1Mw!2m2!1d3.458257812371453!2d-76.5283928276205!3f312.1917273894313!4f22.416877547442084!5f0.7820865974627469' },
-  fiscalia:  { name: 'Palacio de Justicia, Cali',    center: [-76.5321, 3.4516], zoom: 16.3, pitch: 65, bearing: -85,
-               url: 'https://www.google.com/maps/embed?pb=!4v1798333616466!6m8!1m7!1sPDlRxn56B8CXl_3Q-qii3Q!2m2!1d3.447624560811302!2d-76.53043137015733!3f337.1082!4f9.474973758876203!5f0.7820865974627469' },
-  palmaseca: { name: 'Estadio Deportivo Cali',       center: [-76.4170, 3.5217], zoom: 15.8, pitch: 64, bearing: -90,
-               url: 'https://www.google.com/maps/embed?pb=!4v1798333713796!6m8!1m7!1sEuxj2Znnco-c6qdS055Qxw!2m2!1d3.520715257137027!2d-76.41748454779399!3f326.70772123040155!4f11.079624365811782!5f0.7820865974627469' },
-  carcel:    { name: 'Cárcel de Villahermosa, Cali', center: [-76.5113, 3.4326], zoom: 16.1, pitch: 64, bearing: -80,
-               url: 'https://www.google.com/maps/embed?pb=!4v1798333829975!6m8!1m7!1sbcZQe9xloqruEONH3nQsqA!2m2!1d3.432599290164089!2d-76.51132752719731!3f231.71152623959728!4f0!5f0.7820865974627469' },
-};
+  <!-- Pantalla de inicio -->
+  <section id="screen-start" class="overlay active">
+    <div class="card start-card">
+      <p class="kicker">Asociación Deportivo Cali · 1912 — 2021</p>
+      <h1>Verde <span>y Plomo</span></h1>
+      <p class="lead">Toma el mando como presidente del <strong>Deportivo Cali</strong>. Recorre un siglo de estrellas, finales de Libertadores y la sombra del cartel sobre un mapa satelital 3D real.</p>
+      <div class="actions">
+        <button id="btn-new" class="btn primary">Nueva partida</button>
+        <button id="btn-continue" class="btn ghost" hidden>Continuar</button>
+      </div>
+      <p class="note">Arrastra el mapa · Clic derecho para girar/inclinar en 3D · Ficción inspirada en hechos históricos.</p>
+    </div>
+  </section>
 
-// ---------- Mapa Satélite + Terreno 3D (AWS) + Edificios 3D (OpenStreetMap) ----------
-const map = new maplibregl.Map({
-  container: 'map',
-  center: places.pascual.center,
-  zoom: places.pascual.zoom,
-  pitch: places.pascual.pitch,
-  bearing: places.pascual.bearing,
-  maxPitch: 80,
-  antialias: true,
-  style: {
-    version: 8,
-    light: { anchor: 'viewport', color: '#fff5e4', intensity: 0.45, position: [1.5, 180, 45] },
-    sources: {
-      satellite: {
-        type: 'raster',
-        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-        tileSize: 256, maxzoom: 19,
-        attribution: 'Satélite: Esri World Imagery'
-      },
-      labels: {
-        type: 'raster',
-        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
-        tileSize: 256, maxzoom: 19
-      },
-      terrain: {
-        type: 'raster-dem',
-        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-        encoding: 'terrarium', tileSize: 256, maxzoom: 15,
-        attribution: 'Relieve: AWS Terrarium'
-      },
-      openmaptiles: {
-        type: 'vector',
-        url: 'https://tiles.openfreemap.org/planet',
-        attribution: 'Edificios 3D: OpenFreeMap / OSM'
-      }
-    },
-    terrain: { source: 'terrain', exaggeration: 1.4 },
-    layers: [
-      { id: 'sat-layer', type: 'raster', source: 'satellite' },
-      { id: 'hillshade', type: 'hillshade', source: 'terrain', paint: { 'hillshade-shadow-color': '#1b2631', 'hillshade-exaggeration': 0.25 } },
-      {
-        id: '3d-buildings',
-        type: 'fill-extrusion',
-        source: 'openmaptiles',
-        'source-layer': 'building',
-        minzoom: 14,
-        paint: {
-          'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 10], 0, '#cfc8bc', 30, '#b8c4ce', 80, '#8ea4b8'],
-          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 10],
-          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-          'fill-extrusion-opacity': 0.72
-        }
-      },
-      { id: 'labels-layer', type: 'raster', source: 'labels', paint: { 'raster-opacity': 0.85 } }
-    ]
-  }
-});
-map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  <!-- Tarjeta narrativa flotante -->
+  <aside id="story-panel" class="card story-card hidden">
+    <div class="meta">
+      <span id="scene-year" class="year"></span>
+      <span id="scene-chapter" class="chapter"></span>
+    </div>
+    <h2 id="scene-title"></h2>
+    <div id="scene-text" class="scene-text"></div>
+    <div id="choices" class="choices"></div>
+  </aside>
 
-let marker = null, svMode = false, currentPlace = 'pascual';
-function flyToPlace(key) {
-  currentPlace = key;
-  const p = places[key];
-  document.getElementById('place').textContent = '📍 ' + p.name;
-  map.flyTo({ center: p.center, zoom: p.zoom, pitch: p.pitch, bearing: p.bearing, speed: 0.9, essential: true });
-  if (marker) marker.remove();
-  const el = document.createElement('div');
-  el.className = 'pin'; el.textContent = p.name;
-  marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(p.center).addTo(map);
-  if (svMode) document.getElementById('sv').src = p.url;
-}
+  <!-- Pantalla final -->
+  <section id="screen-end" class="overlay">
+    <div class="card end-card">
+      <p id="end-kicker" class="kicker">FINAL</p>
+      <h2 id="end-title"></h2>
+      <p id="end-text" class="lead"></p>
+      <div id="end-stats" class="stats end-stats"></div>
+      <div class="actions">
+        <button id="btn-end-tree" class="btn ghost">🌳 Ver mi camino</button>
+        <button id="btn-restart" class="btn primary">Jugar otra vez</button>
+      </div>
+    </div>
+  </section>
 
-const svEl = document.getElementById('sv'), btnMode = document.getElementById('btnMode'), tipEl = document.getElementById('tip');
-btnMode.onclick = () => {
-  svMode = !svMode;
-  svEl.style.display = svMode ? 'block' : 'none';
-  if (svMode) svEl.src = places[currentPlace].url;
-  btnMode.textContent = svMode ? '🛰️ Ver Satélite 3D' : '📍 Ver Street View';
-  tipEl.textContent = svMode ? 'Arrastra para mirar en 360°' : 'Arrastra para mover · Clic derecho para girar/inclinar en 3D';
-};
+  <!-- Modal árbol de decisiones -->
+  <dialog id="tree-dialog">
+    <h3>Tu árbol de decisiones</h3>
+    <ol id="tree-list"></ol>
+    <button id="btn-close-tree" class="btn primary small">Cerrar</button>
+  </dialog>
 
-// ---------- Estado e historia ----------
-let s = { dinero: 30, prestigio: 30, sospecha: 0 };
-const story = {
-  start: { place: 'pascual', title: '1965 · Primera estrella', text: 'Eres presidente del Deportivo Cali, un club de socios. El equipo pelea su primer título en el Pascual Guerrero.',
-    choices: [['Invertir en jugadores', { dinero: -10, prestigio: 15 }, 'y1985'],
-              ['Ahorrar', { dinero: 10 }, 'y1985']] },
-  y1985: { place: 'centro', title: '1985 · El cartel', text: 'El América de Cali gana todo con plata del cartel. En el centro de Cali, un intermediario te ofrece la misma plata.',
-    choices: [['Aceptar', { dinero: 40, sospecha: 40 }, 'y1995'],
-              ['Rechazar', { prestigio: 10 }, 'y1995']] },
-  y1995: { place: 'fiscalia', title: '1995 · Lista Clinton', text: 'Capturan a los jefes del cartel. La fiscalía revisa las cuentas de los clubes del Valle.',
-    choices: [['Colaborar con la fiscalía', { sospecha: -30, dinero: -20 }, 'end'],
-              ['Negarlo todo', { sospecha: 20 }, 'end']] },
-};
-
-function ending() {
-  if (s.sospecha >= 50) return 'Terminas en la cárcel.';
-  if (s.prestigio >= 40) return 'Eres una leyenda limpia del Cali.';
-  return 'Sobrevives. El Cali sigue en pie.';
-}
-
-const bar = (l, v, c) => `${l} ${v}<div class="bar"><div style="width:${Math.max(0, Math.min(100, v))}%;background:${c}"></div></div>`;
-
-function go(id) {
-  document.getElementById('stats').innerHTML =
-    bar('💰 Dinero', s.dinero, '#f1c40f') + bar('🏆 Prestigio', s.prestigio, '#2ecc71') + bar('🕵️ Sospecha', s.sospecha, '#e74c3c');
-  const n = id === 'end'
-    ? { place: s.sospecha >= 50 ? 'carcel' : 'palmaseca', title: 'Final', text: ending(), choices: [['Reiniciar', null, 'start']] }
-    : story[id];
-  flyToPlace(n.place);
-  document.getElementById('title').textContent = n.title;
-  document.getElementById('text').textContent = n.text;
-  const box = document.getElementById('choices');
-  box.innerHTML = '';
-  n.choices.forEach(([label, fx, next]) => {
-    const b = document.createElement('button');
-    b.className = 'choice';
-    b.textContent = label;
-    b.onclick = () => {
-      if (fx) for (const k in fx) s[k] += fx[k];
-      else s = { dinero: 30, prestigio: 30, sospecha: 0 };
-      go(next);
-    };
-    box.appendChild(b);
-  });
-}
-
-go('start');
-</script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="engine.js"></script>
+  <script src="story.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
