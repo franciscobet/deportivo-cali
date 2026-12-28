@@ -398,7 +398,7 @@ function syncCameraUI() {
   btnOrbit.textContent = WorldEngine.isAutoOrbit() ? 'Cine' : 'Libre';
 }
 
-function runCutscene(cine, onFinish) {
+function runCutscene(cine, onFinish, cineKeyPrefix = '') {
   if (!cine) {
     if (onFinish) onFinish();
     return;
@@ -451,8 +451,14 @@ function runCutscene(cine, onFinish) {
       const line = shot.subtitle || cine.subtitle;
       if (line) {
         subEl.textContent = line;
-        if (typeof VoiceSystem !== 'undefined') {
-          VoiceSystem.speak(line, { requireAudio: true, pitch: 0.90, rate: 0.98 });
+        if (typeof VoiceSystem !== 'undefined' && NoirAudio.isEnabled()) {
+          if (cineKeyPrefix) {
+            VoiceSystem.playFile(`audio/narration/${cineKeyPrefix}_${idx}.mp3`, line, {
+              requireAudio: true, pitch: 0.78, rate: 0.90, showWave: false,
+            });
+          } else {
+            VoiceSystem.speak(line, { requireAudio: true, pitch: 0.78, rate: 0.90 });
+          }
         }
       }
       if (idx > 0) {
@@ -509,7 +515,9 @@ function renderNode(changed) {
 
 function choose(c) {
   if (inCutscene) return;
-  const n = STORY[S.node];
+  const nodeKey = S.node;
+  const n = STORY[nodeKey];
+  const choiceIdx = (n.choices || []).indexOf(c);
   S.path.push({ year: n.year, title: n.title, choice: c.text });
   const changed = {};
   Object.entries(c.fx || {}).forEach(([k, v]) => {
@@ -522,7 +530,8 @@ function choose(c) {
   save();
 
   if (c.cine) {
-    runCutscene(c.cine, () => renderNode(changed));
+    const prefix = choiceIdx >= 0 ? `cine_${nodeKey}_${choiceIdx}` : '';
+    runCutscene(c.cine, () => renderNode(changed), prefix);
   } else {
     renderNode(changed);
   }
@@ -925,11 +934,14 @@ $('btn-dlg-next').onclick = () => openNpcDialogue(activeDialogue.role, true);
 
 $('btn-read-story').onclick = () => {
   if (!S || S.node === 'END') return;
-  const n = STORY[S.node];
+  const nodeKey = S.node;
+  const n = STORY[nodeKey];
   if (!n) return;
   if (!NoirAudio.isEnabled()) syncAudioButton(NoirAudio.enable());
-  const full = `${n.title}. ${(n.text || []).join(' ')}`;
-  VoiceSystem.speak(full, { pitch: 0.90, rate: 0.96, showWave: false });
+  const full = `${n.year}. ${n.title}. ${(n.text || []).join(' ')}`;
+  VoiceSystem.playFile(`audio/narration/story_${nodeKey}.mp3`, full, {
+    pitch: 0.78, rate: 0.90, showWave: false,
+  });
 };
 
 window.addEventListener('keydown', e => {
