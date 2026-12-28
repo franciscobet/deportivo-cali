@@ -1210,5 +1210,191 @@ renderStats = function(el, changed) {
   syncOpenWorldHud();
 };
 
+// ---------- Prólogo Cinematográfico 2.39:1: Ōllamaliztli (Imágenes + Videos Reales) ----------
+const PrologueCinema = (() => {
+  const SLIDES = [
+    {
+      img: 'img/prologue/court.jpg',
+      stamp: 'c. 1400 a.C. · EL ORIGEN SAGRADO',
+      text: 'Hace más de tres mil años, mucho antes del fútbol moderno, en América ya se jugaba con el destino.',
+      credit: 'Foto real: Great Ballcourt · Wikimedia Commons (CC BY 2.0)',
+      dur: 7600,
+    },
+    {
+      img: 'img/prologue/codex2.jpg',
+      stamp: 'CÓDICE BORGIA · EL TLACHTLI',
+      text: 'Los mexicas lo llamaron Ōllamaliztli. Una cancha de piedra sagrada, en forma de I, donde chocaban el sol y la noche.',
+      credit: 'Códice Borgia (dominio público) · Wikimedia Commons',
+      dur: 8400,
+    },
+    {
+      img: 'img/prologue/ring.jpg',
+      stamp: 'TLACHTEMALÁCATL · XOCHIMILCO',
+      text: 'Sin manos ni pies. Solo la cadera contra una pelota maciza de hule... y un aro vertical de serpiente como gloria eterna.',
+      credit: 'Foto real: Museo Arqueológico de Xochimilco · CC BY-SA 4.0',
+      dur: 8800,
+    },
+    {
+      img: 'img/prologue/codex1.jpg',
+      stamp: 'CÓDICE MAGLIABECHIANO · FOLIO 80R',
+      text: 'En los códices antiguos no era solo un deporte: movía tributos, apuestas de nobles, guerras y pactos con los dioses.',
+      credit: 'Códice Magliabechiano (dominio público) · Wikimedia Commons',
+      dur: 8800,
+    },
+    {
+      img: 'img/prologue/relief.jpg',
+      stamp: 'RELIEVE RITUAL · SANGRE Y GLORIA',
+      text: 'En los muros tallados quedó escrito el precio de la victoria... y el peso de la sangre en la cancha.',
+      credit: 'Foto real: Relieve del Juego de Pelota · CC BY-SA 3.0',
+      dur: 7800,
+    },
+    {
+      img: 'img/prologue/palma.jpg',
+      stamp: 'HACIA SANTIAGO DE CALI · 1912',
+      text: 'Cambian los siglos. Cambian los imperios. Pero en Santiago de Cali, en 1912, la pelota vuelve a encender el mismo fuego.',
+      credit: 'Pieza real: Palma ritual clásica · Museo de América (CC BY-SA 3.0)',
+      dur: 8800,
+    },
+  ];
+
+  let idx = 0;
+  let timer = null;
+  let progTimer = null;
+  let onDone = null;
+  let active = false;
+  let videoOpen = false;
+
+  function clearTimers() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (progTimer) { clearInterval(progTimer); progTimer = null; }
+  }
+
+  function showVideo(ytId = '7_ZTP9K83io') {
+    videoOpen = true;
+    clearTimers();
+    if (typeof VoiceSystem !== 'undefined') VoiceSystem.stop();
+    const wrap = $('prol-video-wrap');
+    const iframe = $('prol-video');
+    wrap.classList.remove('hidden');
+    iframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`;
+    document.querySelectorAll('[data-yt]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-yt') === ytId);
+    });
+  }
+
+  function hideVideo() {
+    videoOpen = false;
+    const wrap = $('prol-video-wrap');
+    const iframe = $('prol-video');
+    wrap.classList.add('hidden');
+    iframe.src = '';
+    renderSlide(idx);
+  }
+
+  function renderSlide(i) {
+    clearTimers();
+    idx = Math.max(0, Math.min(SLIDES.length - 1, i));
+    const s = SLIDES[idx];
+    const imgEl = $('prol-img');
+    imgEl.src = s.img;
+    imgEl.classList.remove('kb-a', 'kb-b');
+    void imgEl.offsetWidth;
+    imgEl.classList.add(idx % 2 === 0 ? 'kb-a' : 'kb-b');
+
+    $('prol-reel').textContent = `PRÓLOGO · c. 1500 · PLANO ${idx + 1}/${SLIDES.length}`;
+    $('prol-stamp').textContent = s.stamp;
+    $('prol-subtitle').textContent = s.text;
+    $('prol-credit').textContent = s.credit;
+    $('btn-prol-prev').disabled = idx === 0;
+    $('btn-prol-next').textContent = idx === SLIDES.length - 1 ? 'Ir a 1912 ▸' : 'Siguiente ▸';
+
+    const fill = $('prol-progress-fill');
+    fill.style.width = '0%';
+    const start = performance.now();
+    progTimer = setInterval(() => {
+      const pct = Math.min(100, ((performance.now() - start) / s.dur) * 100);
+      fill.style.width = `${pct.toFixed(1)}%`;
+    }, 60);
+
+    if (typeof NoirAudio !== 'undefined' && NoirAudio.isEnabled() && typeof VoiceSystem !== 'undefined') {
+      VoiceSystem.playFile(`audio/narration/prologue_${idx}.mp3`, s.text, {
+        requireAudio: true, pitch: 0.78, rate: 0.90, showWave: false,
+      });
+    }
+
+    timer = setTimeout(() => {
+      if (!active || videoOpen) return;
+      if (idx + 1 < SLIDES.length) renderSlide(idx + 1);
+      else finish();
+    }, s.dur);
+  }
+
+  function start(cb) {
+    onDone = cb || null;
+    active = true;
+    videoOpen = false;
+    $('screen-start').classList.remove('active');
+    $('hud').classList.add('hidden');
+    if ($('ow-hud')) $('ow-hud').classList.add('hidden');
+    if ($('gta-status')) $('gta-status').classList.add('hidden');
+    $('story-panel').classList.add('hidden');
+    $('prol-video-wrap').classList.add('hidden');
+    $('prol-video').src = '';
+    $('prologue-cinema').classList.remove('hidden');
+
+    if (typeof NoirAudio !== 'undefined' && !NoirAudio.isEnabled()) {
+      syncAudioButton(NoirAudio.enable());
+    }
+    renderSlide(0);
+  }
+
+  function finish() {
+    if (!active) return;
+    active = false;
+    videoOpen = false;
+    clearTimers();
+    if (typeof VoiceSystem !== 'undefined') VoiceSystem.stop();
+    $('prol-video').src = '';
+    $('prol-video-wrap').classList.add('hidden');
+    $('prologue-cinema').classList.add('hidden');
+    const cb = onDone;
+    onDone = null;
+    if (cb) cb();
+  }
+
+  return {
+    start,
+    finish,
+    next: () => { if (idx + 1 < SLIDES.length) renderSlide(idx + 1); else finish(); },
+    prev: () => { if (idx > 0) renderSlide(idx - 1); },
+    showVideo,
+    hideVideo,
+    isActive: () => active,
+  };
+})();
+
+if ($('btn-prologue')) {
+  $('btn-prologue').onclick = () => PrologueCinema.start(() => $('screen-start').classList.add('active'));
+}
+if ($('btn-new')) {
+  $('btn-new').onclick = () => PrologueCinema.start(newGame);
+}
+if ($('btn-prol-skip')) $('btn-prol-skip').onclick = () => PrologueCinema.finish();
+if ($('btn-prol-prev')) $('btn-prol-prev').onclick = () => PrologueCinema.prev();
+if ($('btn-prol-next')) $('btn-prol-next').onclick = () => PrologueCinema.next();
+if ($('btn-prol-video')) $('btn-prol-video').onclick = () => PrologueCinema.showVideo('7_ZTP9K83io');
+if ($('btn-prol-back-slides')) $('btn-prol-back-slides').onclick = () => PrologueCinema.hideVideo();
+document.querySelectorAll('[data-yt]').forEach(btn => {
+  btn.onclick = () => PrologueCinema.showVideo(btn.getAttribute('data-yt'));
+});
+window.addEventListener('keydown', e => {
+  if (!PrologueCinema.isActive()) return;
+  if (e.key === 'Escape' || e.key === ' ') {
+    e.preventDefault();
+    PrologueCinema.finish();
+  }
+});
+
+
 
 

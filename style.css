@@ -680,3 +680,73 @@ dialog::backdrop { background: rgba(4, 3, 2, 0.82); backdrop-filter: blur(4px); 
   .gta-cash { font-size: 1.15rem; }
 }
 
+/* ---------- Prólogo Cinematográfico 2.39:1 (Ōllamaliztli · Imágenes y Videos Reales) ---------- */
+.prologue-cinema {
+  position: fixed; inset: 0; z-index: 25;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: #060403; overflow: hidden;
+}
+.prologue-cinema.hidden { display: none; }
+
+.prol-stage {
+  position: absolute; inset: 0; overflow: hidden; background: #060403;
+}
+.prol-img {
+  width: 100%; height: 100%; object-fit: cover;
+  filter: contrast(1.12) saturate(0.92) sepia(0.18) brightness(0.76);
+  transform-origin: center center;
+  transition: opacity 0.65s ease;
+}
+.prol-img.kb-a { animation: prolKenA 9.5s ease-out forwards; }
+.prol-img.kb-b { animation: prolKenB 9.5s ease-out forwards; }
+@keyframes prolKenA {
+  from { transform: scale(1.04) translate(-1.2%, 0.6%); }
+  to   { transform: scale(1.16) translate(1.4%, -1.0%); }
+}
+@keyframes prolKenB {
+  from { transform: scale(1.14) translate(1.4%, -0.8%); }
+  to   { transform: scale(1.03) translate(-1.0%, 0.8%); }
+}
+.prol-vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.08) 38%, rgba(6, 4, 3, 0.88) 100%),
+    linear-gradient(180deg, rgba(6, 4, 3, 0.72) 0%, transparent 24%, transparent 62%, rgba(6, 4, 3, 0.94) 100%);
+}
+
+.prol-video-wrap {
+  position: absolute; inset: 78px 24px 88px 24px; z-index: 8;
+  display: flex; flex-direction: column; gap: 10px;
+  background: #0a0806; border: 1px solid var(--border-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92); padding: 10px;
+}
+.prol-video-wrap.hidden { display: none; }
+.prol-video-wrap iframe { width: 100%; flex: 1; border: none; background: #000; }
+.prol-video-tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+.prol-bar {
+  position: relative; z-index: 5;
+  width: 100%; height: 9.5vh; min-height: 52px; max-height: 82px;
+  background: #050403; padding: 0 22px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.prol-bar.top { border-bottom: 1px solid rgba(214, 155, 58, 0.42); }
+.prol-bar.bottom { border-top: 1px solid rgba(214, 155, 58, 0.42); }
+.prol-top-actions { display: flex; gap: 8px; align-items: center; }
+.cine-skip.video-btn {
+  background: rgba(196, 43, 43, 0.24); border-color: rgba(227, 58, 53, 0.75); color: #ffd6d4;
+}
+.cine-skip.video-btn:hover { background: var(--red); color: #fff; }
+
+.prol-caption {
+  position: relative; z-index: 5; margin-top: auto;
+  padding: 18px 28px 14px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 9px;
+}
+.prol-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+.prol-credit { font-family: var(--font-mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.04em; }
+
+@media (max-width: 780px) {
+  .prol-video-wrap { inset: 58px 8px 150px 8px; }
+  .prol-caption { padding: 12px 14px 10px; }
+}
+

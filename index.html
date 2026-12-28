@@ -150,6 +150,45 @@
     <strong id="gta-banner-title">ESTADIO PASCUAL GUERRERO</strong>
   </div>
 
+  <!-- Prólogo Cinematográfico 2.39:1: Ōllamaliztli (imágenes históricas + videos reales INAH/Ulama + narración épica) -->
+  <section id="prologue-cinema" class="prologue-cinema hidden" aria-label="Prólogo histórico: Juego de pelota azteca">
+    <div id="prol-stage" class="prol-stage">
+      <img id="prol-img" class="prol-img" src="img/prologue/court.jpg" alt="Cancha prehispánica de juego de pelota">
+      <div id="prol-video-wrap" class="prol-video-wrap hidden">
+        <iframe id="prol-video" title="Video documental del juego de pelota mesoamericano" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <div class="prol-video-tabs">
+          <button type="button" class="tac-btn active" data-yt="7_ZTP9K83io">Tenochtitlan (INAH)</button>
+          <button type="button" class="tac-btn" data-yt="E01b-RRNMs4">Ulama en vivo</button>
+          <button type="button" class="tac-btn" data-yt="iElZn3DiYR4">Rituales y poder</button>
+          <button type="button" id="btn-prol-back-slides" class="tac-btn accent">Volver a cinemática</button>
+        </div>
+      </div>
+      <div class="prol-vignette" aria-hidden="true"></div>
+    </div>
+
+    <div class="prol-bar top">
+      <span id="prol-reel" class="cine-reel">PRÓLOGO · c. 1500 · PLANO 1/6</span>
+      <div class="prol-top-actions">
+        <button id="btn-prol-video" type="button" class="cine-skip video-btn" title="Ver videos documentales reales (INAH / Ulama)">▶ VIDEO REAL</button>
+        <button id="btn-prol-skip" type="button" class="cine-skip" title="Saltar prólogo e ir a 1912 (Esc / Espacio)">SALTAR ▸</button>
+      </div>
+    </div>
+
+    <div class="prol-caption">
+      <div class="cine-meta-row">
+        <span id="prol-stamp" class="cine-stamp">TEOTLACHCO · TENOCHTITLAN</span>
+        <span class="cine-progress"><i id="prol-progress-fill"></i></span>
+      </div>
+      <p id="prol-subtitle" class="cine-subtitle"></p>
+      <div class="prol-nav">
+        <button id="btn-prol-prev" type="button" class="tac-btn">◂ Anterior</button>
+        <button id="btn-prol-next" type="button" class="tac-btn active">Siguiente ▸</button>
+        <span id="prol-credit" class="prol-credit">Wikimedia Commons · CC</span>
+      </div>
+    </div>
+    <div class="prol-bar bottom"></div>
+  </section>
+
   <!-- Pantalla de título estilo Mafia III sobre el diorama 3D en vivo -->
   <section id="screen-start" class="overlay active">
     <div class="dossier-panel start-panel">
@@ -163,9 +202,10 @@
       <p class="lead">Asume la presidencia del <strong>Deportivo Cali</strong> en un siglo atravesado por títulos, finales de Copa Libertadores y la sombra del Cartel de Cali. Cada escenario fue modelado en <strong>Blender 3D</strong> bajo la atmósfera cruda de <strong>Mafia III</strong>.</p>
       <div class="actions">
         <button id="btn-new" class="btn primary">INICIAR EXPEDIENTE</button>
+        <button id="btn-prologue" class="btn ghost">VER PRÓLOGO</button>
         <button id="btn-continue" class="btn ghost" hidden>REANUDAR PARTIDA</button>
       </div>
-      <p class="note">3ra Persona (cámara dinámica): WASD mover · Arrastra cámara 360° · Shift correr · Botón Cámara para 1ra Persona / Aérea</p>
+      <p class="note">3ra Persona (cámara dinámica): WASD mover · E hablar · M mapa · Arrastra cámara 360°</p>
     </div>
   </section>
 
