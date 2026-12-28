@@ -21,12 +21,19 @@ El juego carga **Howler.js** (`2.2.4`) y reproduce automáticamente cualquier ar
 
 ## Voces neuronales colombianas y caribeñas (`audio/voices/`)
 
-Ejecuta el script incluido para generar automáticamente los MP3 de los **12 roles de NPC** usando `edge-tts`:
-
+### Opción 1: Gratis con `edge-tts`
 ```bash
 pip install edge-tts
 python3 tools/gen_voices.py
 ```
 
+### Opción 2: Calidad cinematográfica con ElevenLabs
+```bash
+export ELEVENLABS_API_KEY="tu_clave"
+python3 tools/gen_voices_elevenlabs.py
+```
+Puedes reemplazar los `VOICE_IDS` en `tools/gen_voices_elevenlabs.py` por voces colombianas o caribeñas de tu librería de ElevenLabs.
+
 Mientras los archivos `audio/voices/<rol>_<indice>.mp3` no existan, el juego usa automáticamente `speechSynthesis` como respaldo sin mostrar errores.
+
 

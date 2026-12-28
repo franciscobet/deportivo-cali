@@ -797,89 +797,89 @@ const VoiceSystem = (() => {
 // ---------- Diálogos con voz para los NPCs de las 8 escenas ----------
 const NPC_DIALOGUES = {
   fan_cali: {
-    name: 'Hincha Verdiblanco', role: 'TRIBUNA · CALI', pitch: 1.08, rate: 1.06,
+    name: 'Hincha Verdiblanco', role: 'TRIBUNA · CALI', pitch: 1.08, rate: 1.05,
     lines: [
-      '¡Vamos mi Cali! Esta camiseta es de los socios, no se vende.',
-      'Desde la primera estrella del sesenta y cinco seguimos aquí, pase lo que pase.',
-      '¡Cuidado presidente, la hinchada nunca olvida quién la defiende y quién la vende!',
+      '¡Oíme, presi! ¡Vamos mi Cali! Esta verde es de la gente, parce... ¡no se vende ni a bala!',
+      'Ve, desde la estrella del sesenta y cinco estamos firmes aquí, llueva o truene.',
+      'Cuidado, jefe... que la hinchada tiene memoria, ¿oyó? Nunca olvida quién la defiende.',
     ],
   },
   fan_cali_w: {
-    name: 'Socio Fundador', role: 'ASAMBLEA · DEPORTIVO CALI', pitch: 0.94, rate: 0.96,
+    name: 'Socio Fundador', role: 'ASAMBLEA · DEPORTIVO CALI', pitch: 0.94, rate: 0.95,
     lines: [
-      'El club nació en la Plaza de Cayzedo con manos limpias. No manche nuestro escudo.',
-      'Prefiero un título menos que una vergüenza eterna en la prensa.',
-      'Cuando Palmaseca se llena, no hay cartel ni dinero que compre este orgullo.',
+      'Mire, presidente... este club nació en la Plaza de Cayzedo con las manos limpias. No manche el escudo.',
+      'Yo prefiero un título menos... antes que cargar una vergüenza eterna en los periódicos.',
+      'Cuando Palmaseca se llena, no hay cartel ni plata en el mundo que compre este orgullo caleño.',
     ],
   },
   fan_boca: {
-    name: 'Hincha de Boca', role: 'LA BOMBONERA · 1978', pitch: 0.90, rate: 1.08,
+    name: 'Hincha de Boca', role: 'LA BOMBONERA · 1978', pitch: 0.90, rate: 1.06,
     lines: [
-      'En La Bombonera late el cemento, pibe. Su equipo tuvo agallas para llegar hasta acá.',
-      'Bilardo vino a buscar la Copa, pero esta noche la historia se queda en Buenos Aires.',
+      'Mirá, pibe... en La Bombonera late el cemento. Igual, su equipo tuvo huevos para llegar hasta acá.',
+      'Bilardo vino a buscar la Copa, che... pero esta noche se queda en Buenos Aires.',
     ],
   },
   fan_palm: {
-    name: 'Torcedor do Palmeiras', role: 'SÃO PAULO · 1999', pitch: 1.04, rate: 1.04,
+    name: 'Torcedor do Palmeiras', role: 'SÃO PAULO · 1999', pitch: 1.04, rate: 1.03,
     lines: [
-      'O Deportivo Cali jogou muito bem, mas o Palestra Itália é um caldeirão.',
-      '¡Gran final en São Paulo! El fútbol sudamericano siempre cobra cada error.',
+      'O Deportivo Cali jogou demais, cara... mas o Palestra Itália é um verdadeiro caldeirão!',
+      '¡Qué final en São Paulo, mano! En la Libertadores, un solo error te cuesta la vida.',
     ],
   },
   suit: {
-    name: 'Directivo de Traje', role: 'JUNTA · OFICINA', pitch: 0.82, rate: 0.92,
+    name: 'Directivo de Traje', role: 'JUNTA · OFICINA', pitch: 0.82, rate: 0.90,
     lines: [
-      'Los números no mienten, presidente. Si entra plata limpia o sucia, el marcador pregunta después.',
-      'En Cali todos saben quién manda en la Torre. Piense bien antes de firmar.',
-      'La Asamblea exige resultados, pero la Fiscalía ya está mirando los libros contables.',
+      'Vea, presidente... los números no mienten. Si entra plata caliente o limpia, el marcador pregunta después.',
+      'Aquí en Cali todo el mundo sabe quién manda en la Torre. Piénselo dos veces antes de firmar.',
+      'La Asamblea pide copas... pero la Fiscalía ya le puso el ojo a los libros contables.',
     ],
   },
   suit_brown: {
-    name: 'Asesor Financiero', role: 'EXPEDIENTE PRIVADO', pitch: 0.88, rate: 0.95,
+    name: 'Asesor Financiero', role: 'EXPEDIENTE PRIVADO', pitch: 0.88, rate: 0.94,
     lines: [
-      'Hay inversionistas listos con el cheque en blanco. Solo piden silencio en la junta.',
-      'Los contratos de los noventa todavía queman en los archivos de la ciudad.',
+      'Oye, hay inversionistas esperando con el cheque en blanco. Solo piden una cosa... silencio total en la junta.',
+      'Esos contratos de los noventa todavía queman, hermano. Mejor no remover esa ceniza.',
     ],
   },
   police: {
-    name: 'Agente Judicial', role: 'FISCALÍA · SEGURIDAD', pitch: 0.78, rate: 0.96,
+    name: 'Agente Judicial', role: 'FISCALÍA · SEGURIDAD', pitch: 0.78, rate: 0.95,
     lines: [
-      'Circule, por favor. El expediente del fútbol vallecaucano sigue abierto.',
-      'Cada transferencia sospechosa termina tarde o temprano en la Lista Clinton.',
+      'Siga circulando, por favor... el expediente del fútbol vallecaucano sigue abierto.',
+      'Óyeme bien... toda transferencia rara termina tarde o temprano en la Lista Clinton.',
     ],
   },
   guard: {
-    name: 'Guardia de Patio', role: 'VILLAHERMOSA', pitch: 0.76, rate: 0.90,
+    name: 'Guardia de Patio', role: 'VILLAHERMOSA', pitch: 0.76, rate: 0.89,
     lines: [
-      'Aquí adentro los títulos no sirven de nada. Solo suena la radio cuando juega el Cali.',
-      'Muchos poderosos juraron que nunca pisarían este patio.',
+      'Oye... aquí adentro las estrellas no valen nada. Lo único que suena es el radio cuando juega el Cali.',
+      'Muchos peces gordos juraron que nunca pisarían este patio... y míralos ahora.',
     ],
   },
   inmate: {
-    name: 'Interno de Villahermosa', role: 'PATIO CENTRAL', pitch: 0.84, rate: 0.88,
+    name: 'Interno de Villahermosa', role: 'PATIO CENTRAL', pitch: 0.84, rate: 0.87,
     lines: [
-      '¿Usted también entró por confiar en la plata fácil? El estadio se ve lejos desde aquí.',
-      'Cuando hace gol el Cali, hasta los muros de esta cárcel tiemblan un segundo.',
+      '¿Tú también caíste por la plata fácil, compa? El estadio se ve bien lejos desde aquí.',
+      'Cuando mete gol el Cali... hasta estos muros de concreto tiemblan un segundo.',
     ],
   },
   press: {
-    name: 'Reportero Deportivo', role: 'PRENSA EN VIVO', pitch: 1.12, rate: 1.10,
+    name: 'Reportero Deportivo', role: 'PRENSA EN VIVO', pitch: 1.12, rate: 1.09,
     lines: [
-      '¡Presidente! ¿Confirma que el Deportivo Cali rechazó fondos de origen dudoso?',
-      'Cali entero espera su decisión. Una sola palabra suya es portada mañana.',
+      '¡Presidente, un segundo! ¿Es cierto que el Cali rechazó plata de origen dudoso?',
+      'Cali entero está esperando su respuesta... una sola frase suya es portada mañana.',
     ],
   },
   player_cali: {
-    name: 'Capitán del Cali', role: 'PLANTEL PROFESIONAL', pitch: 0.96, rate: 1.04,
+    name: 'Capitán del Cali', role: 'PLANTEL PROFESIONAL', pitch: 0.96, rate: 1.03,
     lines: [
-      'En la cancha dejamos la vida por el escudo, profe. Solo mantenga el vestuario limpio.',
-      'La gente nos empuja desde la tribuna. ¡Hoy ganamos con fútbol!',
+      'En la cancha dejamos el alma por el escudo, profe. Usted solo cuide que el vestuario siga limpio.',
+      '¡Escuche esa tribuna, presi! La gente nos empuja... hoy ganamos con fútbol.',
     ],
   },
   player_opp: {
-    name: 'Rival en Cancha', role: 'EQUIPO VISITANTE', pitch: 0.92, rate: 1.02,
+    name: 'Rival en Cancha', role: 'EQUIPO VISITANTE', pitch: 0.92, rate: 1.01,
     lines: [
-      'Respetamos mucho al Cali, pero en una final nadie regala un centímetro.',
+      'Al Cali se le respeta, hermano... pero en una final nadie regala ni un centímetro.',
       'Esta noche se juega al límite. Que gane el que aguante la presión.',
     ],
   },
