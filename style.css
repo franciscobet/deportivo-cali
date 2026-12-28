@@ -600,6 +600,8 @@ dialog::backdrop { background: rgba(4, 3, 2, 0.82); backdrop-filter: blur(4px); 
 .gta-bar.aficion i { background: #2eb866; }
 .gta-bar.prestigio i { background: #4aa3e8; }
 .gta-bar.sospecha i { background: #e33a35; }
+.gta-flash { animation: gtaFlash 0.65s ease; }
+@keyframes gtaFlash { 40% { filter: brightness(1.75); transform: scale(1.06); } }
 
 .gta-meta {
   background: rgba(12, 11, 10, 0.90);

@@ -338,6 +338,7 @@ function save() {
 }
 
 function renderStats(el, changed = {}) {
+  if (!el) return;
   el.innerHTML = Object.entries(STAT_META).map(([k, m]) => `
     <div class="stat ${changed[k] ? 'flash' : ''}">
       <div class="stat-top"><span>${m.label}</span><b>${S.stats[k]}</b></div>
@@ -501,7 +502,22 @@ function renderNode(changed) {
   syncStreetViewButton(place);
   syncCameraUI();
 
-  renderStats($('stats'), changed);
+  if (typeof syncOpenWorldHud === 'function') syncOpenWorldHud();
+  if (changed) {
+    if (changed.dinero && $('gta-cash')) {
+      $('gta-cash').classList.remove('gta-flash');
+      void $('gta-cash').offsetWidth;
+      $('gta-cash').classList.add('gta-flash');
+    }
+    ['aficion', 'prestigio', 'sospecha'].forEach(k => {
+      const bar = $(`gta-bar-${k}`);
+      if (changed[k] && bar && bar.parentElement) {
+        bar.parentElement.classList.remove('gta-flash');
+        void bar.parentElement.offsetWidth;
+        bar.parentElement.classList.add('gta-flash');
+      }
+    });
+  }
   $('scene-year').textContent = n.year;
   $('scene-chapter').textContent = n.chapter;
   $('scene-title').textContent = n.title;
