@@ -1215,45 +1215,27 @@ const PrologueCinema = (() => {
   const SLIDES = [
     {
       img: 'img/prologue/court.jpg',
+      audioIdx: 0,
       stamp: 'c. 1400 a.C. · EL ORIGEN SAGRADO',
       text: 'Hace más de tres mil años, mucho antes del fútbol moderno, en América ya se jugaba con el destino.',
       credit: 'Foto real: Great Ballcourt · Wikimedia Commons (CC BY 2.0)',
-      dur: 7600,
-    },
-    {
-      img: 'img/prologue/codex2.jpg',
-      stamp: 'CÓDICE BORGIA · EL TLACHTLI',
-      text: 'Los mexicas lo llamaron Ōllamaliztli. Una cancha de piedra sagrada, en forma de I, donde chocaban el sol y la noche.',
-      credit: 'Códice Borgia (dominio público) · Wikimedia Commons',
-      dur: 8400,
+      dur: 6800,
     },
     {
       img: 'img/prologue/ring.jpg',
-      stamp: 'TLACHTEMALÁCATL · XOCHIMILCO',
+      audioIdx: 2,
+      stamp: 'ŌLLAMALIZTLI · EL ARO SAGRADO',
       text: 'Sin manos ni pies. Solo la cadera contra una pelota maciza de hule... y un aro vertical de serpiente como gloria eterna.',
       credit: 'Foto real: Museo Arqueológico de Xochimilco · CC BY-SA 4.0',
-      dur: 8800,
-    },
-    {
-      img: 'img/prologue/codex1.jpg',
-      stamp: 'CÓDICE MAGLIABECHIANO · FOLIO 80R',
-      text: 'En los códices antiguos no era solo un deporte: movía tributos, apuestas de nobles, guerras y pactos con los dioses.',
-      credit: 'Códice Magliabechiano (dominio público) · Wikimedia Commons',
-      dur: 8800,
-    },
-    {
-      img: 'img/prologue/relief.jpg',
-      stamp: 'RELIEVE RITUAL · SANGRE Y GLORIA',
-      text: 'En los muros tallados quedó escrito el precio de la victoria... y el peso de la sangre en la cancha.',
-      credit: 'Foto real: Relieve del Juego de Pelota · CC BY-SA 3.0',
-      dur: 7800,
+      dur: 7400,
     },
     {
       img: 'img/prologue/palma.jpg',
+      audioIdx: 5,
       stamp: 'HACIA SANTIAGO DE CALI · 1912',
       text: 'Cambian los siglos. Cambian los imperios. Pero en Santiago de Cali, en 1912, la pelota vuelve a encender el mismo fuego.',
       credit: 'Pieza real: Palma ritual clásica · Museo de América (CC BY-SA 3.0)',
-      dur: 8800,
+      dur: 7400,
     },
   ];
 
@@ -1317,7 +1299,8 @@ const PrologueCinema = (() => {
     }, 60);
 
     if (typeof NoirAudio !== 'undefined' && NoirAudio.isEnabled() && typeof VoiceSystem !== 'undefined') {
-      VoiceSystem.playFile(`audio/narration/prologue_${idx}.mp3`, s.text, {
+      const aIdx = s.audioIdx !== undefined ? s.audioIdx : idx;
+      VoiceSystem.playFile(`audio/narration/prologue_${aIdx}.mp3`, s.text, {
         requireAudio: true, pitch: 0.78, rate: 0.90, showWave: false,
       });
     }
