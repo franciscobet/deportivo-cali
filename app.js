@@ -777,10 +777,18 @@ const VoiceSystem = (() => {
 
     const dlg = $('dialogue-box');
     u.onstart = () => { if (dlg && opts.showWave) dlg.classList.add('speaking'); };
-    u.onend = () => { if (dlg) dlg.classList.remove('speaking'); };
-    u.onerror = () => { if (dlg) dlg.classList.remove('speaking'); };
+    u.onend = () => {
+      if (dlg) dlg.classList.remove('speaking');
+      if (typeof opts.onEnd === 'function') opts.onEnd();
+    };
+    u.onerror = () => {
+      if (dlg) dlg.classList.remove('speaking');
+      if (typeof opts.onEnd === 'function') opts.onEnd();
+    };
 
-    try { synth.speak(u); } catch (_) {}
+    try { synth.speak(u); } catch (_) {
+      if (typeof opts.onEnd === 'function') opts.onEnd();
+    }
   }
 
   let currentVoiceHowl = null;
@@ -790,6 +798,12 @@ const VoiceSystem = (() => {
       currentVoiceHowl = null;
     }
     stop();
+  }
+
+  function isPlaying() {
+    if (currentVoiceHowl && currentVoiceHowl.playing()) return true;
+    if (synth && synth.speaking) return true;
+    return false;
   }
 
   function playFile(path, fallbackText, opts = {}) {
@@ -802,6 +816,12 @@ const VoiceSystem = (() => {
     const h = new Howl({
       src: [path],
       volume: 1.0,
+      onload: () => {
+        if (typeof opts.onLoad === 'function') {
+          const ms = Math.round((h.duration() || 0) * 1000);
+          if (ms > 0) opts.onLoad(ms);
+        }
+      },
       onloaderror: () => {
         if (currentVoiceHowl === h) currentVoiceHowl = null;
         speak(fallbackText, opts);
@@ -812,6 +832,7 @@ const VoiceSystem = (() => {
       onend: () => {
         if (dlg) dlg.classList.remove('speaking');
         if (currentVoiceHowl === h) currentVoiceHowl = null;
+        if (typeof opts.onEnd === 'function') opts.onEnd();
       },
       onplayerror: () => {
         if (currentVoiceHowl === h) currentVoiceHowl = null;
@@ -822,7 +843,7 @@ const VoiceSystem = (() => {
     h.play();
   }
 
-  return { speak, playFile, stop: stopAll, supported: Boolean(synth) };
+  return { speak, playFile, stop: stopAll, isPlaying, supported: Boolean(synth) };
 })();
 
 // ---------- Diálogos con voz para los NPCs de las 8 escenas ----------
@@ -1317,23 +1338,46 @@ const PrologueCinema = (() => {
     const fill = $('prol-progress-fill');
     fill.style.width = '0%';
     const start = performance.now();
+    let expectedDur = s.dur;
+    const mySlideIdx = idx;
+    let advanced = false;
+
+    const advanceSlide = () => {
+      if (advanced || !active || videoOpen || idx !== mySlideIdx) return;
+      advanced = true;
+      clearTimers();
+      fill.style.width = '100%';
+      if (idx + 1 < SLIDES.length) renderSlide(idx + 1);
+      else finish();
+    };
+
     progTimer = setInterval(() => {
-      const pct = Math.min(100, ((performance.now() - start) / s.dur) * 100);
+      const pct = Math.min(99, ((performance.now() - start) / expectedDur) * 100);
       fill.style.width = `${pct.toFixed(1)}%`;
     }, 60);
 
     if (typeof NoirAudio !== 'undefined' && NoirAudio.isEnabled() && typeof VoiceSystem !== 'undefined') {
       const aIdx = s.audioIdx !== undefined ? s.audioIdx : idx;
       VoiceSystem.playFile(`audio/narration/prologue_${aIdx}.mp3`, s.text, {
-        requireAudio: true, pitch: 0.78, rate: 0.90, showWave: false,
+        requireAudio: true,
+        pitch: 0.78,
+        rate: 0.90,
+        showWave: false,
+        onLoad: ms => {
+          // Ajusta la barra de progreso a la duración real del audio + breve respiro
+          expectedDur = Math.max(s.dur * 0.7, ms + 600);
+        },
+        onEnd: () => {
+          if (!active || videoOpen || idx !== mySlideIdx) return;
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(advanceSlide, 550);
+        },
       });
+      // Límite de seguridad por si la red tarda o no hay audio disponible
+      timer = setTimeout(advanceSlide, Math.max(16000, s.dur + 6000));
+    } else {
+      timer = setTimeout(advanceSlide, s.dur);
     }
-
-    timer = setTimeout(() => {
-      if (!active || videoOpen) return;
-      if (idx + 1 < SLIDES.length) renderSlide(idx + 1);
-      else finish();
-    }, s.dur);
   }
 
   function start(cb) {
