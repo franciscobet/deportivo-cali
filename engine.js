@@ -722,6 +722,160 @@ const WorldEngine = (() => {
     return addWetReflector(geo, pos, tintHex, overlayOpacity, 384);
   }
 
+  // ---------- NPCs Articulados y Vivos por Escena ----------
+  let sceneNpcs = [];
+  const npcHeadGeo = new THREE.SphereGeometry(0.16, 10, 8);
+  const npcTorsoGeo = new THREE.BoxGeometry(0.46, 0.62, 0.26);
+  const npcLegGeo = new THREE.BoxGeometry(0.16, 0.72, 0.17);
+  const npcArmGeo = new THREE.BoxGeometry(0.13, 0.54, 0.14);
+  const npcHatGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10);
+  const npcFlagPoleGeo = new THREE.CylinderGeometry(0.02, 0.02, 1.55, 6);
+  const npcFlagGeo = new THREE.PlaneGeometry(0.68, 0.42);
+  const npcSkinMat = new THREE.MeshStandardMaterial({ color: 0xc59a74, roughness: 0.75 });
+  const npcDarkMat = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.8 });
+  const npcPoleMat = new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 0.5, metalness: 0.4 });
+  const npcFlashMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc, transparent: true, opacity: 0.0 });
+  const npcSharedGeos = new Set([npcHeadGeo, npcTorsoGeo, npcLegGeo, npcArmGeo, npcHatGeo, npcFlagPoleGeo, npcFlagGeo]);
+  const npcMatCache = new Map();
+  const npcSharedMats = new Set([npcSkinMat, npcDarkMat, npcPoleMat, npcFlashMat]);
+
+  function getNpcMat(hex, opts = {}) {
+    const k = `${hex}_${opts.rough || 0.75}_${opts.double ? 1 : 0}`;
+    if (!npcMatCache.has(k)) {
+      const m = new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: opts.rough !== undefined ? opts.rough : 0.75,
+        metalness: 0.05,
+        side: opts.double ? THREE.DoubleSide : THREE.FrontSide,
+      });
+      npcMatCache.set(k, m);
+      npcSharedMats.add(m);
+    }
+    return npcMatCache.get(k);
+  }
+
+  const NPC_ROLES = {
+    fan_cali:    { coat: 0x1a7842, pants: 0x1e2422, hat: false, flag: 0x2eb866 },
+    fan_cali_w:  { coat: 0xe6e0d2, pants: 0x185432, hat: false, flag: 0x1a7842 },
+    fan_boca:    { coat: 0x19386b, pants: 0x161b29, hat: false, flag: 0xe8b423 },
+    fan_palm:    { coat: 0x145a32, pants: 0xdfe4df, hat: false, flag: 0x27ae60 },
+    suit:        { coat: 0x232220, pants: 0x17171a, hat: true,  hatColor: 0x1a1816 },
+    suit_brown:  { coat: 0x453528, pants: 0x1f1b17, hat: true,  hatColor: 0x2d231b },
+    police:      { coat: 0x1c2b45, pants: 0x141d2e, hat: true,  hatColor: 0x111a2b },
+    guard:       { coat: 0x3b4233, pants: 0x22261e, hat: true,  hatColor: 0x282d22 },
+    inmate:      { coat: 0x6e6a64, pants: 0x4c4a46, hat: false },
+    press:       { coat: 0x5c5144, pants: 0x252422, hat: false, camera: true },
+    player_cali: { coat: 0x1e8a4c, pants: 0xe8e4dc, hat: false },
+    player_opp:  { coat: 0xc93b32, pants: 0x1b1c20, hat: false },
+  };
+
+  function spawnNpc(opts) {
+    const role = NPC_ROLES[opts.role] || NPC_ROLES.suit;
+    const root = new THREE.Group();
+    const scale = opts.scale || (0.94 + Math.random() * 0.14);
+    root.scale.setScalar(scale);
+
+    const torso = new THREE.Mesh(npcTorsoGeo, getNpcMat(role.coat));
+    torso.position.y = 1.03;
+    torso.castShadow = true;
+    root.add(torso);
+
+    const head = new THREE.Mesh(npcHeadGeo, npcSkinMat);
+    head.position.y = 1.50;
+    head.castShadow = true;
+    root.add(head);
+
+    if (role.hat) {
+      const hat = new THREE.Mesh(npcHatGeo, getNpcMat(role.hatColor || 0x1a1816));
+      hat.position.y = 1.63;
+      root.add(hat);
+    }
+
+    const legL = new THREE.Group();
+    legL.position.set(-0.11, 0.72, 0);
+    const legLMesh = new THREE.Mesh(npcLegGeo, getNpcMat(role.pants));
+    legLMesh.position.y = -0.36;
+    legL.add(legLMesh);
+    root.add(legL);
+
+    const legR = new THREE.Group();
+    legR.position.set(0.11, 0.72, 0);
+    const legRMesh = new THREE.Mesh(npcLegGeo, getNpcMat(role.pants));
+    legRMesh.position.y = -0.36;
+    legR.add(legRMesh);
+    root.add(legR);
+
+    const armL = new THREE.Group();
+    armL.position.set(-0.29, 1.30, 0);
+    const armLMesh = new THREE.Mesh(npcArmGeo, getNpcMat(role.coat));
+    armLMesh.position.y = -0.25;
+    armL.add(armLMesh);
+    root.add(armL);
+
+    const armR = new THREE.Group();
+    armR.position.set(0.29, 1.30, 0);
+    const armRMesh = new THREE.Mesh(npcArmGeo, getNpcMat(role.coat));
+    armRMesh.position.y = -0.25;
+    armR.add(armRMesh);
+    root.add(armR);
+
+    let flag = null;
+    if (opts.withFlag && role.flag) {
+      const pole = new THREE.Mesh(npcFlagPoleGeo, npcPoleMat);
+      pole.position.set(0.05, 0.32, 0.08);
+      flag = new THREE.Mesh(npcFlagGeo, getNpcMat(role.flag, { double: true, rough: 0.9 }));
+      flag.position.set(0.38, 0.85, 0.08);
+      pole.add(flag);
+      armR.add(pole);
+    }
+
+    let flashMesh = null;
+    if (role.camera) {
+      flashMesh = new THREE.Mesh(flashGeo, npcFlashMat.clone());
+      flashMesh.position.set(0, 1.32, 0.42);
+      flashMesh.scale.setScalar(0.55);
+      root.add(flashMesh);
+    }
+
+    const startX = opts.x || 0;
+    const startY = opts.y || 0.14;
+    const startZ = opts.z || 0;
+    root.position.set(startX, startY, startZ);
+    root.rotation.y = opts.yaw !== undefined ? opts.yaw : Math.random() * Math.PI * 2;
+    fxGroup.add(root);
+
+    sceneNpcs.push({
+      root, torso, head, legL, legR, armL, armR, flag, flashMesh,
+      behavior: opts.behavior || 'idle',
+      phase: Math.random() * Math.PI * 2,
+      speed: opts.speed || (1.6 + Math.random() * 1.1),
+      ax: startX, az: startZ,
+      bx: opts.bx !== undefined ? opts.bx : startX,
+      bz: opts.bz !== undefined ? opts.bz : startZ,
+      y: startY,
+      baseYaw: root.rotation.y,
+      t: Math.random(),
+      dir: Math.random() > 0.5 ? 1 : -1,
+      nextFlash: 1.5 + Math.random() * 4.5,
+      flashLife: 0,
+    });
+  }
+
+  function spawnNpcLine(role, count, x0, z0, x1, z1, y, behavior, lookYaw, flagEvery = 0) {
+    for (let i = 0; i < count; i++) {
+      const f = count === 1 ? 0.5 : i / (count - 1);
+      const x = x0 + (x1 - x0) * f + (Math.random() - 0.5) * 0.9;
+      const z = z0 + (z1 - z0) * f + (Math.random() - 0.5) * 0.9;
+      spawnNpc({
+        role: Array.isArray(role) ? role[i % role.length] : role,
+        x, y, z,
+        yaw: lookYaw !== undefined ? lookYaw + (Math.random() - 0.5) * 0.35 : undefined,
+        behavior,
+        withFlag: flagEvery > 0 && i % flagEvery === 0,
+      });
+    }
+  }
+
   function spawnLivingWorld(key) {
     if (key === 'torre') {
       // Reflejo real en el Río Cali + charco lluvioso frente a la Torre de Cali
@@ -732,31 +886,91 @@ const WorldEngine = (() => {
       spawnTrafficCar('x', 39.5, 0.15, -62, 62, 11, -1, 1);
       spawnTrafficCar('x', 13, 0.15, -56, 56, 9, 1, 2);
       spawnTrafficCar('z', 0, 0.9, -4, 48, 10, 1, 3);
+      // Escoltas, ejecutivos y peatones nocturnos
+      spawnNpc({ role: 'suit', x: -6, y: 0.15, z: 32, bx: 10, bz: 32, behavior: 'patrol', speed: 1.9 });
+      spawnNpc({ role: 'suit_brown', x: 14, y: 0.15, z: 33, bx: -8, bz: 33, behavior: 'patrol', speed: 1.6 });
+      spawnNpc({ role: 'suit', x: -16, y: 0.15, z: 16, bx: -16, bz: 29, behavior: 'patrol', speed: 1.8 });
+      spawnNpc({ role: 'police', x: 18, y: 0.15, z: 34, bx: 30, bz: 34, behavior: 'patrol', speed: 1.5 });
+      spawnNpcLine(['suit', 'suit_brown'], 4, -8, 15, 6, 15, 0.15, 'talk', Math.PI);
+      spawnNpc({ role: 'press', x: 9, y: 0.15, z: 18, yaw: -2.4, behavior: 'idle' });
+      spawnNpc({ role: 'press', x: 11, y: 0.15, z: 17, yaw: -2.1, behavior: 'idle' });
+      spawnNpcLine(['fan_cali', 'suit'], 4, -22, 34, -12, 34, 0.15, 'idle', 0);
     } else if (key === 'fiscalia') {
       // Charco pluvial frente a las escalinatas reflejando sirenas rojas/azules y columnas
       addRainPuddle(14.5, 7.5, [0, 0.345, 13.0], 0x3e424a, 0.36);
+      // Policía, prensa con flashes y abogados frente a la Fiscalía
+      spawnNpc({ role: 'police', x: -11, y: 0.25, z: 14, bx: -2, bz: 14, behavior: 'patrol', speed: 1.7 });
+      spawnNpc({ role: 'police', x: 11, y: 0.25, z: 14, bx: 2, bz: 14, behavior: 'patrol', speed: 1.6 });
+      spawnNpc({ role: 'police', x: -6, y: 0.25, z: 8, yaw: 0, behavior: 'idle' });
+      spawnNpc({ role: 'police', x: 6, y: 0.25, z: 8, yaw: 0, behavior: 'idle' });
+      spawnNpcLine(['press', 'press', 'press'], 3, -4, 17, 4, 17, 0.25, 'idle', Math.PI);
+      spawnNpcLine(['suit', 'suit_brown', 'suit'], 5, -9, 10, 9, 10, 0.25, 'talk', Math.PI * 0.1);
     } else if (key === 'palmaseca') {
       addRainPuddle(6.2, 22.0, [0, 0.30, 82.0], 0x4a3d30, 0.42);
       spawnTrafficCar('z', -3.2, 0.25, 58, 112, 11, -1, 2);
       spawnTrafficCar('z', 3.2, 0.25, 58, 112, 12, 1, 0);
       spawnCrowdFlashes(27, 44, 1.24, 0.94, 4, 21, 34);
+      // Jugadores en cancha, hinchada con banderas y prensa
+      spawnNpc({ role: 'player_cali', x: -10, y: 0.18, z: -6, bx: 8, bz: -4, behavior: 'patrol', speed: 3.1 });
+      spawnNpc({ role: 'player_cali', x: 12, y: 0.18, z: 5, bx: -6, bz: 6, behavior: 'patrol', speed: 2.9 });
+      spawnNpc({ role: 'player_opp', x: -4, y: 0.18, z: 1, bx: 10, bz: 3, behavior: 'patrol', speed: 3.2 });
+      spawnNpc({ role: 'player_opp', x: 6, y: 0.18, z: -8, bx: -8, bz: -2, behavior: 'patrol', speed: 3.0 });
+      spawnNpcLine(['fan_cali', 'fan_cali_w'], 8, -16, 15, 16, 15, 0.18, 'cheer', Math.PI, 2);
+      spawnNpcLine(['fan_cali_w', 'fan_cali'], 6, -14, -15, 14, -15, 0.18, 'cheer', 0, 3);
+      spawnNpc({ role: 'press', x: -18, y: 0.18, z: 8, yaw: 1.2, behavior: 'idle' });
+      spawnNpc({ role: 'press', x: 18, y: 0.18, z: -6, yaw: -1.8, behavior: 'idle' });
     } else if (key === 'pascual') {
       addRainPuddle(18.0, 5.5, [0, 0.06, 57.5], 0x453e36, 0.42);
       spawnTrafficCar('x', 56, 0.15, -54, 54, 11, 1, 1);
       spawnTrafficCar('x', 60, 0.15, -54, 54, 10, -1, 0);
       spawnCrowdFlashes(30, 45, 1.24, 0.93, 3.5, 18, 32);
+      // Plantel, prensa y socios celebrando
+      spawnNpc({ role: 'player_cali', x: -12, y: 0.18, z: -4, bx: 6, bz: -2, behavior: 'patrol', speed: 3.0 });
+      spawnNpc({ role: 'player_cali', x: 10, y: 0.18, z: 6, bx: -8, bz: 4, behavior: 'patrol', speed: 2.8 });
+      spawnNpc({ role: 'player_opp', x: 0, y: 0.18, z: -7, bx: 12, bz: 0, behavior: 'patrol', speed: 3.1 });
+      spawnNpc({ role: 'player_opp', x: -8, y: 0.18, z: 7, bx: 8, bz: -3, behavior: 'patrol', speed: 2.9 });
+      spawnNpcLine(['fan_cali', 'fan_cali_w'], 8, -15, 14, 15, 14, 0.18, 'cheer', Math.PI, 2);
+      spawnNpcLine(['suit', 'suit_brown'], 3, -4, 12, 4, 12, 0.18, 'talk', Math.PI);
+      spawnNpc({ role: 'press', x: -16, y: 0.18, z: 9, yaw: 1.3, behavior: 'idle' });
+      spawnNpc({ role: 'press', x: 16, y: 0.18, z: 9, yaw: -1.3, behavior: 'idle' });
     } else if (key === 'bombonera') {
       spawnTrafficCar('z', 41, 0.15, -36, 36, 9, 1, 0);
       spawnCrowdFlashes(22, 38, 1.28, 0.96, 4, 25, 36, Math.PI * 0.30, Math.PI * 1.70);
+      spawnNpc({ role: 'player_cali', x: -8, y: 0.18, z: -3, bx: 9, bz: 2, behavior: 'patrol', speed: 3.1 });
+      spawnNpc({ role: 'player_opp', x: 8, y: 0.18, z: 4, bx: -7, bz: -4, behavior: 'patrol', speed: 3.0 });
+      spawnNpcLine(['fan_boca', 'fan_boca', 'fan_cali'], 8, -14, 13, 14, 13, 0.18, 'cheer', Math.PI, 2);
+      spawnNpcLine(['fan_boca'], 5, -12, -13, 12, -13, 0.18, 'cheer', 0, 2);
+      spawnNpc({ role: 'police', x: -16, y: 0.18, z: 6, bx: -16, bz: -6, behavior: 'patrol', speed: 1.6 });
+      spawnNpc({ role: 'press', x: 15, y: 0.18, z: 6, yaw: -1.9, behavior: 'idle' });
     } else if (key === 'saopaulo') {
       spawnTrafficCar('x', 50, 0.15, -48, 48, 11, -1, 2);
       spawnCrowdFlashes(26, 42, 1.22, 0.92, 4, 19, 30);
+      spawnNpc({ role: 'player_cali', x: -10, y: 0.18, z: -5, bx: 10, bz: 1, behavior: 'patrol', speed: 3.0 });
+      spawnNpc({ role: 'player_opp', x: 9, y: 0.18, z: 5, bx: -9, bz: -2, behavior: 'patrol', speed: 3.2 });
+      spawnNpcLine(['fan_palm', 'fan_cali_w', 'fan_palm'], 8, -14, 14, 14, 14, 0.18, 'cheer', Math.PI, 2);
+      spawnNpcLine(['fan_cali', 'fan_palm'], 5, -12, -14, 12, -14, 0.18, 'cheer', 0, 2);
+      spawnNpc({ role: 'press', x: -15, y: 0.18, z: 7, yaw: 1.4, behavior: 'idle' });
+      spawnNpc({ role: 'press', x: 15, y: 0.18, z: 7, yaw: -1.4, behavior: 'idle' });
     } else if (key === 'cayzedo') {
       addRainPuddle(14.0, 4.2, [-4, 0.04, 24.0], 0x4b3d2d, 0.42);
       spawnTrafficCar('x', 24, 0.12, -44, 44, 8, 1, 3);
       spawnTrafficCar('z', -24, 0.12, -44, 44, 7.5, -1, 0);
+      // Socios fundadores, transeúntes y asamblea en la Plaza de Cayzedo
+      spawnNpcLine(['suit', 'suit_brown'], 5, -8, 6, 8, 6, 0.14, 'talk', Math.PI);
+      spawnNpcLine(['fan_cali_w', 'suit', 'fan_cali'], 4, -7, -6, 7, -6, 0.14, 'talk', 0);
+      spawnNpc({ role: 'suit', x: -14, y: 0.14, z: 14, bx: 14, bz: 14, behavior: 'patrol', speed: 1.5 });
+      spawnNpc({ role: 'suit_brown', x: 14, y: 0.14, z: -12, bx: -14, bz: -12, behavior: 'patrol', speed: 1.4 });
+      spawnNpc({ role: 'fan_cali', x: -15, y: 0.14, z: -8, bx: -15, bz: 12, behavior: 'patrol', speed: 1.6 });
+      spawnNpc({ role: 'press', x: 10, y: 0.14, z: 12, yaw: -2.2, behavior: 'idle' });
     } else if (key === 'carcel') {
       addRainPuddle(11.0, 7.5, [0, 0.27, 4.0], 0x383a3e, 0.42);
+      // Guardias patrullando y siluetas de internos en el patio
+      spawnNpc({ role: 'guard', x: -12, y: 0.22, z: 10, bx: 12, bz: 10, behavior: 'patrol', speed: 1.7 });
+      spawnNpc({ role: 'guard', x: 12, y: 0.22, z: -8, bx: -12, bz: -8, behavior: 'patrol', speed: 1.6 });
+      spawnNpc({ role: 'police', x: -14, y: 0.22, z: -6, bx: -14, bz: 8, behavior: 'patrol', speed: 1.5 });
+      spawnNpcLine(['inmate'], 5, -9, 2, 9, 2, 0.22, 'idle', Math.PI * 0.2);
+      spawnNpc({ role: 'inmate', x: -5, y: 0.22, z: -4, yaw: 0.5, behavior: 'talk' });
+      spawnNpc({ role: 'inmate', x: -3.5, y: 0.22, z: -3.8, yaw: -2.4, behavior: 'talk' });
     }
   }
 
@@ -2059,6 +2273,56 @@ const WorldEngine = (() => {
         if (fl.nextPop <= 0) {
           fl.life = 1.0;
           fl.nextPop = 1.6 + Math.random() * 5.2;
+        }
+      }
+    }
+
+    // Animación viva de NPCs (patrulla, hinchada con banderas, charla, prensa)
+    const gloryBoost = (cutscene.active && cutscene.tone === 'glory');
+    for (const npc of sceneNpcs) {
+      const ph = elapsed * 2.1 + npc.phase;
+      if (npc.behavior === 'patrol') {
+        const dist = Math.hypot(npc.bx - npc.ax, npc.bz - npc.az) || 1;
+        npc.t += (npc.speed / dist) * dt * npc.dir;
+        if (npc.t >= 1) { npc.t = 1; npc.dir = -1; }
+        else if (npc.t <= 0) { npc.t = 0; npc.dir = 1; }
+        const nx = npc.ax + (npc.bx - npc.ax) * npc.t;
+        const nz = npc.az + (npc.bz - npc.az) * npc.t;
+        npc.root.position.set(nx, npc.y + Math.abs(Math.sin(ph * 2.4)) * 0.04, nz);
+        const targetYaw = Math.atan2((npc.bx - npc.ax) * npc.dir, (npc.bz - npc.az) * npc.dir);
+        npc.root.rotation.y = targetYaw;
+        const swing = Math.sin(ph * 2.4) * (npc.speed > 2.5 ? 0.62 : 0.36);
+        npc.legL.rotation.x = swing;
+        npc.legR.rotation.x = -swing;
+        npc.armL.rotation.x = -swing * 0.85;
+        npc.armR.rotation.x = swing * 0.85;
+      } else if (npc.behavior === 'cheer' || (gloryBoost && npc.flag)) {
+        const bounce = Math.abs(Math.sin(ph * 2.0 + npc.phase));
+        npc.root.position.y = npc.y + bounce * (gloryBoost ? 0.22 : 0.12);
+        npc.armL.rotation.x = -2.35 + Math.sin(ph * 3.1) * 0.32;
+        npc.armR.rotation.x = -2.45 + Math.cos(ph * 2.9) * 0.35;
+        npc.armL.rotation.z = -0.25;
+        npc.armR.rotation.z = 0.25;
+        if (npc.flag) npc.flag.rotation.y = Math.sin(ph * 4.5) * 0.48;
+      } else if (npc.behavior === 'talk') {
+        npc.head.rotation.y = Math.sin(ph * 0.9) * 0.24;
+        npc.armR.rotation.x = -0.45 + Math.sin(ph * 1.9) * 0.22;
+        npc.armL.rotation.x = -0.15 + Math.cos(ph * 1.4) * 0.12;
+        npc.torso.rotation.y = Math.sin(ph * 0.55) * 0.08;
+      } else {
+        npc.head.rotation.y = Math.sin(ph * 0.48) * 0.16;
+        npc.torso.position.y = 1.03 + Math.sin(ph * 0.9) * 0.014;
+      }
+      if (npc.flashMesh) {
+        if (npc.flashLife > 0) {
+          npc.flashLife -= dt * 5.0;
+          npc.flashMesh.material.opacity = Math.max(0, npc.flashLife);
+        } else {
+          npc.nextFlash -= dt * (gloryBoost ? 3.2 : 1.0);
+          if (npc.nextFlash <= 0) {
+            npc.flashLife = 1.0;
+            npc.nextFlash = 2.0 + Math.random() * 5.0;
+          }
         }
       }
     }

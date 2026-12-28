@@ -5,11 +5,26 @@ let S = null;
 const $ = id => document.getElementById(id);
 const clamp = v => Math.max(0, Math.min(100, v));
 
-// ---------- Sintetizador Ambiental Noir (Web Audio, opcional) ----------
+// ---------- Sintetizador Ambiental Noir (Web Audio reactivo por escena) ----------
 const NoirAudio = (() => {
   let ctx = null;
   let master = null;
+  let rainGain = null;
+  let crowdGain = null;
+  let sirenGain = null;
+  let currentPlace = 'torre';
   let enabled = false;
+
+  const SCENE_AUDIO = {
+    torre:     { rain: 0.22, crowd: 0.00, siren: 0.012 },
+    fiscalia:  { rain: 0.20, crowd: 0.00, siren: 0.032 },
+    carcel:    { rain: 0.24, crowd: 0.00, siren: 0.028 },
+    cayzedo:   { rain: 0.12, crowd: 0.03, siren: 0.000 },
+    pascual:   { rain: 0.06, crowd: 0.20, siren: 0.000 },
+    palmaseca: { rain: 0.06, crowd: 0.24, siren: 0.000 },
+    bombonera: { rain: 0.05, crowd: 0.26, siren: 0.000 },
+    saopaulo:  { rain: 0.06, crowd: 0.22, siren: 0.000 },
+  };
 
   function init() {
     if (ctx) return;
@@ -20,34 +35,82 @@ const NoirAudio = (() => {
     master.gain.value = 0.0;
     master.connect(ctx.destination);
 
-    // Lluvia / estática vinilo suave (ruido filtrado)
-    const bufSize = ctx.sampleRate * 2;
+    // 1. Ruido base compartido (lluvia / estática vinilo 35mm)
+    const bufSize = ctx.sampleRate * 3;
     const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
     const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuf;
-    noise.loop = true;
+    let last = 0;
+    for (let i = 0; i < bufSize; i++) {
+      const white = Math.random() * 2 - 1;
+      // Ligeramente más cálido para lluvia y estadio
+      last = (last + 0.06 * white) / 1.06;
+      data[i] = (white * 0.35 + last * 0.65) * 0.5;
+    }
 
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 950;
-    filter.Q.value = 0.7;
-
-    const rainGain = ctx.createGain();
+    const rainSrc = ctx.createBufferSource();
+    rainSrc.buffer = noiseBuf;
+    rainSrc.loop = true;
+    const rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = 'bandpass';
+    rainFilter.frequency.value = 1050;
+    rainFilter.Q.value = 0.65;
+    rainGain = ctx.createGain();
     rainGain.gain.value = 0.14;
-    noise.connect(filter);
-    filter.connect(rainGain);
+    rainSrc.connect(rainFilter);
+    rainFilter.connect(rainGain);
     rainGain.connect(master);
-    noise.start();
+    rainSrc.start();
 
-    // Drone grave cinematográfico (acorde menor oscuro estilo Mafia III)
+    // 2. Murmullo / rugido de estadio modulado por LFO lento
+    const crowdSrc = ctx.createBufferSource();
+    crowdSrc.buffer = noiseBuf;
+    crowdSrc.loop = true;
+    const crowdFilter = ctx.createBiquadFilter();
+    crowdFilter.type = 'bandpass';
+    crowdFilter.frequency.value = 390;
+    crowdFilter.Q.value = 0.55;
+    crowdGain = ctx.createGain();
+    crowdGain.gain.value = 0.0;
+    const crowdLfo = ctx.createOscillator();
+    crowdLfo.frequency.value = 0.16;
+    const crowdLfoGain = ctx.createGain();
+    crowdLfoGain.gain.value = 0.045;
+    crowdLfo.connect(crowdLfoGain);
+    crowdLfoGain.connect(crowdGain.gain);
+    crowdLfo.start();
+    crowdSrc.connect(crowdFilter);
+    crowdFilter.connect(crowdGain);
+    crowdGain.connect(master);
+    crowdSrc.start();
+
+    // 3. Sirena policial lejana (Fiscalía / Cárcel / redadas)
+    const sirenOsc = ctx.createOscillator();
+    sirenOsc.type = 'sine';
+    sirenOsc.frequency.value = 690;
+    const sirenLfo = ctx.createOscillator();
+    sirenLfo.frequency.value = 0.42;
+    const sirenLfoGain = ctx.createGain();
+    sirenLfoGain.gain.value = 140;
+    sirenLfo.connect(sirenLfoGain);
+    sirenLfoGain.connect(sirenOsc.frequency);
+    const sirenLp = ctx.createBiquadFilter();
+    sirenLp.type = 'lowpass';
+    sirenLp.frequency.value = 880;
+    sirenGain = ctx.createGain();
+    sirenGain.gain.value = 0.0;
+    sirenOsc.connect(sirenLp);
+    sirenLp.connect(sirenGain);
+    sirenGain.connect(master);
+    sirenOsc.start();
+    sirenLfo.start();
+
+    // 4. Drone grave cinematográfico (acorde menor oscuro estilo Mafia III)
     [55, 82.41, 130.81].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       osc.type = i === 0 ? 'sine' : 'triangle';
       osc.frequency.value = freq;
       const g = ctx.createGain();
-      g.gain.value = i === 0 ? 0.16 : 0.04;
+      g.gain.value = i === 0 ? 0.15 : 0.038;
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = 240;
@@ -56,6 +119,22 @@ const NoirAudio = (() => {
       g.connect(master);
       osc.start();
     });
+
+    applyPlaceMix(currentPlace);
+  }
+
+  function applyPlaceMix(placeKey) {
+    if (!ctx || !rainGain) return;
+    const mix = SCENE_AUDIO[placeKey] || SCENE_AUDIO.torre;
+    const t = ctx.currentTime;
+    rainGain.gain.setTargetAtTime(mix.rain, t, 0.55);
+    crowdGain.gain.setTargetAtTime(mix.crowd, t, 0.75);
+    sirenGain.gain.setTargetAtTime(mix.siren, t, 0.65);
+  }
+
+  function setSceneAmbience(placeKey) {
+    currentPlace = placeKey || currentPlace;
+    if (ctx) applyPlaceMix(currentPlace);
   }
 
   function toggle() {
@@ -63,7 +142,8 @@ const NoirAudio = (() => {
     if (!ctx) return false;
     if (ctx.state === 'suspended') ctx.resume();
     enabled = !enabled;
-    master.gain.setTargetAtTime(enabled ? 0.45 : 0.0, ctx.currentTime, 0.25);
+    master.gain.setTargetAtTime(enabled ? 0.48 : 0.0, ctx.currentTime, 0.25);
+    if (enabled) applyPlaceMix(currentPlace);
     return enabled;
   }
 
@@ -78,7 +158,7 @@ const NoirAudio = (() => {
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 420;
-    g.gain.setValueAtTime(0.08, now);
+    g.gain.setValueAtTime(0.085, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
     osc.connect(lp);
     lp.connect(g);
@@ -87,15 +167,55 @@ const NoirAudio = (() => {
     osc.stop(now + 0.6);
   }
 
+  function playShotCut() {
+    if (!enabled || !ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(115, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  function playWhistle() {
+    if (!enabled || !ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoG = ctx.createGain();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2680, now);
+    lfo.frequency.value = 34;
+    lfoG.gain.value = 95;
+    lfo.connect(lfoG);
+    lfoG.connect(osc.frequency);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.032, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 0.45);
+    lfo.stop(now + 0.45);
+  }
+
   function playCutsceneCue(tone = 'clean') {
     if (!enabled || !ctx) return;
     const now = ctx.currentTime;
     const palettes = {
-      glory:    { notes: [146.83, 220.0, 293.66, 369.99], type: 'triangle', dur: 2.8, cutoff: 760 },
-      clean:    { notes: [130.81, 196.0, 246.94],         type: 'triangle', dur: 2.5, cutoff: 540 },
-      dark:     { notes: [55.0, 77.78, 103.83],           type: 'sawtooth', dur: 3.1, cutoff: 340 },
-      raid:     { notes: [65.41, 92.50, 123.47],          type: 'sawtooth', dur: 2.8, cutoff: 480 },
-      betrayal: { notes: [73.42, 110.0, 130.81],          type: 'sine',     dur: 3.0, cutoff: 380 },
+      glory:    { notes: [146.83, 220.0, 293.66, 369.99], type: 'triangle', dur: 3.1, cutoff: 820 },
+      clean:    { notes: [130.81, 196.0, 246.94],         type: 'triangle', dur: 2.6, cutoff: 580 },
+      dark:     { notes: [55.0, 77.78, 103.83],           type: 'sawtooth', dur: 3.3, cutoff: 340 },
+      raid:     { notes: [65.41, 92.50, 123.47],          type: 'sawtooth', dur: 3.0, cutoff: 520 },
+      betrayal: { notes: [73.42, 110.0, 130.81],          type: 'sine',     dur: 3.2, cutoff: 390 },
     };
     const p = palettes[tone] || palettes.clean;
     p.notes.forEach((freq, idx) => {
@@ -110,7 +230,7 @@ const NoirAudio = (() => {
       lp.type = 'lowpass';
       lp.frequency.value = p.cutoff;
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(idx === 0 ? 0.14 : 0.055, now + 0.35);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.15 : 0.06, now + 0.35);
       g.gain.exponentialRampToValueAtTime(0.001, now + p.dur);
       osc.connect(lp);
       lp.connect(g);
@@ -118,9 +238,17 @@ const NoirAudio = (() => {
       osc.start(now);
       osc.stop(now + p.dur + 0.08);
     });
+    if (tone === 'glory') {
+      setTimeout(playWhistle, 180);
+    } else if (tone === 'raid' && sirenGain) {
+      sirenGain.gain.setTargetAtTime(0.055, now, 0.2);
+      setTimeout(() => applyPlaceMix(currentPlace), 3200);
+    } else if (tone === 'dark') {
+      playShotCut();
+    }
   }
 
-  return { toggle, sting, playCutsceneCue, isEnabled: () => enabled };
+  return { toggle, sting, playCutsceneCue, playShotCut, playWhistle, setSceneAmbience, isEnabled: () => enabled };
 })();
 
 // ---------- Estado y renderizado ----------
@@ -244,6 +372,7 @@ function runCutscene(cine, onFinish) {
         ov.classList.remove('cut-flash');
         void ov.offsetWidth;
         ov.classList.add('cut-flash');
+        NoirAudio.playShotCut();
       }
     }
   );
@@ -270,6 +399,7 @@ function renderNode(changed) {
   const targetMode = (currentMode === 'fp' || currentMode === 'tp') ? currentMode : 'tp';
   const place = WorldEngine.flyTo(n.place, { mode: targetMode });
   $('scene-select').value = n.place;
+  NoirAudio.setSceneAmbience(n.place);
   syncStreetViewButton(place);
   syncCameraUI();
 
@@ -316,6 +446,7 @@ function renderEnd() {
   WorldEngine.setStreetView(false);
   const place = WorldEngine.flyTo(e.place, { mode: 'orbit', instant: true });
   $('scene-select').value = e.place;
+  NoirAudio.setSceneAmbience(e.place);
   syncStreetViewButton(place);
   localStorage.removeItem(SAVE_KEY);
 
@@ -396,6 +527,7 @@ $('btn-sv').onclick = () => {
 
 $('scene-select').onchange = e => {
   const place = WorldEngine.flyTo(e.target.value);
+  NoirAudio.setSceneAmbience(e.target.value);
   syncStreetViewButton(place);
   syncCameraUI();
 };
