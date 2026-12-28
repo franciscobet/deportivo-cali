@@ -1425,14 +1425,22 @@ const PrologueCinema = (() => {
 })();
 
 if ($('btn-prologue')) {
-  $('btn-prologue').onclick = () => PrologueCinema.start(() => $('screen-start').classList.add('active'));
+  $('btn-prologue').onclick = () => PrologueCinema.start(() => {
+    window.location.href = 'azteca-match.html';
+  });
 }
 if ($('btn-new')) {
-  $('btn-new').onclick = () => PrologueCinema.start(newGame);
+  $('btn-new').onclick = () => PrologueCinema.start(() => {
+    window.location.href = 'azteca-match.html?next=game';
+  });
 }
 if ($('btn-prol-skip')) $('btn-prol-skip').onclick = () => PrologueCinema.finish();
 if ($('btn-prol-prev')) $('btn-prol-prev').onclick = () => PrologueCinema.prev();
 if ($('btn-prol-next')) $('btn-prol-next').onclick = () => PrologueCinema.next();
+
+if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('skipPrologue') === '1') {
+  setTimeout(() => newGame(), 80);
+}
 if ($('btn-prol-video')) $('btn-prol-video').onclick = () => PrologueCinema.showVideo('7_ZTP9K83io');
 if ($('btn-prol-back-slides')) $('btn-prol-back-slides').onclick = () => PrologueCinema.hideVideo();
 document.querySelectorAll('[data-yt]').forEach(btn => {

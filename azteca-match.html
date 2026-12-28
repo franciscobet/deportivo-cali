@@ -129,7 +129,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <a href="index.html">← Volver</a>
+      <a id="btn-back-link" href="index.html">← Volver</a>
+      <a id="btn-continue-story" href="index.html?skipPrologue=1" style="display:none;color:#14120c;background:#f5cf72;border-color:#f5cf72;font-weight:700;">Continuar historia →</a>
       <div>
         <div class="title">Tlachtli · Juego Azteca (1 + 20 NPCs)</div>
       </div>
@@ -847,6 +848,10 @@
       requestAnimationFrame(loop);
     }
 
+    if (new URLSearchParams(window.location.search).get('next') === 'game') {
+      const btnCont = document.getElementById('btn-continue-story');
+      if (btnCont) btnCont.style.display = 'inline-block';
+    }
     showBanner('TLACHTLI · 1 PROTAGONISTA + 20 NPCs');
     requestAnimationFrame(loop);
   })();
