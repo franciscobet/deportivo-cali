@@ -493,6 +493,7 @@ function renderNode(changed) {
   const place = WorldEngine.flyTo(n.place, { mode: targetMode });
   $('scene-select').value = n.place;
   NoirAudio.setSceneAmbience(n.place);
+  if (typeof OpenWorld !== 'undefined') OpenWorld.enterDistrict(n.place);
   syncStreetViewButton(place);
   syncCameraUI();
 
@@ -914,6 +915,7 @@ function openNpcDialogue(role, advance = false) {
     syncAudioButton(NoirAudio.enable());
   }
   const voiceFile = `audio/voices/${role}_${idx}.mp3`;
+  if (typeof OpenWorld !== 'undefined') OpenWorld.recordTalk(role);
   VoiceSystem.playFile(voiceFile, text, { pitch: data.pitch, rate: data.rate, showWave: true });
 }
 
