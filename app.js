@@ -71,15 +71,18 @@ const NoirAudio = (() => {
     crowdFilter.Q.value = 0.55;
     crowdGain = ctx.createGain();
     crowdGain.gain.value = 0.0;
+    const crowdModGain = ctx.createGain();
+    crowdModGain.gain.value = 1.0;
     const crowdLfo = ctx.createOscillator();
     crowdLfo.frequency.value = 0.16;
     const crowdLfoGain = ctx.createGain();
-    crowdLfoGain.gain.value = 0.045;
+    crowdLfoGain.gain.value = 0.22;
     crowdLfo.connect(crowdLfoGain);
-    crowdLfoGain.connect(crowdGain.gain);
+    crowdLfoGain.connect(crowdModGain.gain);
     crowdLfo.start();
     crowdSrc.connect(crowdFilter);
-    crowdFilter.connect(crowdGain);
+    crowdFilter.connect(crowdModGain);
+    crowdModGain.connect(crowdGain);
     crowdGain.connect(master);
     crowdSrc.start();
 
@@ -127,9 +130,9 @@ const NoirAudio = (() => {
     if (!ctx || !rainGain) return;
     const mix = SCENE_AUDIO[placeKey] || SCENE_AUDIO.torre;
     const t = ctx.currentTime;
-    rainGain.gain.setTargetAtTime(mix.rain, t, 0.55);
-    crowdGain.gain.setTargetAtTime(mix.crowd, t, 0.75);
-    sirenGain.gain.setTargetAtTime(mix.siren, t, 0.65);
+    rainGain.gain.setTargetAtTime(mix.rain * 1.45, t, 0.4);
+    crowdGain.gain.setTargetAtTime(mix.crowd * 1.55, t, 0.55);
+    sirenGain.gain.setTargetAtTime(mix.siren * 1.4, t, 0.5);
   }
 
   function setSceneAmbience(placeKey) {
@@ -137,13 +140,26 @@ const NoirAudio = (() => {
     if (ctx) applyPlaceMix(currentPlace);
   }
 
+  function enable() {
+    init();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') ctx.resume();
+    enabled = true;
+    master.gain.setTargetAtTime(0.78, ctx.currentTime, 0.18);
+    applyPlaceMix(currentPlace);
+    return true;
+  }
+
   function toggle() {
     init();
     if (!ctx) return false;
     if (ctx.state === 'suspended') ctx.resume();
     enabled = !enabled;
-    master.gain.setTargetAtTime(enabled ? 0.48 : 0.0, ctx.currentTime, 0.25);
-    if (enabled) applyPlaceMix(currentPlace);
+    master.gain.setTargetAtTime(enabled ? 0.78 : 0.0, ctx.currentTime, 0.18);
+    if (enabled) {
+      applyPlaceMix(currentPlace);
+      sting(false);
+    }
     return enabled;
   }
 
@@ -248,7 +264,7 @@ const NoirAudio = (() => {
     }
   }
 
-  return { toggle, sting, playCutsceneCue, playShotCut, playWhistle, setSceneAmbience, isEnabled: () => enabled };
+  return { enable, toggle, sting, playCutsceneCue, playShotCut, playWhistle, setSceneAmbience, isEnabled: () => enabled };
 })();
 
 // ---------- Estado y renderizado ----------
@@ -476,9 +492,17 @@ function openTree() {
   $('tree-dialog').showModal();
 }
 
+function syncAudioButton(on) {
+  const btn = $('btn-audio');
+  if (!btn) return;
+  btn.classList.toggle('active', on);
+  btn.textContent = on ? 'Audio On' : 'Audio';
+}
+
 function newGame() {
   if (inCutscene) WorldEngine.skipCutscene();
   WorldEngine.setStreetView(false);
+  syncAudioButton(NoirAudio.enable());
   S = { node: 'start', stats: { ...START_STATS }, flags: {}, path: [] };
   save();
   renderNode();
@@ -488,7 +512,11 @@ function newGame() {
 populateSceneSelector();
 
 $('btn-new').onclick = newGame;
-$('btn-continue').onclick = () => { S = JSON.parse(localStorage.getItem(SAVE_KEY)); renderNode(); };
+$('btn-continue').onclick = () => {
+  syncAudioButton(NoirAudio.enable());
+  S = JSON.parse(localStorage.getItem(SAVE_KEY));
+  renderNode();
+};
 $('btn-restart').onclick = newGame;
 $('btn-tree').onclick = openTree;
 $('btn-end-tree').onclick = openTree;
