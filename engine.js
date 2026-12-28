@@ -322,9 +322,9 @@ const WorldEngine = (() => {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.16;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -467,10 +467,10 @@ const WorldEngine = (() => {
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloomPass = new THREE.UnrealBloomPass(
-        new THREE.Vector2(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5)),
-        0.50,  // strength
-        0.48,  // radius
-        0.74   // threshold
+        new THREE.Vector2(Math.floor(window.innerWidth * 0.75), Math.floor(window.innerHeight * 0.75)),
+        0.44,  // strength
+        0.42,  // radius
+        0.78   // threshold
       );
       composer.addPass(bloomPass);
       gradingPass = new THREE.ShaderPass(Mafia3GradingShader);
@@ -536,7 +536,7 @@ const WorldEngine = (() => {
   const keyLight = new THREE.DirectionalLight(0xffa64d, 1.5);
   keyLight.position.set(-40, 50, 35);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.mapSize.set(2048, 2048);
   keyLight.shadow.camera.near = 5;
   keyLight.shadow.camera.far = 220;
   const d = 80;
@@ -544,7 +544,7 @@ const WorldEngine = (() => {
   keyLight.shadow.camera.right = d;
   keyLight.shadow.camera.top = d;
   keyLight.shadow.camera.bottom = -d;
-  keyLight.shadow.bias = -0.0005;
+  keyLight.shadow.bias = -0.0003;
   scene.add(keyLight);
 
   const rimLight = new THREE.DirectionalLight(0xd92626, 0.6);
@@ -1696,15 +1696,22 @@ const WorldEngine = (() => {
   }
 
   function prepModel(root) {
+    const maxAniso = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4;
     root.traverse(obj => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
         if (obj.material) {
-          if (obj.material.envMapIntensity !== undefined) obj.material.envMapIntensity = 1.25;
+          if (obj.material.envMapIntensity !== undefined) obj.material.envMapIntensity = 1.35;
           if (obj.material.emissive && obj.material.emissiveIntensity !== undefined) {
             obj.material.emissiveIntensity = Math.max(obj.material.emissiveIntensity, 1.35);
           }
+          ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].forEach(k => {
+            if (obj.material[k]) {
+              obj.material[k].anisotropy = maxAniso;
+              obj.material[k].needsUpdate = true;
+            }
+          });
         }
       }
     });

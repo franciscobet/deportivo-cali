@@ -26,16 +26,60 @@ def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+TEX_DIR = os.path.join(SCRIPT_DIR, "textures", "azteca")
+
+
+def load_tex(filename, non_color=False):
+    path = os.path.join(TEX_DIR, filename)
+    if not os.path.exists(path):
+        return None
+    img = bpy.data.images.load(path, check_existing=True)
+    if non_color:
+        img.colorspace_settings.name = 'Non-Color'
+    try:
+        img.pack()
+    except Exception:
+        pass
+    return img
+
+
 def make_mat(name, color=(0.5, 0.5, 0.5), roughness=0.75, metallic=0.0,
-             emission=None, emission_strength=0.0):
+             emission=None, emission_strength=0.0,
+             albedo_tex=None, normal_tex=None, rough_tex=None, normal_strength=1.2):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (color[0], color[1], color[2], 1.0)
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
+
+    if albedo_tex:
+        img = load_tex(albedo_tex, non_color=False)
+        if img:
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+
+    if rough_tex:
+        img = load_tex(rough_tex, non_color=True)
+        if img:
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Roughness"])
+
+    if normal_tex:
+        img = load_tex(normal_tex, non_color=True)
+        if img:
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            nmap = nt.nodes.new("ShaderNodeNormalMap")
+            nmap.inputs["Strength"].default_value = normal_strength
+            nt.links.new(tex.outputs["Color"], nmap.inputs["Color"])
+            nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
     if emission is not None and emission_strength > 0:
         em = bsdf.inputs.get("Emission Color") or bsdf.inputs.get("Emission")
         if em is not None:
@@ -163,7 +207,31 @@ def add_sloped_wall(name, length, y_inner, y_outer, z_bot, z_top, x_center=0.0, 
     return link_obj(obj)
 
 
-def export_glb(filepath):
+def apply_box_uvs(scale=0.12):
+    """Proyección cúbica rápida para que las texturas PBR tileen nítidas."""
+    for obj in bpy.data.objects:
+        if obj.type != 'MESH' or not obj.data.polygons:
+            continue
+        mesh = obj.data
+        uv_layer = mesh.uv_layers.active or mesh.uv_layers.new(name="UVMap")
+        uvs = uv_layer.data
+        sx, sy, sz = obj.scale
+        for poly in mesh.polygons:
+            n = poly.normal
+            ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+            for li in poly.loop_indices:
+                v = mesh.vertices[mesh.loops[li].vertex_index].co
+                px, py, pz = v.x * sx + obj.location.x, v.y * sy + obj.location.y, v.z * sz + obj.location.z
+                if az >= ax and az >= ay:
+                    uvs[li].uv = (px * scale, py * scale)
+                elif ax >= ay:
+                    uvs[li].uv = (py * scale, pz * scale)
+                else:
+                    uvs[li].uv = (px * scale, pz * scale)
+
+
+def export_glb(filepath, uv_scale=0.12):
+    apply_box_uvs(uv_scale)
     bpy.ops.export_scene.gltf(
         filepath=filepath,
         export_format='GLB',
@@ -181,14 +249,37 @@ def export_glb(filepath):
 def build_tlachtli():
     clear_scene()
 
-    m_floor = make_mat("StoneFloor", (0.29, 0.27, 0.22), roughness=0.86)
-    m_moss = make_mat("MossStone", (0.19, 0.26, 0.18), roughness=0.90)
-    m_talud = make_mat("TaludWall", (0.37, 0.31, 0.23), roughness=0.84)
-    m_trim = make_mat("GoldTrim", (0.72, 0.56, 0.26), roughness=0.45, metallic=0.4)
-    m_dark = make_mat("Basalt", (0.11, 0.10, 0.09), roughness=0.82)
-    m_jade_glow = make_mat("JadeRing", (0.16, 0.78, 0.48), roughness=0.35, emission=(0.18, 0.88, 0.52), emission_strength=2.2)
-    m_crim_glow = make_mat("ObsidianRing", (0.75, 0.18, 0.18), roughness=0.35, emission=(0.90, 0.24, 0.20), emission_strength=2.2)
-    m_fire = make_mat("FireEmber", (1.0, 0.56, 0.12), roughness=0.4, emission=(1.0, 0.52, 0.10), emission_strength=5.5)
+    m_floor = make_mat(
+        "StoneFloor", (0.29, 0.27, 0.22), roughness=0.82,
+        albedo_tex="talud_albedo.png", normal_tex="talud_normal.png", rough_tex="talud_rough.png", normal_strength=1.4
+    )
+    m_moss = make_mat(
+        "MossStone", (0.19, 0.26, 0.18), roughness=0.86,
+        albedo_tex="stone_moss_albedo.png", normal_tex="stone_moss_normal.png", rough_tex="stone_moss_rough.png", normal_strength=1.6
+    )
+    m_talud = make_mat(
+        "TaludWall", (0.37, 0.31, 0.23), roughness=0.84,
+        albedo_tex="talud_albedo.png", normal_tex="talud_normal.png", rough_tex="talud_rough.png", normal_strength=1.8
+    )
+    m_trim = make_mat(
+        "GoldTrim", (0.76, 0.58, 0.22), roughness=0.34, metallic=0.82,
+        albedo_tex="gold_albedo.png", normal_tex="gold_normal.png", rough_tex="gold_rough.png", normal_strength=1.2
+    )
+    m_dark = make_mat(
+        "Basalt", (0.11, 0.10, 0.09), roughness=0.72,
+        albedo_tex="basalt_albedo.png", normal_tex="basalt_normal.png", rough_tex="basalt_rough.png", normal_strength=1.5
+    )
+    m_jade_glow = make_mat(
+        "JadeRing", (0.16, 0.78, 0.48), roughness=0.28, metallic=0.15,
+        albedo_tex="jade_albedo.png", normal_tex="jade_normal.png",
+        emission=(0.18, 0.88, 0.52), emission_strength=2.6
+    )
+    m_crim_glow = make_mat(
+        "ObsidianRing", (0.75, 0.18, 0.18), roughness=0.28, metallic=0.15,
+        albedo_tex="obsidian_albedo.png", normal_tex="obsidian_normal.png",
+        emission=(0.95, 0.26, 0.20), emission_strength=2.6
+    )
+    m_fire = make_mat("FireEmber", (1.0, 0.56, 0.12), roughness=0.4, emission=(1.0, 0.54, 0.12), emission_strength=6.5)
 
     L = 105.0
     W = 68.0
@@ -265,19 +356,24 @@ def build_tlachtli():
 # 2. Guerreros Aztecas (Protagonista + NPCs Jade y Obsidiana)
 # ---------------------------------------------------------------------------
 def build_aztec_warrior(filename, primary_rgb, accent_rgb, plume_rgb,
-                        is_hero=False, glow_accent=False):
+                        is_hero=False, glow_accent=False,
+                        pri_albedo=None, pri_normal=None, acc_albedo=None, acc_normal=None):
     clear_scene()
     s = 1.08 if is_hero else 1.0
 
-    m_skin = make_mat("Skin", (0.58, 0.37, 0.24), roughness=0.68)
-    m_pri = make_mat("PrimaryArmor", primary_rgb, roughness=0.45, metallic=0.25 if is_hero else 0.1)
-    m_acc = make_mat(
-        "Accent", accent_rgb, roughness=0.35, metallic=0.55 if is_hero else 0.2,
-        emission=accent_rgb if glow_accent else None,
-        emission_strength=1.4 if glow_accent else 0.0
+    m_skin = make_mat("Skin", (0.58, 0.37, 0.24), roughness=0.62)
+    m_pri = make_mat(
+        "PrimaryArmor", primary_rgb, roughness=0.38 if is_hero else 0.44, metallic=0.68 if is_hero else 0.22,
+        albedo_tex=pri_albedo, normal_tex=pri_normal, normal_strength=1.3
     )
-    m_plume = make_mat("Plume", plume_rgb, roughness=0.55, emission=plume_rgb if is_hero else None, emission_strength=0.45 if is_hero else 0.0)
-    m_leather = make_mat("Leather", (0.20, 0.13, 0.08), roughness=0.82)
+    m_acc = make_mat(
+        "Accent", accent_rgb, roughness=0.28, metallic=0.72 if is_hero else 0.35,
+        albedo_tex=acc_albedo, normal_tex=acc_normal, normal_strength=1.2,
+        emission=accent_rgb if glow_accent else None,
+        emission_strength=1.15 if glow_accent else 0.0
+    )
+    m_plume = make_mat("Plume", plume_rgb, roughness=0.50, emission=plume_rgb if is_hero else None, emission_strength=0.45 if is_hero else 0.0)
+    m_leather = make_mat("Leather", (0.20, 0.13, 0.08), roughness=0.80, albedo_tex="basalt_albedo.png", normal_tex="basalt_normal.png", normal_strength=0.9)
 
     # Orientación: mirando hacia +X (coincide con Math.atan2(vz, vx) en Three.js)
     # Pies y sandalias (z=0)
@@ -329,7 +425,7 @@ def build_aztec_warrior(filename, primary_rgb, accent_rgb, plume_rgb,
     if is_hero:
         add_box("HeroCape", (0.06 * s, 0.56 * s, 0.92 * s), (-0.26 * s, 0, 1.02 * s), rot=(0, 0.18, 0), mat=m_pri, bevel=0.02)
 
-    export_glb(os.path.join(MODELS_DIR, filename))
+    export_glb(os.path.join(MODELS_DIR, filename), uv_scale=1.6)
 
 
 def main():
@@ -341,6 +437,10 @@ def main():
         plume_rgb=(0.14, 0.86, 0.56),
         is_hero=True,
         glow_accent=True,
+        pri_albedo="gold_albedo.png",
+        pri_normal="gold_normal.png",
+        acc_albedo="gold_albedo.png",
+        acc_normal="gold_normal.png",
     )
     build_aztec_warrior(
         "npc_azteca_jade.glb",
@@ -348,6 +448,10 @@ def main():
         accent_rgb=(0.78, 0.62, 0.26),
         plume_rgb=(0.22, 0.80, 0.52),
         is_hero=False,
+        pri_albedo="jade_albedo.png",
+        pri_normal="jade_normal.png",
+        acc_albedo="gold_albedo.png",
+        acc_normal="gold_normal.png",
     )
     build_aztec_warrior(
         "npc_azteca_obsidiana.glb",
@@ -355,8 +459,12 @@ def main():
         accent_rgb=(0.16, 0.15, 0.16),
         plume_rgb=(0.92, 0.28, 0.22),
         is_hero=False,
+        pri_albedo="obsidian_albedo.png",
+        pri_normal="obsidian_normal.png",
+        acc_albedo="basalt_albedo.png",
+        acc_normal="basalt_normal.png",
     )
-    print("[DONE] Todos los modelos aztecas generados en models/.")
+    print("[DONE] Todos los modelos aztecas PBR generados en models/.")
 
 
 if __name__ == "__main__":
