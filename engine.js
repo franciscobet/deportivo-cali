@@ -1395,6 +1395,7 @@ const WorldEngine = (() => {
     initialized: false,
   };
   const fpKeys = { w: false, a: false, s: false, d: false, shift: false, q: false, e: false };
+  const gpInput = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, sprint: false };
   const FP_FOV = 56;
   const TP_FOV = 54;
   const TP_SPRINT_FOV = 63;
@@ -2130,10 +2131,14 @@ const WorldEngine = (() => {
       }
       animateProtagonist(dt, elapsed, 0, false);
     } else if (isPlayerMode()) {
-      // Giro opcional de cámara con teclado (Q / E)
+      // Giro opcional de cámara con teclado (Q / E) y stick derecho del mando
       if (!isOverlayBlockingInput()) {
         if (fpKeys.q) fpState.targetYaw += dt * 1.65;
         if (fpKeys.e) fpState.targetYaw -= dt * 1.65;
+        if (gpInput.lookX) fpState.targetYaw -= gpInput.lookX * dt * 2.4;
+        if (gpInput.lookY) {
+          fpState.targetPitch = Math.max(-0.68, Math.min(0.78, fpState.targetPitch - gpInput.lookY * dt * 1.6));
+        }
       }
 
       // Rotación suave de cámara
@@ -2141,7 +2146,7 @@ const WorldEngine = (() => {
       fpState.yaw += (fpState.targetYaw - fpState.yaw) * lookAlpha;
       fpState.pitch += (fpState.targetPitch - fpState.pitch) * lookAlpha;
 
-      // Movimiento relativo a la cámara (WASD / Flechas + Shift para correr)
+      // Movimiento relativo a la cámara (WASD / Flechas / Stick izquierdo + Shift/RT/LB para correr)
       let moveF = 0;
       let moveR = 0;
       if (!isOverlayBlockingInput()) {
@@ -2149,14 +2154,18 @@ const WorldEngine = (() => {
         if (fpKeys.s) moveF -= 1;
         if (fpKeys.d) moveR += 1;
         if (fpKeys.a) moveR -= 1;
+        moveF -= gpInput.moveY;
+        moveR += gpInput.moveX;
       }
-      const speed = fpKeys.shift ? 11.4 : 6.4;
+      const isShift = fpKeys.shift || gpInput.sprint;
+      const speed = isShift ? 11.4 : 6.4;
       const mag = Math.hypot(moveF, moveR);
       let desiredVx = 0;
       let desiredVz = 0;
       if (mag > 0) {
-        const nf = moveF / mag;
-        const nr = moveR / mag;
+        const scale = mag > 1 ? 1 / mag : 1;
+        const nf = moveF * scale;
+        const nr = moveR * scale;
         const fwdX = -Math.sin(fpState.yaw);
         const fwdZ = -Math.cos(fpState.yaw);
         const rightX = Math.cos(fpState.yaw);
@@ -2174,7 +2183,7 @@ const WorldEngine = (() => {
       fpState.pos.y = b.y;
 
       const horizSpeed = Math.hypot(fpState.vel.x, fpState.vel.z);
-      const sprinting = fpKeys.shift && horizSpeed > 2.0;
+      const sprinting = isShift && horizSpeed > 2.0;
 
       // Orientación suave del personaje hacia la dirección en que corre (estilo Spider-Man)
       if (horizSpeed > 0.35) {
@@ -2408,6 +2417,13 @@ const WorldEngine = (() => {
       // Hacer que el NPC mire hacia el jugador/cámara al hablar
       best.root.rotation.y = Math.atan2(refX - best.root.position.x, refZ - best.root.position.z);
       return { role: best.role, dist: bestD };
+    },
+    setGamepadInput: (moveX, moveY, lookX, lookY, sprint) => {
+      gpInput.moveX = moveX || 0;
+      gpInput.moveY = moveY || 0;
+      gpInput.lookX = lookX || 0;
+      gpInput.lookY = lookY || 0;
+      gpInput.sprint = Boolean(sprint);
     },
   };
 })();
