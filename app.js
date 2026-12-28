@@ -206,8 +206,18 @@ function runCutscene(cine, onFinish) {
 
   const ov = $('cinema-overlay');
   ov.className = `cinema-overlay active tone-${cine.tone || 'clean'}`;
-  $('cine-stamp').textContent = cine.stamp || 'EXPEDIENTE · CALI';
-  $('cine-subtitle').textContent = cine.subtitle || '';
+  const reelEl = ov.querySelector('.cine-reel');
+  const stampEl = $('cine-stamp');
+  const subEl = $('cine-subtitle');
+  const totalShots = Array.isArray(cine.shots) && cine.shots.length ? cine.shots.length : 1;
+
+  if (reelEl) {
+    reelEl.textContent = totalShots > 1
+      ? `35MM · PLANO 1/${totalShots} · EXPEDIENTE EN CURSO`
+      : '35MM · EXPEDIENTE EN CURSO';
+  }
+  stampEl.textContent = (cine.shots && cine.shots[0] && cine.shots[0].stamp) || cine.stamp || 'EXPEDIENTE · CALI';
+  subEl.textContent = (cine.shots && cine.shots[0] && cine.shots[0].subtitle) || cine.subtitle || '';
   const progEl = $('cine-progress-fill');
   progEl.style.width = '0%';
 
@@ -216,11 +226,25 @@ function runCutscene(cine, onFinish) {
     cine,
     () => {
       inCutscene = false;
-      ov.classList.remove('active');
+      ov.classList.remove('active', 'cut-flash');
       if (onFinish) onFinish();
     },
     pct => {
       progEl.style.width = `${Math.round(pct * 100)}%`;
+    },
+    (shot, idx, count) => {
+      if (reelEl) {
+        reelEl.textContent = count > 1
+          ? `35MM · PLANO ${idx + 1}/${count} · EXPEDIENTE EN CURSO`
+          : '35MM · EXPEDIENTE EN CURSO';
+      }
+      if (shot.stamp || cine.stamp) stampEl.textContent = shot.stamp || cine.stamp;
+      if (shot.subtitle || cine.subtitle) subEl.textContent = shot.subtitle || cine.subtitle;
+      if (idx > 0) {
+        ov.classList.remove('cut-flash');
+        void ov.offsetWidth;
+        ov.classList.add('cut-flash');
+      }
     }
   );
 }

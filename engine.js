@@ -1029,8 +1029,66 @@ const WorldEngine = (() => {
     return a + d * t;
   }
 
-  function animateProtagonist(dt, elapsed, horizSpeed, isSprinting) {
+  function animateProtagonist(dt, elapsed, horizSpeed, isSprinting, cineAnim) {
     const k = Math.min(1, dt * 12);
+    if (cineAnim && cineAnim !== 'idle') {
+      if (cineAnim === 'walk') {
+        horizSpeed = 4.2;
+      } else if (cineAnim === 'celebrate') {
+        const wave = Math.sin(elapsed * 5.2);
+        playerRig.legL.hip.rotation.x += (0 - playerRig.legL.hip.rotation.x) * k;
+        playerRig.legR.hip.rotation.x += (0 - playerRig.legR.hip.rotation.x) * k;
+        playerRig.legL.knee.rotation.x += (0 - playerRig.legL.knee.rotation.x) * k;
+        playerRig.legR.knee.rotation.x += (0 - playerRig.legR.knee.rotation.x) * k;
+        playerRig.armL.shoulder.rotation.x += ((-2.45 + wave * 0.16) - playerRig.armL.shoulder.rotation.x) * k;
+        playerRig.armR.shoulder.rotation.x += ((-2.45 - wave * 0.16) - playerRig.armR.shoulder.rotation.x) * k;
+        playerRig.armL.shoulder.rotation.z += (-0.36 - playerRig.armL.shoulder.rotation.z) * k;
+        playerRig.armR.shoulder.rotation.z += (0.36 - playerRig.armR.shoulder.rotation.z) * k;
+        playerRig.armL.elbow.rotation.x += (-0.28 - playerRig.armL.elbow.rotation.x) * k;
+        playerRig.armR.elbow.rotation.x += (-0.28 - playerRig.armR.elbow.rotation.x) * k;
+        playerRig.torso.rotation.x += (0.09 - playerRig.torso.rotation.x) * k;
+        playerRig.torso.rotation.y += (wave * 0.08 - playerRig.torso.rotation.y) * k;
+        playerRig.body.position.y += (Math.abs(wave) * 0.055 - playerRig.body.position.y) * k;
+        playerRig.head.rotation.y += (Math.sin(elapsed * 1.4) * 0.14 - playerRig.head.rotation.y) * k;
+        playerRig.coatTailL.rotation.x += (0.14 - playerRig.coatTailL.rotation.x) * k;
+        playerRig.coatTailR.rotation.x += (0.14 - playerRig.coatTailR.rotation.x) * k;
+        return;
+      } else if (cineAnim === 'command') {
+        const gesture = Math.sin(elapsed * 2.8);
+        playerRig.legL.hip.rotation.x += (-0.08 - playerRig.legL.hip.rotation.x) * k;
+        playerRig.legR.hip.rotation.x += (0.08 - playerRig.legR.hip.rotation.x) * k;
+        playerRig.armL.shoulder.rotation.x += (0.08 - playerRig.armL.shoulder.rotation.x) * k;
+        playerRig.armR.shoulder.rotation.x += ((-1.05 + gesture * 0.18) - playerRig.armR.shoulder.rotation.x) * k;
+        playerRig.armL.shoulder.rotation.z += (-0.08 - playerRig.armL.shoulder.rotation.z) * k;
+        playerRig.armR.shoulder.rotation.z += (0.14 - playerRig.armR.shoulder.rotation.z) * k;
+        playerRig.armR.elbow.rotation.x += (-0.35 - playerRig.armR.elbow.rotation.x) * k;
+        playerRig.torso.rotation.x += (-0.04 - playerRig.torso.rotation.x) * k;
+        playerRig.torso.rotation.y += (0.12 - playerRig.torso.rotation.y) * k;
+        playerRig.head.rotation.y += (-0.08 + gesture * 0.08 - playerRig.head.rotation.y) * k;
+        return;
+      } else if (cineAnim === 'tense') {
+        const scan = Math.sin(elapsed * 1.9);
+        playerRig.legL.hip.rotation.x += (-0.10 - playerRig.legL.hip.rotation.x) * k;
+        playerRig.legR.hip.rotation.x += (0.10 - playerRig.legR.hip.rotation.x) * k;
+        playerRig.armL.shoulder.rotation.x += (-0.28 - playerRig.armL.shoulder.rotation.x) * k;
+        playerRig.armR.shoulder.rotation.x += (-0.28 - playerRig.armR.shoulder.rotation.x) * k;
+        playerRig.armL.elbow.rotation.x += (-0.52 - playerRig.armL.elbow.rotation.x) * k;
+        playerRig.armR.elbow.rotation.x += (-0.52 - playerRig.armR.elbow.rotation.x) * k;
+        playerRig.torso.rotation.x += (-0.08 - playerRig.torso.rotation.x) * k;
+        playerRig.head.rotation.y += (scan * 0.32 - playerRig.head.rotation.y) * k;
+        return;
+      } else if (cineAnim === 'defeat') {
+        playerRig.legL.hip.rotation.x += (0 - playerRig.legL.hip.rotation.x) * k;
+        playerRig.legR.hip.rotation.x += (0 - playerRig.legR.hip.rotation.x) * k;
+        playerRig.armL.shoulder.rotation.x += (0.14 - playerRig.armL.shoulder.rotation.x) * k;
+        playerRig.armR.shoulder.rotation.x += (0.14 - playerRig.armR.shoulder.rotation.x) * k;
+        playerRig.armL.elbow.rotation.x += (-0.08 - playerRig.armL.elbow.rotation.x) * k;
+        playerRig.armR.elbow.rotation.x += (-0.08 - playerRig.armR.elbow.rotation.x) * k;
+        playerRig.torso.rotation.x += (-0.22 - playerRig.torso.rotation.x) * k;
+        playerRig.head.rotation.y += (Math.sin(elapsed * 0.6) * 0.06 - playerRig.head.rotation.y) * k;
+        return;
+      }
+    }
     if (horizSpeed > 0.28) {
       const speedNorm = Math.min(1.45, horizSpeed / 7.2);
       fpState.bobPhase += dt * (isSprinting ? 13.0 : 8.6);
@@ -1587,20 +1645,30 @@ const WorldEngine = (() => {
     applyPreset(presets[camIndex] || presets[0]);
   }
 
-  // ---------- Director de Escenas Cinematográficas 3D (Mafia III) ----------
+  // ---------- Director de Escenas Cinematográficas 3D (Mafia III Multi-Plano) ----------
   const cutscene = {
     active: false,
     t: 0,
     dur: 4.0,
+    totalElapsed: 0,
+    totalDur: 4.0,
+    lastMs: 0,
     tone: 'clean',
+    shots: [],
+    shotIndex: 0,
+    anim: 'idle',
     fromPos: new THREE.Vector3(),
     toPos: new THREE.Vector3(),
     fromTarget: new THREE.Vector3(),
     toTarget: new THREE.Vector3(),
     fovFrom: 50,
     fovTo: 40,
+    rollFrom: 0,
+    rollTo: 0,
+    easeMode: 'inOut',
     onDone: null,
     onProgress: null,
+    onShotChange: null,
     base: null,
   };
 
@@ -1630,10 +1698,36 @@ const WorldEngine = (() => {
     const cb = cutscene.onDone;
     cutscene.onDone = null;
     cutscene.onProgress = null;
+    cutscene.onShotChange = null;
     if (cb) cb();
   }
 
-  function playCutscene(cine, onDone, onProgress) {
+  function applyCutsceneShot(idx) {
+    const shot = cutscene.shots[idx];
+    if (!shot) return;
+    cutscene.shotIndex = idx;
+    cutscene.t = 0;
+    cutscene.dur = Math.max(1.2, shot.dur || 3.2);
+    cutscene.anim = shot.anim || 'idle';
+    cutscene.easeMode = shot.ease || 'inOut';
+    cutscene.fromPos.set(...(shot.camFrom || [camera.position.x, camera.position.y, camera.position.z]));
+    cutscene.toPos.set(...(shot.camTo || [camera.position.x + 8, camera.position.y + 6, camera.position.z + 8]));
+    cutscene.fromTarget.set(...(shot.targetFrom || [0, 6, 0]));
+    cutscene.toTarget.set(...(shot.targetTo || [0, 8, 0]));
+    cutscene.fovFrom = shot.fovFrom || 52;
+    cutscene.fovTo = shot.fovTo || 40;
+    cutscene.rollFrom = shot.rollFrom || 0;
+    cutscene.rollTo = shot.rollTo || 0;
+
+    camera.position.copy(cutscene.fromPos);
+    camera.fov = cutscene.fovFrom;
+    camera.updateProjectionMatrix();
+    camera.lookAt(cutscene.fromTarget);
+    if (cutscene.rollFrom) camera.rotateZ(THREE.MathUtils.degToRad(cutscene.rollFrom));
+    if (cutscene.onShotChange) cutscene.onShotChange(shot, idx, cutscene.shots.length);
+  }
+
+  function playCutscene(cine, onDone, onProgress, onShotChange) {
     if (cutscene.active) finishCutscene();
     if (!cine) {
       if (onDone) onDone();
@@ -1659,18 +1753,26 @@ const WorldEngine = (() => {
       pOpacity: pMat.opacity,
     };
 
+    const rawShots = Array.isArray(cine.shots) && cine.shots.length
+      ? cine.shots
+      : [{
+          camFrom: cine.camFrom, camTo: cine.camTo,
+          targetFrom: cine.targetFrom, targetTo: cine.targetTo,
+          fovFrom: cine.fovFrom, fovTo: cine.fovTo,
+          rollFrom: cine.rollFrom, rollTo: cine.rollTo,
+          dur: cine.dur, anim: cine.anim, ease: cine.ease,
+          subtitle: cine.subtitle, stamp: cine.stamp,
+        }];
+
     cutscene.active = true;
-    cutscene.t = 0;
-    cutscene.dur = Math.max(1.8, cine.dur || 4.0);
+    cutscene.shots = rawShots;
+    cutscene.totalElapsed = 0;
+    cutscene.totalDur = rawShots.reduce((acc, s) => acc + Math.max(1.2, s.dur || 3.2), 0);
+    cutscene.lastMs = performance.now();
     cutscene.tone = cine.tone || 'clean';
-    cutscene.fromPos.set(...(cine.camFrom || [camera.position.x, camera.position.y, camera.position.z]));
-    cutscene.toPos.set(...(cine.camTo || [camera.position.x + 8, camera.position.y + 6, camera.position.z + 8]));
-    cutscene.fromTarget.set(...(cine.targetFrom || [0, 6, 0]));
-    cutscene.toTarget.set(...(cine.targetTo || [0, 8, 0]));
-    cutscene.fovFrom = cine.fovFrom || 52;
-    cutscene.fovTo = cine.fovTo || 40;
     cutscene.onDone = onDone || null;
     cutscene.onProgress = onProgress || null;
+    cutscene.onShotChange = onShotChange || null;
 
     if (cutscene.tone === 'dark' || cutscene.tone === 'raid') {
       weatherMode = 'rain';
@@ -1679,10 +1781,7 @@ const WorldEngine = (() => {
       pMat.opacity = 0.56;
     }
 
-    camera.position.copy(cutscene.fromPos);
-    camera.fov = cutscene.fovFrom;
-    camera.updateProjectionMatrix();
-    camera.lookAt(cutscene.fromTarget);
+    applyCutsceneShot(0);
   }
 
   function skipCutscene() {
@@ -1696,6 +1795,7 @@ const WorldEngine = (() => {
 
   function animate() {
     requestAnimationFrame(animate);
+    const nowMs = performance.now();
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.getElapsedTime();
 
@@ -1715,10 +1815,21 @@ const WorldEngine = (() => {
 
     // Cinemática activa / Transición suave / Personaje (3ra o 1ra Persona) / Órbita
     if (cutscene.active) {
-      cutscene.t += dt / cutscene.dur;
+      const realDt = Math.min(0.25, Math.max(0.001, (nowMs - cutscene.lastMs) / 1000));
+      cutscene.lastMs = nowMs;
+      cutscene.t += realDt / cutscene.dur;
+      cutscene.totalElapsed += realDt;
+
       const k = Math.min(1, cutscene.t);
-      const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      const env = Math.sin(k * Math.PI);
+      let ease = k;
+      if (cutscene.easeMode === 'inOut') {
+        ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      } else if (cutscene.easeMode === 'out') {
+        ease = 1 - Math.pow(1 - k, 3);
+      }
+
+      const globalK = Math.min(1, cutscene.totalElapsed / Math.max(0.5, cutscene.totalDur));
+      const env = Math.sin(globalK * Math.PI);
 
       camera.position.lerpVectors(cutscene.fromPos, cutscene.toPos, ease);
       // Ligera cámara en mano 35mm
@@ -1726,6 +1837,8 @@ const WorldEngine = (() => {
       camera.position.y += Math.cos(elapsed * 2.3) * 0.06 * env;
       tmpTarget.lerpVectors(cutscene.fromTarget, cutscene.toTarget, ease);
       camera.lookAt(tmpTarget);
+      const rollDeg = cutscene.rollFrom + (cutscene.rollTo - cutscene.rollFrom) * ease;
+      if (Math.abs(rollDeg) > 0.02) camera.rotateZ(THREE.MathUtils.degToRad(rollDeg));
 
       const cineFov = cutscene.fovFrom + (cutscene.fovTo - cutscene.fovFrom) * ease;
       if (Math.abs(camera.fov - cineFov) > 0.04) {
@@ -1769,9 +1882,15 @@ const WorldEngine = (() => {
         }
       }
 
-      animateProtagonist(dt, elapsed, 0, false);
-      if (cutscene.onProgress) cutscene.onProgress(k);
-      if (k >= 1) finishCutscene();
+      animateProtagonist(dt, elapsed, 0, false, cutscene.anim);
+      if (cutscene.onProgress) cutscene.onProgress(globalK);
+      if (k >= 1) {
+        if (cutscene.shotIndex + 1 < cutscene.shots.length) {
+          applyCutsceneShot(cutscene.shotIndex + 1);
+        } else {
+          finishCutscene();
+        }
+      }
     } else if (camAnim.active) {
       camAnim.t += dt / camAnim.dur;
       const k = Math.min(camAnim.t, 1);

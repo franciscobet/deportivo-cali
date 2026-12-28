@@ -25,10 +25,23 @@ const STORY = {
         cine: {
           tone: 'clean',
           stamp: 'ARCHIVO 1912 · ASAMBLEA DE SOCIOS',
-          subtitle: 'La Plaza de Cayzedo sella el pacto: el Deportivo Cali nace con dueño colectivo y sangre popular.',
-          camFrom: [-16, 3.2, 16], camTo: [-4, 11.5, 22],
-          targetFrom: [4, 4.5, 0], targetTo: [14, 9.5, -4],
-          fovFrom: 50, fovTo: 40, dur: 4.0,
+          shots: [
+            {
+              anim: 'command',
+              subtitle: 'Plaza de Cayzedo, 1912. La asamblea escucha la promesa frente a las palmas y el cabildo.',
+              camFrom: [-16, 3.2, 16], camTo: [-8, 5.2, 18],
+              targetFrom: [4, 4.5, 0], targetTo: [10, 6.0, -2],
+              fovFrom: 50, fovTo: 42, dur: 2.3,
+            },
+            {
+              anim: 'celebrate',
+              stamp: 'ARCHIVO 1912 · PACTO POPULAR',
+              subtitle: 'El Deportivo Cali nace con dueño colectivo y sangre popular.',
+              camFrom: [-4, 10.5, 22], camTo: [8, 14.0, 26],
+              targetFrom: [0, 3.0, 0], targetTo: [14, 9.5, -4],
+              fovFrom: 44, fovTo: 38, dur: 2.2,
+            },
+          ],
         },
       },
       {
@@ -38,10 +51,23 @@ const STORY = {
         cine: {
           tone: 'dark',
           stamp: 'ARCHIVO 1912 · CAPITAL PRIVADO',
-          subtitle: 'Detrás de las puertas coloniales corren los primeros cheques. El club crece rápido, pero las miradas desconfían.',
-          camFrom: [-20, 4.0, -8], camTo: [-8, 6.2, 14],
-          targetFrom: [0, 3.5, 0], targetTo: [-14, 5.0, -10],
-          fovFrom: 48, fovTo: 36, dur: 4.0,
+          shots: [
+            {
+              anim: 'tense',
+              subtitle: 'Detrás de las puertas coloniales corren los primeros cheques en silencio.',
+              camFrom: [-20, 4.0, -8], camTo: [-12, 4.8, 6],
+              targetFrom: [0, 3.5, 0], targetTo: [-10, 4.5, -6],
+              fovFrom: 48, fovTo: 40, rollFrom: -2, rollTo: -4.5, dur: 2.2,
+            },
+            {
+              anim: 'tense',
+              stamp: 'ARCHIVO 1912 · SOSPECHA INICIAL',
+              subtitle: 'El club crece rápido, pero las miradas en la plaza ya desconfían.',
+              camFrom: [-8, 6.2, 14], camTo: [-3, 9.5, 20],
+              targetFrom: [-14, 5.0, -10], targetTo: [0, 4.0, 0],
+              fovFrom: 40, fovTo: 36, rollFrom: -4.5, rollTo: -2, dur: 2.1,
+            },
+          ],
         },
       },
     ],
@@ -63,10 +89,23 @@ const STORY = {
         cine: {
           tone: 'glory',
           stamp: 'DICIEMBRE 1965 · PRIMERA ESTRELLA',
-          subtitle: 'El Pascual Guerrero estalla en verde y blanco. La apuesta dio fruto: el Cali grita campeón por primera vez.',
-          camFrom: [18, 2.6, 12], camTo: [-6, 18.0, 26],
-          targetFrom: [-14, 4.0, -2], targetTo: [0, 7.5, -8],
-          fovFrom: 52, fovTo: 40, dur: 4.2,
+          shots: [
+            {
+              anim: 'command',
+              subtitle: 'Minuto noventa en el Pascual Guerrero. La tribuna contiene el aliento.',
+              camFrom: [18, 2.6, 12], camTo: [8, 4.2, 16],
+              targetFrom: [-14, 4.0, -2], targetTo: [0, 3.5, 0],
+              fovFrom: 52, fovTo: 44, dur: 2.1,
+            },
+            {
+              anim: 'celebrate',
+              stamp: 'CAMPEÓN 1965 · SANTIAGO DE CALI',
+              subtitle: '¡Estalla el estadio en verde y blanco! El Deportivo Cali grita campeón por primera vez.',
+              camFrom: [4, 7.5, 18], camTo: [-8, 19.5, 28],
+              targetFrom: [0, 4.0, 0], targetTo: [0, 7.5, -8],
+              fovFrom: 46, fovTo: 38, dur: 2.5,
+            },
+          ],
         },
       },
       {
@@ -77,10 +116,22 @@ const STORY = {
         cine: {
           tone: 'clean',
           stamp: 'DICIEMBRE 1965 · DISCIPLINA FINANCIERA',
-          subtitle: 'Con la nómina de casa y las cuentas en orden, el equipo aguanta la presión y levanta la primera estrella.',
-          camFrom: [16, 4.2, 16], camTo: [28, 12.5, 8],
-          targetFrom: [0, 2.5, 0], targetTo: [-18, 6.0, -4],
-          fovFrom: 48, fovTo: 42, dur: 4.0,
+          shots: [
+            {
+              anim: 'command',
+              subtitle: 'Con la nómina de casa y las cuentas en orden, el equipo aguanta la presión.',
+              camFrom: [16, 4.2, 16], camTo: [22, 8.0, 12],
+              targetFrom: [0, 2.5, 0], targetTo: [-10, 4.5, -2],
+              fovFrom: 48, fovTo: 44, dur: 2.1,
+            },
+            {
+              anim: 'celebrate',
+              subtitle: 'El pitazo final consagra la primera estrella sin hipotecar el futuro del club.',
+              camFrom: [22, 8.0, 12], camTo: [28, 13.5, 8],
+              targetFrom: [-10, 4.5, -2], targetTo: [-18, 6.0, -4],
+              fovFrom: 44, fovTo: 40, dur: 2.1,
+            },
+          ],
         },
       },
     ],
@@ -407,10 +458,31 @@ function computeEnding(s) {
       cine: {
         tone: 'raid',
         stamp: 'SENTENCIA FINAL · VILLAHERMOSA',
-        subtitle: 'El reflector barre el patio mojado. Un siglo de fútbol termina tras los muros de concreto y el eco lejano de una radio.',
-        camFrom: [8, 3.0, 16], camTo: [-26, 22.0, 34],
-        targetFrom: [-6, 6.0, -8], targetTo: [0, 8.0, -4],
-        fovFrom: 52, fovTo: 40, dur: 4.6,
+        shots: [
+          {
+            anim: 'tense',
+            subtitle: 'Sirenas rojas y azules sobre el patio mojado de Villahermosa.',
+            camFrom: [8, 3.0, 16], camTo: [4, 4.5, 11],
+            targetFrom: [-6, 4.5, -4], targetTo: [0, 3.0, 0],
+            fovFrom: 52, fovTo: 42, rollFrom: -3, rollTo: -6, dur: 1.9,
+          },
+          {
+            anim: 'defeat',
+            stamp: 'EXPEDIENTE JUDICIAL · LISTA CLINTON',
+            subtitle: 'Tu nombre figura junto al de los capos en la carpeta federal.',
+            camFrom: [-10, 4.2, 8], camTo: [-16, 8.5, 18],
+            targetFrom: [0, 3.0, 0], targetTo: [-4, 5.5, -4],
+            fovFrom: 42, fovTo: 38, rollFrom: -6, rollTo: -2, dur: 1.9,
+          },
+          {
+            anim: 'defeat',
+            stamp: 'SENTENCIA FINAL · VILLAHERMOSA',
+            subtitle: 'Un siglo de fútbol termina tras los muros de concreto y el eco lejano de una radio.',
+            camFrom: [-16, 12.0, 22], camTo: [-28, 24.0, 36],
+            targetFrom: [0, 6.0, -2], targetTo: [0, 8.0, -4],
+            fovFrom: 44, fovTo: 40, rollFrom: 0, rollTo: 0, dur: 2.0,
+          },
+        ],
       },
     };
   }
@@ -423,10 +495,30 @@ function computeEnding(s) {
       cine: {
         tone: 'clean',
         stamp: 'CASO CERRADO · REDENCIÓN',
-        subtitle: 'La verdad costó caro, pero hoy Palmaseca respira aire limpio frente a los Farallones.',
-        camFrom: [18, 3.2, 12], camTo: [56, 38.0, 56],
-        targetFrom: [-12, 6.0, -4], targetTo: [0, 8.0, -14],
-        fovFrom: 52, fovTo: 42, dur: 4.5,
+        shots: [
+          {
+            anim: 'command',
+            subtitle: 'La verdad costó caro, pero hoy el expediente queda limpio ante el país.',
+            camFrom: [18, 3.2, 12], camTo: [10, 4.8, 14],
+            targetFrom: [-12, 5.0, -4], targetTo: [0, 3.5, 0],
+            fovFrom: 52, fovTo: 42, dur: 1.8,
+          },
+          {
+            anim: 'walk',
+            subtitle: 'Vuelves a pisar el césped de Palmaseca sin escoltas ni sobres ocultos.',
+            camFrom: [8, 4.5, 18], camTo: [24, 14.0, 26],
+            targetFrom: [0, 3.5, 0], targetTo: [-6, 6.0, -6],
+            fovFrom: 44, fovTo: 42, dur: 1.8,
+          },
+          {
+            anim: 'celebrate',
+            stamp: 'CASO CERRADO · PALMASECA LIMPIO',
+            subtitle: 'Palmaseca respira aire limpio frente a los Farallones.',
+            camFrom: [28, 18.0, 32], camTo: [56, 38.0, 56],
+            targetFrom: [-4, 6.0, -8], targetTo: [0, 8.0, -14],
+            fovFrom: 46, fovTo: 40, dur: 2.0,
+          },
+        ],
       },
     };
   }
@@ -439,10 +531,30 @@ function computeEnding(s) {
       cine: {
         tone: 'betrayal',
         stamp: 'CASO CERRADO · PROPIEDAD PRIVADA',
-        subtitle: 'Las cuentas cuadran en los escritorios de vidrio, pero el alma popular abandonó las graderías.',
-        camFrom: [-18, 8.0, 20], camTo: [44, 34.0, 54],
-        targetFrom: [0, 14.0, 34], targetTo: [0, 10.0, 10],
-        fovFrom: 48, fovTo: 38, dur: 4.5,
+        shots: [
+          {
+            anim: 'defeat',
+            subtitle: 'Las cuentas cuadran en los escritorios de vidrio, lejos de la cancha.',
+            camFrom: [-18, 8.0, 20], camTo: [-8, 5.2, 14],
+            targetFrom: [0, 14.0, 34], targetTo: [0, 4.0, 0],
+            fovFrom: 48, fovTo: 40, rollFrom: 2, rollTo: 4.5, dur: 1.9,
+          },
+          {
+            anim: 'defeat',
+            subtitle: 'En las tribunas resuena el rechazo de los socios desplazados.',
+            camFrom: [6, 6.0, 18], camTo: [22, 18.0, 30],
+            targetFrom: [0, 4.0, 0], targetTo: [0, 10.0, 16],
+            fovFrom: 42, fovTo: 38, rollFrom: 4.5, rollTo: 2, dur: 1.8,
+          },
+          {
+            anim: 'defeat',
+            stamp: 'CASO CERRADO · ALMA PERDIDA',
+            subtitle: 'Hay plata en la caja, pero el alma popular abandonó las graderías.',
+            camFrom: [24, 22.0, 36], camTo: [46, 36.0, 54],
+            targetFrom: [0, 10.0, 12], targetTo: [0, 8.0, 6],
+            fovFrom: 42, fovTo: 38, rollFrom: 0, rollTo: 0, dur: 1.9,
+          },
+        ],
       },
     };
   }
@@ -455,10 +567,30 @@ function computeEnding(s) {
       cine: {
         tone: 'dark',
         stamp: 'CASO CERRADO · LA TORRE NO OLVIDA',
-        subtitle: 'Lluvia negra sobre la Torre de Cali. Ganaste poder y trofeos, pero nunca volverás a caminar sin escoltas.',
-        camFrom: [24, 46.0, 38], camTo: [-34, 18.0, 52],
-        targetFrom: [0, 34.0, -6], targetTo: [0, 18.0, -4],
-        fovFrom: 48, fovTo: 38, dur: 4.6,
+        shots: [
+          {
+            anim: 'tense',
+            subtitle: 'Lluvia negra sobre la Torre de Cali. El teléfono no deja de sonar.',
+            camFrom: [24, 46.0, 38], camTo: [12, 26.0, 26],
+            targetFrom: [0, 34.0, -6], targetTo: [0, 18.0, -2],
+            fovFrom: 48, fovTo: 40, rollFrom: -3, rollTo: -5.5, dur: 1.9,
+          },
+          {
+            anim: 'tense',
+            subtitle: 'Igualaste al rival con la misma plata que lo hundió.',
+            camFrom: [-10, 6.0, 16], camTo: [-20, 10.0, 26],
+            targetFrom: [0, 4.0, 0], targetTo: [0, 12.0, -4],
+            fovFrom: 42, fovTo: 38, rollFrom: -5.5, rollTo: -2.5, dur: 1.9,
+          },
+          {
+            anim: 'tense',
+            stamp: 'CASO CERRADO · SIN PAZ',
+            subtitle: 'Tienes trofeos y escoltas, pero nunca volverás a caminar tranquilo por Cali.',
+            camFrom: [-22, 12.0, 30], camTo: [-36, 22.0, 54],
+            targetFrom: [0, 14.0, -4], targetTo: [0, 22.0, -4],
+            fovFrom: 42, fovTo: 36, rollFrom: -2, rollTo: 0, dur: 2.0,
+          },
+        ],
       },
     };
   }
@@ -471,10 +603,22 @@ function computeEnding(s) {
       cine: {
         tone: 'betrayal',
         stamp: 'CASO CERRADO · SILENCIO EN LA TRIBUNA',
-        subtitle: 'Los reflectores iluminan un césped solitario. Sin su hinchada, el gigante de concreto es solo silencio.',
-        camFrom: [0, 4.0, 14], camTo: [48, 36.0, 48],
-        targetFrom: [-18, 6.0, -4], targetTo: [0, 6.0, 0],
-        fovFrom: 50, fovTo: 40, dur: 4.5,
+        shots: [
+          {
+            anim: 'defeat',
+            subtitle: 'Los reflectores iluminan un césped solitario en medio de la noche.',
+            camFrom: [0, 4.0, 14], camTo: [12, 8.0, 18],
+            targetFrom: [-18, 6.0, -4], targetTo: [0, 4.0, 0],
+            fovFrom: 50, fovTo: 42, rollFrom: 2, rollTo: 3.5, dur: 1.8,
+          },
+          {
+            anim: 'defeat',
+            subtitle: 'La hinchada te dio la espalda; solo responde el eco de las gradas vacías.',
+            camFrom: [16, 12.0, 24], camTo: [48, 36.0, 48],
+            targetFrom: [0, 5.0, 0], targetTo: [0, 6.0, 0],
+            fovFrom: 44, fovTo: 40, rollFrom: 3.5, rollTo: 0, dur: 2.2,
+          },
+        ],
       },
     };
   }
@@ -487,10 +631,31 @@ function computeEnding(s) {
       cine: {
         tone: 'glory',
         stamp: 'CASO CERRADO · LEYENDA AZUCARERA',
-        subtitle: 'Un siglo de gloria con las manos limpias. Palmaseca entero ilumina la noche por el presidente de los socios.',
-        camFrom: [20, 3.0, 10], camTo: [52, 42.0, 58],
-        targetFrom: [-28, 7.0, 0], targetTo: [0, 10.0, -10],
-        fovFrom: 54, fovTo: 42, dur: 4.6,
+        shots: [
+          {
+            anim: 'command',
+            subtitle: 'En la ciudad del cartel mantuviste al Deportivo Cali con las manos limpias.',
+            camFrom: [20, 3.0, 10], camTo: [10, 4.5, 14],
+            targetFrom: [-28, 7.0, 0], targetTo: [0, 4.0, 0],
+            fovFrom: 54, fovTo: 44, dur: 1.8,
+          },
+          {
+            anim: 'celebrate',
+            stamp: 'ORGULLO VERDIBLANCO',
+            subtitle: 'Hoy tu foto cuelga en la sede y la hinchada corea tu nombre.',
+            camFrom: [8, 6.0, 18], camTo: [26, 18.0, 32],
+            targetFrom: [0, 4.0, 0], targetTo: [0, 8.0, -6],
+            fovFrom: 46, fovTo: 42, dur: 1.9,
+          },
+          {
+            anim: 'celebrate',
+            stamp: 'CASO CERRADO · LEYENDA AZUCARERA',
+            subtitle: 'Un siglo de gloria. Palmaseca entero ilumina la noche por el presidente de los socios.',
+            camFrom: [30, 22.0, 36], camTo: [54, 42.0, 58],
+            targetFrom: [0, 8.0, -6], targetTo: [0, 10.0, -10],
+            fovFrom: 44, fovTo: 40, dur: 2.1,
+          },
+        ],
       },
     };
   }
@@ -502,10 +667,22 @@ function computeEnding(s) {
     cine: {
       tone: 'clean',
       stamp: 'CASO CERRADO · UN SIGLO EN PIE',
-      subtitle: 'Entre luces y sombras, el escudo verde y blanco sobrevivió a la historia más brava del continente.',
-      camFrom: [22, 6.0, 16], camTo: [58, 40.0, 56],
-      targetFrom: [-14, 5.0, -2], targetTo: [0, 8.0, -6],
-      fovFrom: 50, fovTo: 42, dur: 4.5,
+      shots: [
+        {
+          anim: 'walk',
+          subtitle: 'Ni héroe ni villano. Atravesaste un siglo de fútbol, plata y pólvora.',
+          camFrom: [22, 6.0, 16], camTo: [14, 9.5, 22],
+          targetFrom: [-14, 5.0, -2], targetTo: [0, 4.5, 0],
+          fovFrom: 50, fovTo: 44, dur: 1.9,
+        },
+        {
+          anim: 'command',
+          subtitle: 'Entre luces y sombras, el escudo verde y blanco sigue en pie.',
+          camFrom: [20, 14.0, 28], camTo: [58, 40.0, 56],
+          targetFrom: [0, 5.0, -2], targetTo: [0, 8.0, -6],
+          fovFrom: 46, fovTo: 40, dur: 2.2,
+        },
+      ],
     },
   };
 }
