@@ -1,0 +1,20 @@
+# Audio real para *Verde y Plomo* (Howler.js)
+
+El juego carga **Howler.js** (`2.2.4`) y reproduce automáticamente cualquier archivo `.mp3` o `.ogg` que coloques en esta carpeta. Si un archivo aún no existe, el motor usa de respaldo la síntesis Web Audio sin mostrar errores.
+
+## Archivos esperados
+
+| Archivo | Uso en el juego |
+|---|---|
+| `rain.mp3` | Lluvia nocturna en `torre`, `fiscalia`, `carcel` (loop) |
+| `stadium.mp3` | Rugido de estadio en `palmaseca`, `pascual`, `bombonera`, `saopaulo` (loop) |
+| `siren.mp3` | Sirena policial lejana en `fiscalia`, `carcel` y cinemáticas de redada (loop) |
+| `noir_theme.mp3` | Música de fondo oscura estilo *Mafia III* (loop) |
+| `whistle.mp3` | Silbato de árbitro en cinemáticas de gloria |
+
+## Dónde descargarlos gratis (CC0 / sin regalías)
+
+- **Mixkit** (gratis sin atribución): https://mixkit.co/free-sound-effects/ambience/
+- **Pixabay Audio**: https://pixabay.com/sound-effects/
+- **Freesound** (filtrar por licencia `CC0`): https://freesound.org/
+- **FreePD / Incompetech** (música *noir* / tensión): https://freepd.com/ y https://incompetech.com/

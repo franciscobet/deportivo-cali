@@ -124,15 +124,68 @@ const NoirAudio = (() => {
     });
 
     applyPlaceMix(currentPlace);
+    initHowlerTracks();
+  }
+
+  // ---------- Pistas reales vía Howler.js (carpeta audio/*.mp3 opcional) ----------
+  const howlTracks = {};
+  const howlReady = {};
+  let howlerInitialized = false;
+
+  function initHowlerTracks() {
+    if (howlerInitialized || typeof Howl === 'undefined') return;
+    howlerInitialized = true;
+    const defs = {
+      rain:       { src: ['audio/rain.mp3', 'audio/rain.ogg'], loop: true },
+      stadium:    { src: ['audio/stadium.mp3', 'audio/stadium.ogg'], loop: true },
+      siren:      { src: ['audio/siren.mp3', 'audio/siren.ogg'], loop: true },
+      noir_theme: { src: ['audio/noir_theme.mp3', 'audio/noir_theme.ogg'], loop: true },
+      whistle:    { src: ['audio/whistle.mp3', 'audio/whistle.ogg'], loop: false },
+    };
+    Object.entries(defs).forEach(([key, cfg]) => {
+      howlTracks[key] = new Howl({
+        src: cfg.src,
+        loop: cfg.loop,
+        volume: 0.0,
+        preload: true,
+        onload: () => {
+          howlReady[key] = true;
+          if (enabled && cfg.loop) applyPlaceMix(currentPlace);
+        },
+        onloaderror: () => {
+          howlReady[key] = false;
+        },
+      });
+    });
+  }
+
+  function fadeHowl(key, targetVol, ms = 600) {
+    const h = howlTracks[key];
+    if (!h || !howlReady[key]) return;
+    if (targetVol > 0.005 && !h.playing()) h.play();
+    h.fade(h.volume(), targetVol, ms);
+    if (targetVol <= 0.005) {
+      setTimeout(() => { if (h.volume() <= 0.01) h.pause(); }, ms + 80);
+    }
   }
 
   function applyPlaceMix(placeKey) {
     if (!ctx || !rainGain) return;
     const mix = SCENE_AUDIO[placeKey] || SCENE_AUDIO.torre;
     const t = ctx.currentTime;
-    rainGain.gain.setTargetAtTime(mix.rain * 1.45, t, 0.4);
-    crowdGain.gain.setTargetAtTime(mix.crowd * 1.55, t, 0.55);
-    sirenGain.gain.setTargetAtTime(mix.siren * 1.4, t, 0.5);
+    // Si hay MP3 real cargado con Howler, atenúa la capa sintética equivalente
+    rainGain.gain.setTargetAtTime(howlReady.rain ? 0.0 : mix.rain * 1.45, t, 0.4);
+    crowdGain.gain.setTargetAtTime(howlReady.stadium ? 0.0 : mix.crowd * 1.55, t, 0.55);
+    sirenGain.gain.setTargetAtTime(howlReady.siren ? 0.0 : mix.siren * 1.4, t, 0.5);
+
+    if (enabled) {
+      fadeHowl('rain', Math.min(0.65, mix.rain * 2.2), 650);
+      fadeHowl('stadium', Math.min(0.75, mix.crowd * 2.4), 750);
+      fadeHowl('siren', Math.min(0.45, mix.siren * 8.0), 650);
+      fadeHowl('noir_theme', 0.34, 900);
+    } else {
+      ['rain', 'stadium', 'siren', 'noir_theme'].forEach(k => fadeHowl(k, 0, 350));
+    }
   }
 
   function setSceneAmbience(placeKey) {
@@ -142,6 +195,9 @@ const NoirAudio = (() => {
 
   function enable() {
     init();
+    if (typeof Howler !== 'undefined' && Howler.ctx && Howler.ctx.state === 'suspended') {
+      Howler.ctx.resume();
+    }
     if (!ctx) return false;
     if (ctx.state === 'suspended') ctx.resume();
     enabled = true;
@@ -152,14 +208,15 @@ const NoirAudio = (() => {
 
   function toggle() {
     init();
+    if (typeof Howler !== 'undefined' && Howler.ctx && Howler.ctx.state === 'suspended') {
+      Howler.ctx.resume();
+    }
     if (!ctx) return false;
     if (ctx.state === 'suspended') ctx.resume();
     enabled = !enabled;
     master.gain.setTargetAtTime(enabled ? 0.78 : 0.0, ctx.currentTime, 0.18);
-    if (enabled) {
-      applyPlaceMix(currentPlace);
-      sting(false);
-    }
+    applyPlaceMix(currentPlace);
+    if (enabled) sting(false);
     return enabled;
   }
 
@@ -200,7 +257,13 @@ const NoirAudio = (() => {
   }
 
   function playWhistle() {
-    if (!enabled || !ctx) return;
+    if (!enabled) return;
+    if (howlReady.whistle && howlTracks.whistle) {
+      howlTracks.whistle.volume(0.55);
+      howlTracks.whistle.play();
+      return;
+    }
+    if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const lfo = ctx.createOscillator();
