@@ -34,6 +34,13 @@ python3 tools/gen_voices_elevenlabs.py
 ```
 Puedes reemplazar los `VOICE_IDS` en `tools/gen_voices_elevenlabs.py` por voces colombianas o caribeñas de tu librería de ElevenLabs.
 
+### Opción 3: Open source local con Kokoro-82M (Apache 2.0 / MIT, sin API key)
+```bash
+pip install kokoro-onnx soundfile
+python3 tools/gen_voices_kokoro.py
+```
+Descarga el modelo en `/tmp/kokoro-models/` (fuera del repositorio) y genera los 27 MP3 con mezcla de timbres por rol.
+
 Mientras los archivos `audio/voices/<rol>_<indice>.mp3` no existan, el juego usa automáticamente `speechSynthesis` como respaldo sin mostrar errores.
 
 
