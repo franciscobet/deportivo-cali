@@ -1425,14 +1425,14 @@ const PrologueCinema = (() => {
 })();
 
 if ($('btn-prologue')) {
-  $('btn-prologue').onclick = () => PrologueCinema.start(() => {
-    window.location.href = 'azteca-match.html';
-  });
+  $('btn-prologue').onclick = () => {
+    window.location.href = 'azteca-match.html?v=unificada';
+  };
 }
 if ($('btn-new')) {
-  $('btn-new').onclick = () => PrologueCinema.start(() => {
-    window.location.href = 'azteca-match.html?next=game';
-  });
+  $('btn-new').onclick = () => {
+    window.location.href = 'azteca-match.html?next=game&v=unificada';
+  };
 }
 if ($('btn-prol-skip')) $('btn-prol-skip').onclick = () => PrologueCinema.finish();
 if ($('btn-prol-prev')) $('btn-prol-prev').onclick = () => PrologueCinema.prev();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tlachtli · Juego de Pelota Azteca 3D</title>
+  <title>Ōllamaliztli · Prólogo y Cancha Azteca 3D</title>
   <style>
     :root {
       --gold: #d4a64a;
@@ -11,26 +11,30 @@
       --jade: #3ad48d;
       --crim: #f06565;
       --text: #f3ecdd;
-      --border: rgba(212, 166, 74, 0.35);
+      --muted: #b3aa99;
+      --border: rgba(212, 166, 74, 0.36);
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #0b0a09; color: var(--text);
+      background: #090807; color: var(--text);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
     canvas { display: block; width: 100%; height: 100%; }
 
+    /* ---------- HUD de juego (visible al terminar el prólogo) ---------- */
     .hud-top {
       position: fixed; top: 14px; left: 16px; right: 16px; z-index: 10;
       display: flex; align-items: center; justify-content: space-between;
       pointer-events: none;
+      opacity: 0; transition: opacity 0.6s ease;
     }
+    .hud-top.visible { opacity: 1; }
     .hud-left, .hud-right { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
     .btn {
-      color: var(--text); text-decoration: none; font-size: 12px; font-weight: 700;
-      letter-spacing: 0.06em; text-transform: uppercase;
-      padding: 8px 14px; border-radius: 7px; cursor: pointer;
+      color: var(--text); text-decoration: none; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 8px 13px; border-radius: 7px; cursor: pointer;
       background: rgba(14, 13, 12, 0.78);
       border: 1px solid var(--border);
       backdrop-filter: blur(8px);
@@ -71,16 +75,118 @@
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       z-index: 10; pointer-events: none;
       padding: 6px 16px; border-radius: 999px;
-      background: rgba(12, 11, 10, 0.68);
+      background: rgba(12, 11, 10, 0.70);
       border: 1px solid rgba(255, 255, 255, 0.1);
-      color: rgba(243, 236, 221, 0.78);
+      color: rgba(243, 236, 221, 0.8);
       font-size: 11px; letter-spacing: 0.04em;
       white-space: nowrap;
+      opacity: 0; transition: opacity 0.6s ease;
     }
+    .hint-bottom.visible { opacity: 1; }
     .hint-bottom strong { color: var(--gold-bright); }
 
+    /* ---------- Capa unificada de Prólogo sobre la cancha 3D viva ---------- */
+    .prologue-overlay {
+      position: fixed; inset: 0; z-index: 25;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(8,7,6,0.72) 0%, rgba(8,7,6,0.28) 45%, rgba(8,7,6,0.88) 100%);
+      transition: opacity 0.85s ease;
+    }
+    .prologue-overlay.hidden {
+      opacity: 0; pointer-events: none;
+    }
+    .prol-bar {
+      position: relative; z-index: 3;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 22px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0) 100%);
+    }
+    .prol-kicker {
+      font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--gold-bright); font-weight: 800;
+    }
+    .prol-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Imagen histórica flotante enmarcada sobre la escena 3D */
+    .prol-stage {
+      position: relative; z-index: 2;
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 10px 24px;
+    }
+    .prol-card {
+      position: relative;
+      width: min(760px, 88vw);
+      aspect-ratio: 16 / 9;
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid rgba(212, 166, 74, 0.45);
+      box-shadow: 0 28px 80px rgba(0,0,0,0.82);
+      background: #0d0b09;
+    }
+    .prol-card img {
+      width: 100%; height: 100%; object-fit: cover;
+      transform-origin: center center;
+      animation: kenburns 12s ease-out forwards;
+    }
+    @keyframes kenburns {
+      from { transform: scale(1.0); }
+      to   { transform: scale(1.1); }
+    }
+    .prol-card-vignette {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.62) 100%);
+    }
+    .prol-credit {
+      position: absolute; right: 10px; bottom: 8px;
+      font-size: 10px; color: rgba(243,236,221,0.7);
+      background: rgba(0,0,0,0.55); padding: 3px 8px; border-radius: 4px;
+    }
+
+    /* Botón de inicio de audio si el navegador bloquea autoplay */
+    .prol-start-gate {
+      position: absolute; inset: 0; z-index: 4;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; text-align: center;
+      background: rgba(8, 7, 6, 0.62);
+      backdrop-filter: blur(4px);
+    }
+    .prol-start-gate.hidden { display: none; }
+    .prol-start-gate h1 {
+      margin: 0; font-size: clamp(28px, 4vw, 44px); letter-spacing: 0.22em;
+      color: var(--gold-bright); text-transform: uppercase;
+    }
+    .prol-start-gate p {
+      margin: 0; max-width: 520px; font-size: 14px; color: rgba(243,236,221,0.82);
+    }
+
+    .prol-footer {
+      position: relative; z-index: 3;
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 14px 28px 22px 28px;
+      background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0) 100%);
+    }
+    .prol-stamp {
+      font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--gold); font-weight: 800; text-align: center;
+    }
+    .prol-caption {
+      margin: 0 auto; max-width: 820px; text-align: center;
+      font-size: clamp(15px, 1.8vw, 20px); line-height: 1.45;
+      color: var(--text); text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+    }
+    .prol-progress-row {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .prol-dots { display: flex; gap: 6px; }
+    .prol-dot {
+      width: 26px; height: 4px; border-radius: 99px;
+      background: rgba(255,255,255,0.22); overflow: hidden;
+    }
+    .prol-dot.done { background: var(--gold); }
+    .prol-dot.active { background: var(--gold-bright); box-shadow: 0 0 8px var(--gold-bright); }
+
+    /* Loader inicial */
     .loader {
-      position: fixed; inset: 0; z-index: 30;
+      position: fixed; inset: 0; z-index: 40;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: radial-gradient(circle at center, #1d1812 0%, #090807 80%);
       transition: opacity 0.45s ease;
@@ -95,13 +201,51 @@
 </head>
 <body>
   <div id="loader" class="loader">
-    <h2>Tlachtli</h2>
-    <p>Cargando cancha y guerreros de Blender...</p>
+    <h2>Ōllamaliztli</h2>
+    <p>Preparando la cancha sagrada y los guerreros...</p>
   </div>
 
-  <div class="hud-top">
+  <!-- Prólogo unificado sobre la cancha 3D en vivo -->
+  <section id="prologue-overlay" class="prologue-overlay" aria-label="Prólogo del Juego de Pelota Azteca">
+    <div class="prol-bar">
+      <div class="prol-kicker">Prólogo · El Deporte Azteca</div>
+      <div class="prol-actions">
+        <button id="btn-audio-toggle" class="btn">♪ Audio: ON</button>
+        <button id="btn-prol-prev" class="btn" aria-label="Anterior">←</button>
+        <button id="btn-prol-next" class="btn" aria-label="Siguiente">→</button>
+        <button id="btn-prol-skip" class="btn primary">Entrar a la cancha →</button>
+      </div>
+    </div>
+
+    <div class="prol-stage">
+      <div class="prol-card">
+        <img id="prol-img" src="img/prologue/court.jpg" alt="Historia del juego de pelota azteca" />
+        <div class="prol-card-vignette"></div>
+        <div id="prol-credit" class="prol-credit"></div>
+
+        <div id="prol-start-gate" class="prol-start-gate">
+          <h1>Ōllamaliztli</h1>
+          <p>El prólogo sagrado y la cancha de <strong>Tlachtli</strong> en una sola escena. Pulsa para iniciar la narración y el tambor ceremonial.</p>
+          <button id="btn-prol-begin" class="btn primary" style="padding:12px 24px;font-size:13px;">Iniciar prólogo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="prol-footer">
+      <div id="prol-stamp" class="prol-stamp"></div>
+      <p id="prol-caption" class="prol-caption"></p>
+      <div class="prol-progress-row">
+        <div id="prol-dots" class="prol-dots"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD limpio de juego -->
+  <div id="hud-top" class="hud-top">
     <div class="hud-left">
-      <a href="index.html" class="btn">← Volver</a>
+      <a href="index.html" class="btn">← Menú</a>
+      <button id="btn-replay-prol" class="btn">↻ Prólogo</button>
+      <button id="btn-mute-game" class="btn">♪</button>
     </div>
 
     <div class="scoreboard" aria-live="polite">
@@ -118,7 +262,7 @@
 
   <div id="banner" class="banner"></div>
 
-  <div class="hint-bottom">
+  <div id="hint-bottom" class="hint-bottom">
     <strong>WASD / Stick</strong> mover · <strong>Shift / RT</strong> correr · <strong>Espacio / A</strong> pasar · <strong>E / X</strong> tirar al aro
   </div>
 
@@ -130,21 +274,22 @@
   (() => {
     'use strict';
 
-    if (new URLSearchParams(window.location.search).get('next') === 'game') {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('next') === 'game') {
       const btnCont = document.getElementById('btn-continue-story');
       if (btnCont) btnCont.style.display = 'inline-block';
     }
 
+    // ---------- 1. Escena 3D de Blender (Cancha Tlachtli + 20 NPCs + 1 Héroe) ----------
     const PITCH_L = TacticsConfig.PITCH.length; // 105
     const PITCH_W = TacticsConfig.PITCH.width;  // 68
 
-    // Escena 3D cinematográfica (crepúsculo mesoamericano + antorchas)
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x16110d);
-    scene.fog = new THREE.FogExp2(0x1a130e, 0.0068);
+    scene.fog = new THREE.FogExp2(0x1a130e, 0.0066);
 
     const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 420);
-    camera.position.set(-22, 16, 26);
+    camera.position.set(-40, 26, 48);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -155,9 +300,7 @@
     renderer.toneMappingExposure = 1.18;
     document.body.appendChild(renderer.domElement);
 
-    // Iluminación: sol cálido de atardecer + cielo + 8 braseros de fuego
     scene.add(new THREE.HemisphereLight(0xffdcb0, 0x22261e, 0.72));
-
     const sun = new THREE.DirectionalLight(0xffcf88, 1.55);
     sun.position.set(42, 68, 36);
     sun.castShadow = true;
@@ -186,7 +329,6 @@
       torchLights.push(pl);
     });
 
-    // Balón de hule azteca (ōlli)
     const ballMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.45, 18, 14),
       new THREE.MeshStandardMaterial({ color: 0xefe2c2, roughness: 0.65, metalness: 0.05 })
@@ -194,7 +336,6 @@
     ballMesh.castShadow = true;
     scene.add(ballMesh);
 
-    // Halo discreto bajo el personaje principal para ubicarlo en 3D
     const heroRing = new THREE.Mesh(
       new THREE.RingGeometry(1.1, 1.38, 32),
       new THREE.MeshBasicMaterial({ color: 0xf5cf72, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
@@ -203,7 +344,262 @@
     heroRing.position.y = 0.06;
     scene.add(heroRing);
 
-    // Estado interno del partido (la lógica táctica opera 100% silenciosamente)
+    // ---------- 2. Audio ritual prehispánico (Web Audio, cero dependencias) ----------
+    let audioCtx = null;
+    let masterGain = null;
+    let drumTimer = null;
+    let muted = false;
+
+    function ensureAudio() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = muted ? 0 : 0.32;
+      masterGain.connect(audioCtx.destination);
+      startRitualDrum();
+    }
+
+    function playHuehuetl(freq = 78, dur = 0.42, vol = 0.75) {
+      if (!audioCtx || muted) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 1.45, now);
+      osc.frequency.exponentialRampToValueAtTime(freq, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.62, now + dur);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    function playTeponaztli(freq = 290, dur = 0.18, vol = 0.18) {
+      if (!audioCtx || muted) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    function startRitualDrum() {
+      if (drumTimer) return;
+      let step = 0;
+      const pattern = [
+        () => playHuehuetl(72, 0.46, 0.78),
+        () => playTeponaztli(262, 0.15, 0.15),
+        () => {},
+        () => playHuehuetl(88, 0.28, 0.48),
+        () => playTeponaztli(330, 0.16, 0.16),
+        () => {},
+        () => playHuehuetl(72, 0.36, 0.62),
+        () => playTeponaztli(294, 0.14, 0.14),
+      ];
+      drumTimer = setInterval(() => {
+        if (!muted) pattern[step % pattern.length]();
+        step++;
+      }, 390);
+    }
+
+    function setMuted(m) {
+      muted = m;
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(muted ? 0 : 0.32, audioCtx.currentTime, 0.08);
+      }
+      if (currentNarration) currentNarration.muted = muted;
+      const b1 = document.getElementById('btn-audio-toggle');
+      const b2 = document.getElementById('btn-mute-game');
+      if (b1) b1.textContent = muted ? '♪ Audio: OFF' : '♪ Audio: ON';
+      if (b2) b2.textContent = muted ? '🔇' : '♪';
+    }
+
+    document.getElementById('btn-audio-toggle').addEventListener('click', () => { ensureAudio(); setMuted(!muted); });
+    document.getElementById('btn-mute-game').addEventListener('click', () => { ensureAudio(); setMuted(!muted); });
+
+    // ---------- 3. Prólogo unificado (6 láminas + narración épica MP3) ----------
+    const SLIDES = [
+      {
+        img: 'img/prologue/court.jpg',
+        audio: 'audio/narration/prologue_0.mp3',
+        stamp: 'c. 1400 a.C. · EL ORIGEN SAGRADO',
+        text: 'Hace más de tres mil años, mucho antes del fútbol moderno, en América ya se jugaba con el destino.',
+        credit: 'Foto real: Great Ballcourt · Wikimedia Commons (CC BY 2.0)',
+      },
+      {
+        img: 'img/prologue/codex2.jpg',
+        audio: 'audio/narration/prologue_1.mp3',
+        stamp: 'CÓDICE BORGIA · EL TLACHTLI',
+        text: 'Los mexicas lo llamaron Ōllamaliztli. Una cancha de piedra sagrada, en forma de I, donde chocaban el sol y la noche.',
+        credit: 'Códice Borgia (dominio público) · Wikimedia Commons',
+      },
+      {
+        img: 'img/prologue/ring.jpg',
+        audio: 'audio/narration/prologue_2.mp3',
+        stamp: 'TLACHTEMALÁCATL · XOCHIMILCO',
+        text: 'Sin manos ni pies. Solo la cadera contra una pelota maciza de hule... y un aro vertical de serpiente como gloria eterna.',
+        credit: 'Foto real: Museo Arqueológico de Xochimilco · CC BY-SA 4.0',
+      },
+      {
+        img: 'img/prologue/codex1.jpg',
+        audio: 'audio/narration/prologue_3.mp3',
+        stamp: 'CÓDICE MAGLIABECHIANO · FOLIO 80R',
+        text: 'En los códices antiguos no era solo un deporte: movía tributos, apuestas de nobles, guerras y pactos con los dioses.',
+        credit: 'Códice Magliabechiano (dominio público) · Wikimedia Commons',
+      },
+      {
+        img: 'img/prologue/relief.jpg',
+        audio: 'audio/narration/prologue_4.mp3',
+        stamp: 'RELIEVE RITUAL · SANGRE Y GLORIA',
+        text: 'En los muros tallados quedó escrito el precio de la victoria... y el peso de la sangre en la cancha.',
+        credit: 'Foto real: Relieve del Juego de Pelota · CC BY-SA 3.0',
+      },
+      {
+        img: 'img/prologue/palma.jpg',
+        audio: 'audio/narration/prologue_5.mp3',
+        stamp: 'AHORA · ENTRA AL TLACHTLI',
+        text: 'Cambian los siglos. Cambian los imperios. Pero hoy, el fuego del juego sagrado vuelve a arder en esta cancha.',
+        credit: 'Pieza real: Palma ritual clásica · Museo de América (CC BY-SA 3.0)',
+      },
+    ];
+
+    let mode = 'prologue'; // 'prologue' | 'match'
+    let slideIdx = 0;
+    let slideTimer = null;
+    let currentNarration = null;
+
+    function clearSlideTimer() {
+      if (slideTimer) { clearTimeout(slideTimer); slideTimer = null; }
+    }
+
+    function stopNarration() {
+      if (currentNarration) {
+        currentNarration.onended = null;
+        currentNarration.onerror = null;
+        currentNarration.pause();
+        currentNarration = null;
+      }
+    }
+
+    function renderDots() {
+      const wrap = document.getElementById('prol-dots');
+      wrap.innerHTML = '';
+      SLIDES.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'prol-dot' + (i < slideIdx ? ' done' : (i === slideIdx ? ' active' : ''));
+        wrap.appendChild(d);
+      });
+    }
+
+    function showSlide(i, playAudio = true) {
+      clearSlideTimer();
+      stopNarration();
+      slideIdx = i;
+      const s = SLIDES[i];
+      const img = document.getElementById('prol-img');
+      img.style.animation = 'none';
+      void img.offsetWidth;
+      img.src = s.img;
+      img.style.animation = '';
+      document.getElementById('prol-stamp').textContent = s.stamp;
+      document.getElementById('prol-caption').textContent = s.text;
+      document.getElementById('prol-credit').textContent = s.credit;
+      renderDots();
+
+      if (!playAudio) return;
+
+      const a = new Audio(s.audio);
+      a.muted = muted;
+      a.volume = 0.95;
+      currentNarration = a;
+      const advance = () => {
+        clearSlideTimer();
+        slideTimer = setTimeout(() => {
+          if (mode !== 'prologue') return;
+          if (slideIdx + 1 < SLIDES.length) showSlide(slideIdx + 1, true);
+          else enterMatch();
+        }, 550);
+      };
+      a.onended = advance;
+      a.onerror = () => {
+        clearSlideTimer();
+        slideTimer = setTimeout(() => {
+          if (mode !== 'prologue') return;
+          if (slideIdx + 1 < SLIDES.length) showSlide(slideIdx + 1, true);
+          else enterMatch();
+        }, 8000);
+      };
+      a.play().catch(() => {
+        // Si el navegador bloquea autoplay, mostrar botón de inicio
+        document.getElementById('prol-start-gate').classList.remove('hidden');
+      });
+      // Tope de seguridad por si el audio no dispara ended
+      slideTimer = setTimeout(() => {
+        if (mode !== 'prologue') return;
+        if (slideIdx + 1 < SLIDES.length) showSlide(slideIdx + 1, true);
+        else enterMatch();
+      }, 17000);
+    }
+
+    function enterMatch() {
+      if (mode === 'match') return;
+      mode = 'match';
+      clearSlideTimer();
+      stopNarration();
+      document.getElementById('prol-start-gate').classList.add('hidden');
+      document.getElementById('prologue-overlay').classList.add('hidden');
+      document.getElementById('hud-top').classList.add('visible');
+      document.getElementById('hint-bottom').classList.add('visible');
+      playHuehuetl(64, 0.7, 0.9);
+      showBanner('¡ŌLLAMALIZTLI!');
+    }
+
+    function replayPrologue() {
+      mode = 'prologue';
+      document.getElementById('hud-top').classList.remove('visible');
+      document.getElementById('hint-bottom').classList.remove('visible');
+      document.getElementById('prologue-overlay').classList.remove('hidden');
+      document.getElementById('prol-start-gate').classList.add('hidden');
+      ensureAudio();
+      showSlide(0, true);
+    }
+
+    document.getElementById('btn-prol-begin').addEventListener('click', () => {
+      ensureAudio();
+      document.getElementById('prol-start-gate').classList.add('hidden');
+      showSlide(slideIdx, true);
+    });
+    document.getElementById('btn-prol-prev').addEventListener('click', () => {
+      ensureAudio();
+      if (slideIdx > 0) showSlide(slideIdx - 1, true);
+    });
+    document.getElementById('btn-prol-next').addEventListener('click', () => {
+      ensureAudio();
+      if (slideIdx + 1 < SLIDES.length) showSlide(slideIdx + 1, true);
+      else enterMatch();
+    });
+    document.getElementById('btn-prol-skip').addEventListener('click', () => {
+      ensureAudio();
+      enterMatch();
+    });
+    document.getElementById('btn-replay-prol').addEventListener('click', replayPrologue);
+
+    // ---------- 4. Lógica interna de partido (1 protagonista + 20 NPCs) ----------
     let scoreHome = 0;
     let scoreAway = 0;
     let hasPossession = true;
@@ -215,7 +611,7 @@
     let time = 0;
     let lastTs = performance.now();
     let bannerTimer = null;
-    const presetHome = 'positional_play'; // Lógica interna: Guardiola (JdP) + apoyo relacional/3er hombre
+    const presetHome = 'positional_play'; // 100% interno, sin overlays
 
     const ball = MatchLogic.createBall(0, 0);
 
@@ -227,7 +623,6 @@
       bannerTimer = setTimeout(() => el.classList.remove('show'), 1900);
     }
 
-    // 1 personaje principal + 10 NPCs Jade + 10 NPCs Obsidiana = 21 en total
     function buildSquads() {
       const home = [
         { id: 'hero',     team: 'home', isHero: true, role: '10',  anchorX: 4,   anchorZ: 0,    x: 0,   z: 0,    vx: 0, vz: 0, facing: 0, restDefense: false, stats: { passing: 91 } },
@@ -257,25 +652,20 @@
       return { home, away, all: [...home, ...away] };
     }
 
-    let squads = buildSquads();
+    const squads = buildSquads();
     const playerMeshes = new Map();
     const hero = () => squads.home[0];
     const byId = (id) => squads.all.find(p => p.id === id);
 
-    // Carga de los modelos .glb generados en Blender 4.0
     const loader = new THREE.GLTFLoader();
     function loadGlb(path) {
       return new Promise((resolve, reject) => {
         loader.load(path, gltf => resolve(gltf.scene), undefined, reject);
       });
     }
-
     function enableShadows(root) {
       root.traverse(obj => {
-        if (obj.isMesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
+        if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
       });
     }
 
@@ -286,7 +676,6 @@
         loadGlb('models/npc_azteca_jade.glb'),
         loadGlb('models/npc_azteca_obsidiana.glb'),
       ]);
-
       enableShadows(court);
       scene.add(court);
 
@@ -300,7 +689,10 @@
       });
 
       document.getElementById('loader').classList.add('hidden');
-      showBanner('ŌLLAMALIZTLI');
+      showSlide(0, false); // Muestra el prólogo sobre la cancha 3D en vivo esperando clic para audio
+      if (urlParams.get('direct') === '1') {
+        enterMatch();
+      }
       requestAnimationFrame(loop);
     }
 
@@ -324,11 +716,25 @@
       }
     }
 
-    // Input teclado + mando de Xbox
     const keys = {};
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       keys[k] = true;
+      if (mode === 'prologue') {
+        if (k === 'arrowright' || k === ' ') {
+          e.preventDefault();
+          ensureAudio();
+          if (slideIdx + 1 < SLIDES.length) showSlide(slideIdx + 1, true);
+          else enterMatch();
+        } else if (k === 'arrowleft' && slideIdx > 0) {
+          ensureAudio();
+          showSlide(slideIdx - 1, true);
+        } else if (k === 'escape') {
+          ensureAudio();
+          enterMatch();
+        }
+        return;
+      }
       if (k === ' ') { e.preventDefault(); triggerPass(); }
       if (k === 'e' || k === 'f') triggerShot();
       if (k === 'r') resetPositions(true);
@@ -346,9 +752,19 @@
       const mz = dz(gp.axes[1] || 0);
       const pressed = (i) => Boolean(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
       const just = (i) => pressed(i) && !gpPrev[i];
-      if (just(0)) triggerPass();   // A
-      if (just(2)) triggerShot();   // X
-      if (just(9)) resetPositions(true);
+      if (mode === 'prologue') {
+        if (just(0)) {
+          ensureAudio();
+          document.getElementById('prol-start-gate').classList.add('hidden');
+          if (slideIdx + 1 < SLIDES.length) showSlide(slideIdx + 1, true);
+          else enterMatch();
+        }
+        if (just(1)) { ensureAudio(); enterMatch(); }
+      } else {
+        if (just(0)) triggerPass();
+        if (just(2)) triggerShot();
+        if (just(9)) resetPositions(true);
+      }
       gpPrev = gp.buttons.map(b => Boolean(b && (b.pressed || b.value > 0.5)));
       return { mx, mz, sprint: pressed(4) || pressed(7) };
     }
@@ -372,6 +788,7 @@
       thirdManHint = MatchLogic.findThirdManRunner(carrier, target, squads.home, 1);
       carrierId = null;
       kickCooldown = 0.28;
+      playTeponaztli(210, 0.16, 0.3);
     }
 
     function triggerShot() {
@@ -387,15 +804,36 @@
       ball.spin = (Math.random() - 0.5) * 2.0;
       carrierId = null;
       kickCooldown = 0.35;
+      playHuehuetl(92, 0.35, 0.72);
     }
 
     function update(dt) {
       time += dt;
-      secondsSinceTurnover += dt;
-      if (kickCooldown > 0) kickCooldown -= dt;
-
       const gp = readGamepad();
       const h = hero();
+
+      // Durante el prólogo: vuelo orbital cinematográfico sobre la cancha 3D viva
+      if (mode === 'prologue') {
+        const orbitAng = time * 0.11;
+        camera.position.set(Math.cos(orbitAng) * 56, 26 + Math.sin(time * 0.3) * 3, Math.sin(orbitAng) * 52);
+        camera.lookAt(0, 1.8, 0);
+        torchLights.forEach((pl, i) => {
+          pl.intensity = 2.0 + Math.sin(time * 8 + i * 1.9) * 0.42;
+        });
+        // Pequeña respiración/vida en los guerreros durante el prólogo
+        squads.all.forEach((p, idx) => {
+          const mesh = playerMeshes.get(p.id);
+          if (!mesh) return;
+          mesh.position.set(p.x, Math.sin(time * 2.2 + idx) * 0.04, p.z);
+          mesh.rotation.y = -p.facing;
+        });
+        heroRing.position.set(h.x, 0.06, h.z);
+        ballMesh.position.set(0, 0.45 + Math.abs(Math.sin(time * 2.5)) * 0.25, 0);
+        return;
+      }
+
+      secondsSinceTurnover += dt;
+      if (kickCooldown > 0) kickCooldown -= dt;
 
       let mx = gp.mx, mz = gp.mz;
       if (keys['a'] || keys['arrowleft']) mx -= 1;
@@ -441,6 +879,7 @@
               document.getElementById('score-away').textContent = String(scoreAway);
               showBanner('ANOTACIÓN OBSIDIANA');
             }
+            playHuehuetl(58, 0.75, 0.95);
             resetPositions(true);
             return;
           } else {
@@ -450,7 +889,7 @@
         }
       }
 
-      // Lógica táctica interna silenciosa para los 20 NPCs
+      // Lógica táctica interna silenciosa
       const activeCarrier = byId(carrierId) || hero();
       const pressInfo = MatchLogic.detectPressingTriggers(
         activeCarrier, ball, prevPassDirX, hasPossession ? 1 : -1, TacticsConfig.getPreset(presetHome)
@@ -516,7 +955,6 @@
         p.z = Math.max(-PITCH_W / 2 + 2, Math.min(PITCH_W / 2 - 2, p.z + p.vz * dt));
       });
 
-      // Separación entre cuerpos
       for (let i = 0; i < squads.all.length; i++) {
         for (let j = i + 1; j < squads.all.length; j++) {
           const a = squads.all[i], b = squads.all[j];
@@ -529,7 +967,6 @@
         }
       }
 
-      // Captura del balón
       if (kickCooldown <= 0) {
         let best = null, bestD = 1.9;
         for (const p of squads.all) {
@@ -548,7 +985,6 @@
         }
       }
 
-      // Sincronizar mallas 3D de Blender + animación sutil de zancada
       squads.all.forEach((p, idx) => {
         const mesh = playerMeshes.get(p.id);
         if (!mesh) return;
@@ -561,12 +997,10 @@
       heroRing.position.set(h.x, 0.06, h.z);
       ballMesh.position.set(ball.x, Math.max(0.45, ball.y + 0.34), ball.z);
 
-      // Parpadeo cálido de antorchas
       torchLights.forEach((pl, i) => {
         pl.intensity = 2.0 + Math.sin(time * 8 + i * 1.9) * 0.38;
       });
 
-      // Cámara cinematográfica siguiendo suavemente al héroe y al balón
       const focusX = h.x * 0.68 + ball.x * 0.32;
       const focusZ = h.z * 0.68 + ball.z * 0.32;
       const desiredCam = new THREE.Vector3(focusX - 18, 18.5, focusZ + 28);
