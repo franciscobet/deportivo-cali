@@ -59,45 +59,124 @@ const TacticsConfig = (() => {
   };
 
   // Perfiles tácticos intercambiables en tiempo real (como Sider / dt18 presets)
+  // Incluye: Guardiola (JdP), Bielsa (hombre a hombre), Enfoque Relacional (Diniz),
+  // además de reglas base inspiradas en JB Fútbol, La Pizarra del Profe y Coach Academy.
   const PRESETS = {
     positional_play: {
       id: 'positional_play',
-      label: 'Juego de Posición (3-2-5)',
-      lineOfConfrontationX: 14,   // bloque medio-alto
-      compactnessZ: 0.78,         // distancia horizontal comprimida
+      label: 'Guardiola · Juego de Posición (3-2-5)',
+      school: 'Pep Guardiola / JdP',
+      baseSystem: '1-4-3-3',
+      attackSystem: '1-3-2-5',
+      defensiveMode: 'zonal_cover_shadow',
+      lineOfConfrontationX: 16,
+      compactnessZ: 0.78,
       compactnessX: 0.72,
-      restDefenseCount: 3,        // jugadores siempre detrás del balón
-      pressAggression: 0.65,
+      restDefenseCount: 3,
+      pressAggression: 0.70,
       counterPressEnabled: true,
-      thirdManBias: 0.90,
-      diagonalSupportBias: 0.92,
+      thirdManBias: 0.94,
+      diagonalSupportBias: 0.95,
+      freeManPriority: 0.95,
+      verticality: 0.58,
+      // Reglas relacionales (desactivadas en JdP clásico)
+      relationalMode: false,
+      tiltedPitchStrength: 0.15,
+      shortTableBias: 0.35,
+      allowLaneOverload: false,
       preferredChannels: ['leftHalfSpace', 'rightHalfSpace', 'center'],
+    },
+    bielsa_man_to_man: {
+      id: 'bielsa_man_to_man',
+      label: 'Bielsa · Marcaje al Hombre y Verticalidad',
+      school: 'Marcelo Bielsa',
+      baseSystem: '1-4-1-4-1',
+      attackSystem: '1-3-3-1-3',
+      defensiveMode: 'man_oriented',
+      lineOfConfrontationX: 30,
+      compactnessZ: 0.88,
+      compactnessX: 0.62,
+      restDefenseCount: 2,
+      pressAggression: 0.98,
+      counterPressEnabled: true,
+      thirdManBias: 0.82,
+      diagonalSupportBias: 0.76,
+      freeManPriority: 0.65,
+      verticality: 0.96,
+      relationalMode: false,
+      tiltedPitchStrength: 0.25,
+      shortTableBias: 0.30,
+      allowLaneOverload: true,
+      preferredChannels: ['leftWing', 'rightWing', 'leftHalfSpace', 'rightHalfSpace'],
+    },
+    relational_diniz: {
+      id: 'relational_diniz',
+      label: 'Enfoque Relacional (Diniz · Futebol Relacional)',
+      school: 'Fernando Diniz / Relacionismo',
+      baseSystem: '1-4-2-3-1',
+      attackSystem: 'fluid_cluster',
+      defensiveMode: 'ball_near_swarm',
+      lineOfConfrontationX: 18,
+      compactnessZ: 0.92,
+      compactnessX: 0.84,
+      restDefenseCount: 2,
+      pressAggression: 0.74,
+      counterPressEnabled: true,
+      thirdManBias: 0.92,
+      diagonalSupportBias: 0.98,
+      freeManPriority: 0.50,
+      verticality: 0.68,
+      // Núcleo del enfoque relacional: agruparse cerca del balón, paredes cortas (tabelas)
+      // y romper la rigidez de los 5 carriles fijos.
+      relationalMode: true,
+      tiltedPitchStrength: 0.86,     // inclina el equipo hacia la zona del balón
+      tiltedClusterRadius: 15.0,     // radio ideal de proximidad para tablas
+      shortTableBias: 0.95,          // prioriza pases de 4–12 m ("toco y me voy")
+      allowLaneOverload: true,       // permite >2 jugadores en el mismo carril
+      escolaPauseSec: 1.2,           // pausa para atraer marca y soltar en corto
+      preferredChannels: ['leftHalfSpace', 'rightHalfSpace', 'leftWing', 'rightWing', 'center'],
     },
     mid_block_counter: {
       id: 'mid_block_counter',
-      label: 'Bloque Medio + Transición Rápida',
+      label: 'La Pizarra del Profe · 1-4-4-2 Bloque Medio',
+      school: 'La Pizarra del Profe / Coach Academy',
+      baseSystem: '1-4-4-2',
+      attackSystem: '1-4-2-4',
+      defensiveMode: 'zonal_compact',
       lineOfConfrontationX: -4,
       compactnessZ: 0.64,
       compactnessX: 0.58,
       restDefenseCount: 4,
-      pressAggression: 0.45,
+      pressAggression: 0.48,
       counterPressEnabled: false,
-      thirdManBias: 0.75,
-      diagonalSupportBias: 0.70,
+      thirdManBias: 0.76,
+      diagonalSupportBias: 0.72,
+      freeManPriority: 0.60,
+      verticality: 0.88,
+      relationalMode: false,
+      tiltedPitchStrength: 0.20,
+      shortTableBias: 0.25,
+      allowLaneOverload: false,
       preferredChannels: ['leftWing', 'rightWing', 'center'],
     },
-    high_press: {
-      id: 'high_press',
-      label: 'Presión Alta + Gegenpressing',
-      lineOfConfrontationX: 28,
-      compactnessZ: 0.85,
-      compactnessX: 0.66,
-      restDefenseCount: 2,
-      pressAggression: 0.95,
-      counterPressEnabled: true,
-      thirdManBias: 0.80,
-      diagonalSupportBias: 0.80,
-      preferredChannels: ['leftHalfSpace', 'rightHalfSpace', 'leftWing', 'rightWing'],
+  };
+
+  // Parámetros específicos extraídos de JB Fútbol y Coach Academy
+  const SCHOOL_MODULES = {
+    jbFutbol: {
+      lateralCrossNearPostCover: true,  // cobertura 1er palo en centro lateral
+      lateralCrossFarPostCover: true,   // cierre de 2do palo en centro lateral
+      lateralCrossPenaltySpotGuard: true,
+      smartFullbackInvertDistX: 10,     // el lateral se interioriza al superar esta línea
+    },
+    pizarraDelProfe: {
+      moments: ['attacking', 'defensive_transition', 'defending', 'attacking_transition'],
+      transitionWindowSec: 5.0,
+    },
+    coachAcademy: {
+      minPassingTriangles: 2,           // mínimo de líneas de pase limpias al poseedor
+      triangleMinDist: 5.5,
+      triangleMaxDist: 18.0,
     },
   };
 
@@ -107,7 +186,9 @@ const TacticsConfig = (() => {
     PLAYER,
     TACTICS,
     PRESETS,
+    SCHOOL_MODULES,
     getPreset: (id) => PRESETS[id] || PRESETS.positional_play,
+    listPresets: () => Object.values(PRESETS).map(p => ({ id: p.id, label: p.label, school: p.school })),
     getLane: (z) => {
       const entries = Object.entries(PITCH.lanes);
       for (const [name, [minZ, maxZ]] of entries) {

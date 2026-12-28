@@ -151,8 +151,9 @@ const MatchLogic = (() => {
   }
 
   // Clasifica y ordena las mejores opciones de pase considerando carriles,
-  // diagonales, sombras de cobertura y ventaja espacial.
-  function evaluatePassingOptions(passer, teammates, opponents, attackDir = 1) {
+  // diagonales, sombras de cobertura y la escuela táctica activa.
+  function evaluatePassingOptions(passer, teammates, opponents, attackDir = 1, presetId = 'positional_play') {
+    const preset = cfg.getPreset(presetId);
     const options = [];
     for (const mate of teammates) {
       if (mate.id === passer.id) continue;
@@ -171,15 +172,17 @@ const MatchLogic = (() => {
       const isDiagonal = Math.abs(mate.x - passer.x) >= cfg.TACTICS.diagonalStaggerMin &&
                          Math.abs(mate.z - passer.z) >= cfg.TACTICS.diagonalStaggerMin;
       const inHalfSpace = cfg.isHalfSpace(mate.z);
+      const isShortTable = dist >= 4 && dist <= 13;
       const { pressure } = computePressure(mate, opponents);
       const kick = evaluateKickAccuracy(passer, mate, opponents, false);
 
-      // Puntaje táctico (favorece diagonales, espacios interiores y hombres libres)
+      // Puntaje táctico adaptado a la filosofía (Guardiola / Bielsa / Relacional / Pizarra)
       let score = kick.quality * 40;
-      score += progression * 0.9;
-      score += (1 - pressure) * 28;
-      if (isDiagonal) score += 12;
-      if (inHalfSpace) score += 9;
+      score += progression * (0.65 + preset.verticality * 0.55);
+      score += (1 - pressure) * (20 + preset.freeManPriority * 18);
+      if (isDiagonal) score += 10 + preset.diagonalSupportBias * 6;
+      if (inHalfSpace && !preset.relationalMode) score += 9;
+      if (preset.relationalMode && isShortTable) score += 22 * preset.shortTableBias;
       if (blockedBy !== null) score -= 55;
 
       options.push({
@@ -188,6 +191,7 @@ const MatchLogic = (() => {
         lane: cfg.getLane(mate.z),
         isDiagonal,
         inHalfSpace,
+        isShortTable,
         blockedByCoverShadow: blockedBy,
         receiverPressure: Number(pressure.toFixed(2)),
         kickQuality: Number(kick.quality.toFixed(2)),
@@ -271,19 +275,61 @@ const MatchLogic = (() => {
     };
   }
 
+  // La Pizarra del Profe: identifica en cuál de los 4 momentos del juego está el equipo
+  function getGameMoment(hasPossession, secondsSinceTurnover) {
+    const win = cfg.SCHOOL_MODULES.pizarraDelProfe.transitionWindowSec;
+    if (secondsSinceTurnover <= win) {
+      return hasPossession ? 'attacking_transition' : 'defensive_transition';
+    }
+    return hasPossession ? 'attacking' : 'defending';
+  }
+
+  // JB Fútbol: defensa de centros laterales (1er palo, punto penal, 2do palo y rechace)
+  function computeLateralCrossDefense(ball, defenders, defendGoalX) {
+    const side = ball.z >= 0 ? 1 : -1;
+    const goalDir = Math.sign(0 - defendGoalX) || 1;
+    const zones = [
+      { label: 'near_post',    x: defendGoalX + goalDir * 4.5,  z: side * 5.2 },
+      { label: 'penalty_spot', x: defendGoalX + goalDir * 10.5, z: 0 },
+      { label: 'far_post',     x: defendGoalX + goalDir * 6.0,  z: -side * 5.8 },
+      { label: 'cutback_edge', x: defendGoalX + goalDir * 16.5, z: side * 2.5 },
+    ];
+    const pool = [...defenders];
+    return zones.map(zone => {
+      if (!pool.length) return null;
+      pool.sort((a, b) => dist2D(a, zone) - dist2D(b, zone));
+      const assigned = pool.shift();
+      return { defenderId: assigned.id, role: zone.label, targetX: zone.x, targetZ: zone.z };
+    }).filter(Boolean);
+  }
+
+  // Coach Academy: verifica si el poseedor tiene triángulos de apoyo limpios
+  function countPassingTriangles(passer, teammates, opponents) {
+    const rules = cfg.SCHOOL_MODULES.coachAcademy;
+    const valid = teammates.filter(m => {
+      if (m.id === passer.id) return false;
+      const d = dist2D(passer, m);
+      if (d < rules.triangleMinDist || d > rules.triangleMaxDist) return false;
+      return !opponents.some(opp => isInCoverShadow(passer, m, opp));
+    });
+    return {
+      cleanShortOptions: valid.length,
+      hasTriangle: valid.length >= rules.minPassingTriangles,
+      optionIds: valid.map(m => m.id),
+    };
+  }
+
   // Calcula la posición táctica deseada de cada jugador sin balón
-  // (compactness, rest defense, apoyo diagonal y contra-presión de 5 segundos)
+  // Soporta: Guardiola (JdP), Bielsa (marcaje al hombre), Diniz (Enfoque Relacional),
+  // compactación y contra-presión de 5 segundos.
   function computeTacticalTarget(player, state) {
     const preset = cfg.getPreset(state.presetId);
-    const { ball, hasPossession, attackDir, secondsSinceTurnover } = state;
+    const { ball, hasPossession, attackDir, secondsSinceTurnover, assignedOpponent } = state;
+    const moment = getGameMoment(hasPossession, secondsSinceTurnover);
 
     // Transición defensiva: regla de los 5 segundos (gegenpressing)
-    const counterPressing = !hasPossession &&
-      preset.counterPressEnabled &&
-      secondsSinceTurnover <= cfg.TACTICS.counterPressWindowSec;
-
-    if (counterPressing && dist2D(player, ball) < 14) {
-      return { x: ball.x, z: ball.z, roleState: 'counter_press' };
+    if (moment === 'defensive_transition' && preset.counterPressEnabled && dist2D(player, ball) < 14) {
+      return { x: ball.x, z: ball.z, roleState: 'counter_press', moment };
     }
 
     // Rest defense: jugadores con rol defensivo permanecen detrás del balón
@@ -293,10 +339,45 @@ const MatchLogic = (() => {
         x: (player.anchorX * 0.55) + (safeX * 0.45),
         z: player.anchorZ * preset.compactnessZ,
         roleState: 'rest_defense',
+        moment,
       };
     }
 
-    // Desplazamiento compacto en torno al balón (basculación horizontal/vertical)
+    // Bielsa: marcaje al hombre orientado en fase defensiva
+    if (!hasPossession && preset.defensiveMode === 'man_oriented' && assignedOpponent) {
+      const goalSideX = assignedOpponent.x - attackDir * 1.4;
+      const goalSideZ = assignedOpponent.z * 0.96;
+      return {
+        x: clamp(goalSideX, -cfg.PITCH.length / 2 + 3, cfg.PITCH.length / 2 - 3),
+        z: clamp(goalSideZ, -cfg.PITCH.width / 2 + 2, cfg.PITCH.width / 2 - 2),
+        roleState: 'man_marking_bielsa',
+        moment,
+      };
+    }
+
+    // Enfoque Relacional (Diniz): sobrecarga/agrupación cerca del balón ("tilted pitch")
+    if (hasPossession && preset.relationalMode) {
+      const pull = preset.tiltedPitchStrength;
+      const txBase = player.anchorX * (1 - pull * 0.55) + ball.x * (pull * 0.55);
+      const tzBase = player.anchorZ * (1 - pull * 0.72) + ball.z * (pull * 0.72);
+      // Mantener ángulo diagonal corto alrededor del poseedor para facilitar "tabelas"
+      const dBall = Math.hypot(txBase - ball.x, tzBase - ball.z);
+      let tx = txBase;
+      let tz = tzBase;
+      if (dBall < 5.5) {
+        const ang = Math.atan2(player.anchorZ - ball.z, player.anchorX - ball.x);
+        tx = ball.x + Math.cos(ang) * 7.5;
+        tz = ball.z + Math.sin(ang) * 7.5;
+      }
+      return {
+        x: clamp(tx, -cfg.PITCH.length / 2 + 4, cfg.PITCH.length / 2 - 4),
+        z: clamp(tz, -cfg.PITCH.width / 2 + 3, cfg.PITCH.width / 2 - 3),
+        roleState: 'relational_cluster',
+        moment,
+      };
+    }
+
+    // Desplazamiento compacto en torno al balón (JdP / Bloque Medio)
     const shiftX = ball.x * preset.compactnessX * 0.45;
     const shiftZ = ball.z * (1 - preset.compactnessZ) * 0.85;
     let tx = clamp(player.anchorX + shiftX, -cfg.PITCH.length / 2 + 4, cfg.PITCH.length / 2 - 4);
@@ -308,7 +389,12 @@ const MatchLogic = (() => {
       if (sameLineX) tx += attackDir * cfg.TACTICS.diagonalStaggerMin;
     }
 
-    return { x: tx, z: tz, roleState: hasPossession ? 'positional_support' : 'compact_block' };
+    return {
+      x: tx,
+      z: tz,
+      roleState: hasPossession ? 'positional_support' : 'compact_block',
+      moment,
+    };
   }
 
   // Crea un equipo base 3-2-5 en ataque / 4-3-3 táctico para pruebas o partidos rápidos
@@ -339,6 +425,9 @@ const MatchLogic = (() => {
     evaluatePassingOptions,
     detectPressingTriggers,
     findThirdManRunner,
+    getGameMoment,
+    computeLateralCrossDefense,
+    countPassingTriangles,
     computeTacticalTarget,
     createSampleTeam,
   };
