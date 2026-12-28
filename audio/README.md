@@ -18,3 +18,15 @@ El juego carga **Howler.js** (`2.2.4`) y reproduce automáticamente cualquier ar
 - **Pixabay Audio**: https://pixabay.com/sound-effects/
 - **Freesound** (filtrar por licencia `CC0`): https://freesound.org/
 - **FreePD / Incompetech** (música *noir* / tensión): https://freepd.com/ y https://incompetech.com/
+
+## Voces neuronales colombianas y caribeñas (`audio/voices/`)
+
+Ejecuta el script incluido para generar automáticamente los MP3 de los **12 roles de NPC** usando `edge-tts`:
+
+```bash
+pip install edge-tts
+python3 tools/gen_voices.py
+```
+
+Mientras los archivos `audio/voices/<rol>_<indice>.mp3` no existan, el juego usa automáticamente `speechSynthesis` como respaldo sin mostrar errores.
+

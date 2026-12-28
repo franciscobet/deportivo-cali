@@ -752,7 +752,46 @@ const VoiceSystem = (() => {
     try { synth.speak(u); } catch (_) {}
   }
 
-  return { speak, stop, supported: Boolean(synth) };
+  let currentVoiceHowl = null;
+  function stopAll() {
+    if (currentVoiceHowl) {
+      try { currentVoiceHowl.stop(); currentVoiceHowl.unload(); } catch (_) {}
+      currentVoiceHowl = null;
+    }
+    stop();
+  }
+
+  function playFile(path, fallbackText, opts = {}) {
+    stopAll();
+    const dlg = $('dialogue-box');
+    if (typeof Howl === 'undefined') {
+      speak(fallbackText, opts);
+      return;
+    }
+    const h = new Howl({
+      src: [path],
+      volume: 1.0,
+      onloaderror: () => {
+        if (currentVoiceHowl === h) currentVoiceHowl = null;
+        speak(fallbackText, opts);
+      },
+      onplay: () => {
+        if (dlg && opts.showWave) dlg.classList.add('speaking');
+      },
+      onend: () => {
+        if (dlg) dlg.classList.remove('speaking');
+        if (currentVoiceHowl === h) currentVoiceHowl = null;
+      },
+      onplayerror: () => {
+        if (currentVoiceHowl === h) currentVoiceHowl = null;
+        speak(fallbackText, opts);
+      },
+    });
+    currentVoiceHowl = h;
+    h.play();
+  }
+
+  return { speak, playFile, stop: stopAll, supported: Boolean(synth) };
 })();
 
 // ---------- Diálogos con voz para los NPCs de las 8 escenas ----------
@@ -855,7 +894,8 @@ function openNpcDialogue(role, advance = false) {
   } else if (activeDialogue.role !== role) {
     activeDialogue = { role, lineIdx: Math.floor(Math.random() * data.lines.length) };
   }
-  const text = data.lines[activeDialogue.lineIdx];
+  const idx = activeDialogue.lineIdx;
+  const text = data.lines[idx];
   $('dlg-role').textContent = data.role;
   $('dlg-name').textContent = data.name;
   $('dlg-text').textContent = `“${text}”`;
@@ -864,7 +904,8 @@ function openNpcDialogue(role, advance = false) {
   if (!NoirAudio.isEnabled()) {
     syncAudioButton(NoirAudio.enable());
   }
-  VoiceSystem.speak(text, { pitch: data.pitch, rate: data.rate, showWave: true });
+  const voiceFile = `audio/voices/${role}_${idx}.mp3`;
+  VoiceSystem.playFile(voiceFile, text, { pitch: data.pitch, rate: data.rate, showWave: true });
 }
 
 function talkToNearestNpc() {
