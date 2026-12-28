@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tlachtli · Cancha Azteca Táctica (20 NPCs + Protagonista)</title>
+  <style>
+    :root {
+      --bg: #0c0d0e;
+      --panel: rgba(16, 18, 20, 0.92);
+      --border: rgba(212, 166, 74, 0.34);
+      --gold: #d4a64a;
+      --gold-bright: #f5cf72;
+      --jade: #1f9d68;
+      --jade-bright: #3ad48d;
+      --crimson: #b63636;
+      --text: #efe9dc;
+      --muted: #9b9588;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #1d1a14 0%, #0b0c0d 72%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 10px 16px;
+      background: linear-gradient(180deg, rgba(10,11,12,0.96) 0%, rgba(10,11,12,0.72) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .brand a {
+      color: var(--gold); text-decoration: none; font-size: 12px;
+      border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px;
+      background: rgba(212,166,74,0.08);
+    }
+    .brand a:hover { background: rgba(212,166,74,0.2); }
+    .title {
+      font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase;
+      font-weight: 700; color: var(--gold-bright);
+    }
+    .score {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(0,0,0,0.55); border: 1px solid var(--border);
+      padding: 5px 14px; border-radius: 999px; font-weight: 800; font-size: 14px;
+      letter-spacing: 0.08em;
+    }
+    .score .jade { color: var(--jade-bright); }
+    .score .crim { color: #f06565; }
+    .score .sep { color: var(--muted); font-weight: 400; }
+
+    .controls-row {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none; cursor: pointer; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 6px 10px; border-radius: 6px;
+      color: var(--text); background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.16);
+      transition: all 0.14s ease;
+    }
+    .btn:hover { border-color: var(--gold); background: rgba(212,166,74,0.14); }
+    .btn.active {
+      color: #14120c; background: var(--gold-bright); border-color: var(--gold-bright);
+    }
+    .btn.toggle.active {
+      color: #0b1812; background: var(--jade-bright); border-color: var(--jade-bright);
+    }
+
+    #pitch-wrap {
+      position: fixed; inset: 54px 0 88px 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    canvas#tlachtli {
+      display: block; max-width: 100%; max-height: 100%;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+      border-radius: 10px;
+    }
+
+    .hud-bottom {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+      padding: 10px 16px;
+      background: linear-gradient(0deg, rgba(10,11,12,0.97) 0%, rgba(10,11,12,0.82) 100%);
+      border-top: 1px solid var(--border);
+    }
+    .telemetry {
+      display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+      font-size: 11px;
+    }
+    .chip {
+      display: flex; flex-direction: column; gap: 2px;
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+      min-width: 110px;
+    }
+    .chip .k { color: var(--muted); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+    .chip .v { color: var(--gold-bright); font-weight: 700; font-size: 11px; white-space: nowrap; }
+    .chip .v.ok { color: var(--jade-bright); }
+    .chip .v.warn { color: #f59e42; }
+
+    .hints {
+      font-size: 11px; color: var(--muted); text-align: right; line-height: 1.45;
+    }
+    .hints strong { color: var(--text); }
+    .banner {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 30; pointer-events: none;
+      padding: 7px 18px; border-radius: 999px;
+      background: rgba(16,18,20,0.92); border: 1px solid var(--gold);
+      color: var(--gold-bright); font-weight: 800; font-size: 12px;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    .banner.show { opacity: 1; }
+    .gp-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #555; margin-right: 5px; vertical-align: middle;
+    }
+    .gp-dot.on { background: var(--jade-bright); box-shadow: 0 0 8px var(--jade-bright); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html">← Volver</a>
+      <div>
+        <div class="title">Tlachtli · Juego Azteca (1 + 20 NPCs)</div>
+      </div>
+    </div>
+
+    <div class="score" aria-live="polite">
+      <span class="jade">JADE <span id="score-home">0</span></span>
+      <span class="sep">—</span>
+      <span class="crim"><span id="score-away">0</span> OBSIDIANA</span>
+    </div>
+
+    <div class="controls-row" id="preset-bar">
+      <button class="btn active" data-preset="positional_play">1 · Guardiola</button>
+      <button class="btn" data-preset="bielsa_man_to_man">2 · Bielsa</button>
+      <button class="btn" data-preset="relational_diniz">3 · Relacional</button>
+      <button class="btn" data-preset="mid_block_counter">4 · Pizarra 4-4-2</button>
+      <button class="btn toggle active" id="tog-shadows">Sombras</button>
+      <button class="btn toggle active" id="tog-triangles">Triángulos</button>
+      <button class="btn toggle" id="tog-lanes">Carriles</button>
+      <button class="btn" id="btn-reset">Reiniciar</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner"></div>
+
+  <main id="pitch-wrap">
+    <canvas id="tlachtli" width="1200" height="720"></canvas>
+  </main>
+
+  <footer class="hud-bottom">
+    <div class="telemetry">
+      <div class="chip"><span class="k">Escuela activa</span><span class="v" id="tel-school">Guardiola · JdP</span></div>
+      <div class="chip"><span class="k">Momento (La Pizarra)</span><span class="v" id="tel-moment">attacking</span></div>
+      <div class="chip"><span class="k">Triángulos (Coach Acad.)</span><span class="v ok" id="tel-tri">0</span></div>
+      <div class="chip"><span class="k">Perfilamiento héroe</span><span class="v" id="tel-body">open</span></div>
+      <div class="chip"><span class="k">Gatillos de presión</span><span class="v warn" id="tel-press">ninguno</span></div>
+    </div>
+    <div class="hints">
+      <div><strong>WASD / Stick Izq</strong> mover · <strong>Shift / RT</strong> correr · <strong>Espacio / A</strong> pase táctico · <strong>E / X</strong> tiro al aro</div>
+      <div><span id="gp-dot" class="gp-dot"></span><span id="gp-label">Mando Xbox: desconectado (pulsa un botón)</span> · <strong>1-4 / Y</strong> cambiar táctica · <strong>R</strong> saque</div>
+    </div>
+  </footer>
+
+  <script src="tactics-config.js"></script>
+  <script src="match-logic.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const canvas = document.getElementById('tlachtli');
+    const ctx = canvas.getContext('2d');
+
+    // Escala mundo (metros) -> canvas
+    const PITCH_L = TacticsConfig.PITCH.length; // 105
+    const PITCH_W = TacticsConfig.PITCH.width;  // 68
+    const MARGIN_X = 74;
+    const MARGIN_Y = 58;
+    const CW = canvas.width;
+    const CH = canvas.height;
+    const SCALE_X = (CW - MARGIN_X * 2) / PITCH_L;
+    const SCALE_Z = (CH - MARGIN_Y * 2) / PITCH_W;
+
+    const toX = (wx) => CW / 2 + wx * SCALE_X;
+    const toY = (wz) => CH / 2 + wz * SCALE_Z;
+
+    // Estado general
+    let presetId = 'positional_play';
+    let showShadows = true;
+    let showTriangles = true;
+    let showLanes = false;
+    let scoreHome = 0;
+    let scoreAway = 0;
+    let hasPossession = true;      // equipo Jade (del jugador principal)
+    let carrierId = 'hero';
+    let secondsSinceTurnover = 8;
+    let prevPassDirX = 1;
+    let thirdManHint = null;
+    let kickCooldown = 0;
+    let time = 0;
+    let lastTs = performance.now();
+    let particles = [];
+    let bannerTimer = null;
+
+    const ball = MatchLogic.createBall(0, 0);
+
+    // 1 personaje principal + 10 NPCs aliados (Jade) + 10 NPCs rivales (Obsidiana) = 21 total
+    function buildSquads() {
+      const home = [
+        { id: 'hero',     team: 'home', isHero: true, role: '10',  anchorX: 4,   anchorZ: 0,    x: 0,   z: 0,    vx: 0, vz: 0, facing: 0, restDefense: false, stats: { passing: 91 } },
+        { id: 'cali_gk',  team: 'home', role: 'GK',  anchorX: -46, anchorZ: 0,    x: -46, z: 0,    vx: 0, vz: 0, facing: 0, restDefense: true,  stats: { passing: 74 } },
+        { id: 'cali_lcb', team: 'home', role: 'LCB', anchorX: -26, anchorZ: -12,  x: -26, z: -12,  vx: 0, vz: 0, facing: 0, restDefense: true,  stats: { passing: 80 } },
+        { id: 'cali_cb',  team: 'home', role: 'CB',  anchorX: -30, anchorZ: 0,    x: -30, z: 0,    vx: 0, vz: 0, facing: 0, restDefense: true,  stats: { passing: 83 } },
+        { id: 'cali_rcb', team: 'home', role: 'RCB', anchorX: -26, anchorZ: 12,   x: -26, z: 12,   vx: 0, vz: 0, facing: 0, restDefense: true,  stats: { passing: 81 } },
+        { id: 'cali_dm1', team: 'home', role: 'DM',  anchorX: -10, anchorZ: -9,   x: -10, z: -9,   vx: 0, vz: 0, facing: 0, restDefense: false, stats: { passing: 86 } },
+        { id: 'cali_dm2', team: 'home', role: 'DM',  anchorX: -10, anchorZ: 9,    x: -10, z: 9,    vx: 0, vz: 0, facing: 0, restDefense: false, stats: { passing: 85 } },
+        { id: 'cali_lw',  team: 'home', role: 'LW',  anchorX: 16,  anchorZ: -25,  x: 16,  z: -25,  vx: 0, vz: 0, facing: 0, restDefense: false, stats: { passing: 82 } },
+        { id: 'cali_lam', team: 'home', role: 'AM',  anchorX: 14,  anchorZ: -12,  x: 14,  z: -12,  vx: 0, vz: 0, facing: 0, restDefense: false, stats: { passing: 88 } },
+        { id: 'cali_st',  team: 'home', role: 'ST',  anchorX: 28,  anchorZ: 0,    x: 28,  z: 0,    vx: 0, vz: 0, facing: 0, restDefense: false, stats: { passing: 77 } },
+        { id: 'cali_rw',  team: 'home', role: 'RW',  anchorX: 16,  anchorZ: 25,   x: 16,  z: 25,   vx: 0, vz: 0, facing: 0, restDefense: false, stats: { passing: 83 } },
+      ];
+      const away = [
+        { id: 'riv_gk',  team: 'away', role: 'GK',  anchorX: 46,  anchorZ: 0,    x: 46,  z: 0,    vx: 0, vz: 0, facing: Math.PI, restDefense: true,  stats: { passing: 72 } },
+        { id: 'riv_lcb', team: 'away', role: 'LCB', anchorX: 26,  anchorZ: 12,   x: 26,  z: 12,   vx: 0, vz: 0, facing: Math.PI, restDefense: true,  stats: { passing: 76 } },
+        { id: 'riv_rcb', team: 'away', role: 'RCB', anchorX: 26,  anchorZ: -12,  x: 26,  z: -12,  vx: 0, vz: 0, facing: Math.PI, restDefense: true,  stats: { passing: 77 } },
+        { id: 'riv_lb',  team: 'away', role: 'LB',  anchorX: 22,  anchorZ: 25,   x: 22,  z: 25,   vx: 0, vz: 0, facing: Math.PI, restDefense: false, stats: { passing: 75 } },
+        { id: 'riv_rb',  team: 'away', role: 'RB',  anchorX: 22,  anchorZ: -25,  x: 22,  z: -25,  vx: 0, vz: 0, facing: Math.PI, restDefense: false, stats: { passing: 75 } },
+        { id: 'riv_dm',  team: 'away', role: 'DM',  anchorX: 10,  anchorZ: 0,    x: 10,  z: 0,    vx: 0, vz: 0, facing: Math.PI, restDefense: false, stats: { passing: 82 } },
+        { id: 'riv_cm1', team: 'away', role: 'CM',  anchorX: 6,   anchorZ: -13,  x: 6,   z: -13,  vx: 0, vz: 0, facing: Math.PI, restDefense: false, stats: { passing: 80 } },
+        { id: 'riv_cm2', team: 'away', role: 'CM',  anchorX: 6,   anchorZ: 13,   x: 6,   z: 13,   vx: 0, vz: 0, facing: Math.PI, restDefense: false, stats: { passing: 80 } },
+        { id: 'riv_st1', team: 'away', role: 'ST',  anchorX: -12, anchorZ: -9,   x: -12, z: -9,   vx: 0, vz: 0, facing: Math.PI, restDefense: false, stats: { passing: 74 } },
+        { id: 'riv_st2', team: 'away', role: 'ST',  anchorX: -12, anchorZ: 9,    x: -12, z: 9,    vx: 0, vz: 0, facing: Math.PI, restDefense: false, stats: { passing: 74 } },
+      ];
+      return { home, away, all: [...home, ...away] };
+    }
+
+    let squads = buildSquads();
+    const hero = () => squads.home[0];
+    const byId = (id) => squads.all.find(p => p.id === id);
+
+    function showBanner(text) {
+      const el = document.getElementById('banner');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function resetKickoff(keepScore = true) {
+      squads = buildSquads();
+      ball.x = 0; ball.y = TacticsConfig.BALL.radius; ball.z = 0;
+      ball.vx = 0; ball.vy = 0; ball.vz = 0; ball.spin = 0;
+      carrierId = 'hero';
+      hasPossession = true;
+      secondsSinceTurnover = 8;
+      thirdManHint = null;
+      kickCooldown = 0.25;
+      if (!keepScore) {
+        scoreHome = 0; scoreAway = 0;
+        document.getElementById('score-home').textContent = '0';
+        document.getElementById('score-away').textContent = '0';
+      }
+      showBanner('SAQUE CEREMONIAL · ŌLLAMALIZTLI');
+    }
+
+    function spawnSparks(wx, wz, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 1 + Math.random() * 4;
+        particles.push({
+          x: wx, z: wz,
+          vx: Math.cos(a) * s, vz: Math.sin(a) * s,
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.6,
+          color,
+        });
+      }
+    }
+
+    // Input teclado + mando Xbox (Gamepad API)
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === ' ') { e.preventDefault(); triggerPass(); }
+      if (k === 'e' || k === 'f') triggerShot();
+      if (k === 'r') resetKickoff(true);
+      if (k === '1') setPreset('positional_play');
+      if (k === '2') setPreset('bielsa_man_to_man');
+      if (k === '3') setPreset('relational_diniz');
+      if (k === '4') setPreset('mid_block_counter');
+    });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    let gpPrev = [];
+    const PRESET_ORDER = ['positional_play', 'bielsa_man_to_man', 'relational_diniz', 'mid_block_counter'];
+    function readGamepad() {
+      const dot = document.getElementById('gp-dot');
+      const label = document.getElementById('gp-label');
+      const list = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = Array.from(list || []).find(g => g && g.connected);
+      if (!gp) {
+        dot.classList.remove('on');
+        label.textContent = 'Mando Xbox: desconectado (pulsa un botón)';
+        return { mx: 0, mz: 0, sprint: false };
+      }
+      dot.classList.add('on');
+      label.textContent = 'Mando Xbox conectado';
+      const dz = (v) => Math.abs(v) < 0.15 ? 0 : (Math.abs(v) - 0.15) / 0.85 * Math.sign(v);
+      const mx = dz(gp.axes[0] || 0);
+      const mz = dz(gp.axes[1] || 0);
+      const pressed = (i) => Boolean(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+      const just = (i) => pressed(i) && !gpPrev[i];
+      if (just(0)) triggerPass();     // A
+      if (just(2)) triggerShot();     // X
+      if (just(3)) {                  // Y
+        const idx = (PRESET_ORDER.indexOf(presetId) + 1) % PRESET_ORDER.length;
+        setPreset(PRESET_ORDER[idx]);
+      }
+      if (just(9)) resetKickoff(true); // Menu/Start
+      gpPrev = gp.buttons.map(b => Boolean(b && (b.pressed || b.value > 0.5)));
+      return { mx, mz, sprint: pressed(4) || pressed(7) };
+    }
+
+    function setPreset(id) {
+      presetId = id;
+      const p = TacticsConfig.getPreset(id);
+      document.querySelectorAll('#preset-bar [data-preset]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.preset === id);
+      });
+      document.getElementById('tel-school').textContent = p.label.split('(')[0].trim();
+      showBanner(p.label);
+    }
+
+    document.querySelectorAll('#preset-bar [data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => setPreset(btn.dataset.preset));
+    });
+    document.getElementById('tog-shadows').addEventListener('click', (e) => {
+      showShadows = !showShadows; e.target.classList.toggle('active', showShadows);
+    });
+    document.getElementById('tog-triangles').addEventListener('click', (e) => {
+      showTriangles = !showTriangles; e.target.classList.toggle('active', showTriangles);
+    });
+    document.getElementById('tog-lanes').addEventListener('click', (e) => {
+      showLanes = !showLanes; e.target.classList.toggle('active', showLanes);
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => resetKickoff(false));
+
+    function triggerPass() {
+      const carrier = byId(carrierId);
+      if (!carrier || carrier.team !== 'home' || kickCooldown > 0) return;
+      const opts = MatchLogic.evaluatePassingOptions(carrier, squads.home, squads.away, 1, presetId);
+      if (!opts.length) return;
+      const best = opts[0];
+      const target = byId(best.targetId);
+      if (!target) return;
+      const dx = target.x - ball.x;
+      const dz = target.z - ball.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const kickSpeed = Math.min(TacticsConfig.PLAYER.maxPassSpeed, 11 + d * 0.46);
+      const err = (Math.random() - 0.5) * (1 - best.kickQuality) * 0.16;
+      const ang = Math.atan2(dz, dx) + err;
+      ball.vx = Math.cos(ang) * kickSpeed;
+      ball.vz = Math.sin(ang) * kickSpeed;
+      ball.vy = d > 18 ? 3.2 : 0.4;
+      ball.spin = (target.z - carrier.z) * 0.04;
+      prevPassDirX = Math.cos(ang);
+      // Tercer hombre automático
+      thirdManHint = MatchLogic.findThirdManRunner(carrier, target, squads.home, 1);
+      carrierId = null;
+      kickCooldown = 0.28;
+      spawnSparks(ball.x, ball.z, '#f5cf72', 8);
+    }
+
+    function triggerShot() {
+      const carrier = byId(carrierId);
+      if (!carrier || carrier.team !== 'home' || kickCooldown > 0) return;
+      const goalX = PITCH_L / 2;
+      const goalZ = (Math.random() - 0.5) * 4.2;
+      const dx = goalX - ball.x;
+      const dz = goalZ - ball.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const spd = TacticsConfig.PLAYER.maxShotSpeed * 0.9;
+      ball.vx = (dx / d) * spd;
+      ball.vz = (dz / d) * spd;
+      ball.vy = 2.6;
+      ball.spin = (Math.random() - 0.5) * 2.2;
+      carrierId = null;
+      kickCooldown = 0.35;
+      spawnSparks(ball.x, ball.z, '#3ad48d', 14);
+    }
+
+    // Actualización de física, IA y personaje principal
+    function update(dt) {
+      time += dt;
+      secondsSinceTurnover += dt;
+      if (kickCooldown > 0) kickCooldown -= dt;
+
+      const gp = readGamepad();
+      const h = hero();
+
+      // Movimiento del personaje principal
+      let mx = gp.mx;
+      let mz = gp.mz;
+      if (keys['a'] || keys['arrowleft']) mx -= 1;
+      if (keys['d'] || keys['arrowright']) mx += 1;
+      if (keys['w'] || keys['arrowup']) mz -= 1;
+      if (keys['s'] || keys['arrowdown']) mz += 1;
+      const mag = Math.hypot(mx, mz);
+      const sprint = Boolean(keys['shift'] || gp.sprint);
+      const maxSpd = sprint ? 10.6 : 7.2;
+      if (mag > 0.01) {
+        const s = mag > 1 ? 1 / mag : 1;
+        h.vx += (mx * s * maxSpd - h.vx) * Math.min(1, dt * 11);
+        h.vz += (mz * s * maxSpd - h.vz) * Math.min(1, dt * 11);
+        h.facing = Math.atan2(h.vz, h.vx);
+      } else {
+        h.vx *= Math.pow(0.84, dt * 60);
+        h.vz *= Math.pow(0.84, dt * 60);
+      }
+      h.x = Math.max(-PITCH_L / 2 + 2, Math.min(PITCH_L / 2 - 2, h.x + h.vx * dt));
+      h.z = Math.max(-PITCH_W / 2 + 2, Math.min(PITCH_W / 2 - 2, h.z + h.vz * dt));
+
+      // Balón pegado suavemente al poseedor
+      const carrier = byId(carrierId);
+      if (carrier) {
+        const offset = 0.85;
+        ball.x = carrier.x + Math.cos(carrier.facing) * offset;
+        ball.z = carrier.z + Math.sin(carrier.facing) * offset;
+        ball.y = TacticsConfig.BALL.radius;
+        ball.vx = carrier.vx * 0.4;
+        ball.vz = carrier.vz * 0.4;
+        ball.vy = 0;
+      } else {
+        MatchLogic.stepBall(ball, dt);
+        // Rebote en muros laterales del Tlachtli
+        if (Math.abs(ball.z) > PITCH_W / 2 - 0.6) {
+          ball.z = Math.sign(ball.z) * (PITCH_W / 2 - 0.6);
+          ball.vz *= -0.78;
+          spawnSparks(ball.x, ball.z, '#d4a64a', 5);
+        }
+        // Gol / aro de piedra en extremos
+        if (Math.abs(ball.x) > PITCH_L / 2 - 0.4) {
+          if (Math.abs(ball.z) < 6.5) {
+            if (ball.x > 0) {
+              scoreHome++;
+              document.getElementById('score-home').textContent = String(scoreHome);
+              showBanner('¡ANOTACIÓN JADE! EL ARO DE PIEDRA RESUENA');
+            } else {
+              scoreAway++;
+              document.getElementById('score-away').textContent = String(scoreAway);
+              showBanner('ANOTACIÓN OBSIDIANA');
+            }
+            spawnSparks(ball.x, ball.z, '#f5cf72', 24);
+            resetKickoff(true);
+            return;
+          } else {
+            ball.x = Math.sign(ball.x) * (PITCH_L / 2 - 0.4);
+            ball.vx *= -0.72;
+          }
+        }
+      }
+
+      // Gatillos de presión
+      const activeCarrier = byId(carrierId) || hero();
+      const pressInfo = MatchLogic.detectPressingTriggers(
+        activeCarrier, ball, prevPassDirX, hasPossession ? 1 : -1, TacticsConfig.getPreset(presetId)
+      );
+
+      // Movimiento táctico de los 20 NPCs
+      const preset = TacticsConfig.getPreset(presetId);
+      squads.all.forEach((p, idx) => {
+        if (p.isHero) return;
+        const isHome = p.team === 'home';
+        const teamHasBall = isHome ? hasPossession : !hasPossession;
+        let tx = p.anchorX;
+        let tz = p.anchorZ;
+
+        if (p.role === 'GK') {
+          tx = p.anchorX;
+          tz = Math.max(-7, Math.min(7, ball.z * 0.28));
+        } else if (p.id === carrierId) {
+          // NPC con balón busca progresar o pasar
+          tx = ball.x + (isHome ? 8 : -8);
+          tz = ball.z * 0.85;
+          if (!isHome && kickCooldown <= 0 && Math.random() < dt * 1.1) {
+            const opts = MatchLogic.evaluatePassingOptions(p, squads.away, squads.home, -1, presetId);
+            if (opts.length) {
+              const target = byId(opts[0].targetId);
+              if (target) {
+                const dx = target.x - ball.x, dz = target.z - ball.z, d = Math.hypot(dx, dz) || 1;
+                ball.vx = (dx / d) * (10 + d * 0.36);
+                ball.vz = (dz / d) * (10 + d * 0.36);
+                carrierId = null; kickCooldown = 0.4;
+              }
+            }
+          }
+        } else if (thirdManHint && p.id === thirdManHint.runnerId && isHome && hasPossession) {
+          tx = thirdManHint.targetX;
+          tz = thirdManHint.targetZ;
+        } else {
+          const assignedOpp = !isHome ? squads.home[idx % squads.home.length] : squads.away[idx % squads.away.length];
+          const t = MatchLogic.computeTacticalTarget(p, {
+            ball,
+            hasPossession: teamHasBall,
+            attackDir: isHome ? 1 : -1,
+            secondsSinceTurnover,
+            presetId: isHome ? presetId : (pressInfo.shouldPress ? 'bielsa_man_to_man' : 'mid_block_counter'),
+            assignedOpponent: assignedOpp,
+          });
+          tx = t.x; tz = t.z;
+
+          // Presionar al poseedor si es el defensor más cercano y hay gatillo
+          if (!teamHasBall && !isHome && pressInfo.shouldPress) {
+            const dBall = Math.hypot(p.x - ball.x, p.z - ball.z);
+            if (dBall < 14) { tx = ball.x; tz = ball.z; }
+          }
+        }
+
+        // Si el balón está libre y cerca, el NPC más cercano va por él
+        if (!carrierId && Math.hypot(p.x - ball.x, p.z - ball.z) < 7.5 && p.role !== 'GK') {
+          tx = ball.x; tz = ball.z;
+        }
+
+        const dx = tx - p.x, dz = tz - p.z;
+        const d = Math.hypot(dx, dz);
+        const speed = p.role === 'GK' ? 4.2 : (preset.verticality > 0.85 ? 6.1 : 5.3);
+        if (d > 0.4) {
+          const desiredVx = (dx / d) * Math.min(speed, d * 2.2);
+          const desiredVz = (dz / d) * Math.min(speed, d * 2.2);
+          p.vx += (desiredVx - p.vx) * Math.min(1, dt * 6);
+          p.vz += (desiredVz - p.vz) * Math.min(1, dt * 6);
+          p.facing = Math.atan2(p.vz, p.vx);
+        } else {
+          p.vx *= 0.85; p.vz *= 0.85;
+        }
+        p.x = Math.max(-PITCH_L / 2 + 2, Math.min(PITCH_L / 2 - 2, p.x + p.vx * dt));
+        p.z = Math.max(-PITCH_W / 2 + 2, Math.min(PITCH_W / 2 - 2, p.z + p.vz * dt));
+      });
+
+      // Separación suave entre jugadores (evita amontonamiento irreal)
+      for (let i = 0; i < squads.all.length; i++) {
+        for (let j = i + 1; j < squads.all.length; j++) {
+          const a = squads.all[i], b = squads.all[j];
+          const dx = b.x - a.x, dz = b.z - a.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.01 && d < 2.2) {
+            const push = (2.2 - d) * 0.5;
+            const nx = dx / d, nz = dz / d;
+            if (!a.isHero) { a.x -= nx * push * 0.5; a.z -= nz * push * 0.5; }
+            if (!b.isHero) { b.x += nx * push * 0.5; b.z += nz * push * 0.5; }
+          }
+        }
+      }
+
+      // Captura del balón libre (o robo si no hay cooldown)
+      if (kickCooldown <= 0) {
+        let best = null, bestD = 1.85;
+        for (const p of squads.all) {
+          if (p.id === carrierId) continue;
+          const d = Math.hypot(p.x - ball.x, p.z - ball.z);
+          if (d < bestD && (!carrierId || (p.team !== byId(carrierId).team && d < 1.35))) {
+            bestD = d; best = p;
+          }
+        }
+        if (best) {
+          const prevTeam = hasPossession ? 'home' : 'away';
+          carrierId = best.id;
+          hasPossession = best.team === 'home';
+          if ((hasPossession ? 'home' : 'away') !== prevTeam) {
+            secondsSinceTurnover = 0;
+            spawnSparks(best.x, best.z, best.team === 'home' ? '#3ad48d' : '#f06565', 10);
+          }
+          kickCooldown = 0.25;
+        }
+      }
+
+      // Partículas
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt; pt.z += pt.vz * dt; pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      // Telemetría HUD
+      const moment = MatchLogic.getGameMoment(hasPossession, secondsSinceTurnover);
+      const tri = MatchLogic.countPassingTriangles(hero(), squads.home, squads.away);
+      const body = MatchLogic.getBodyOrientation(hero(), PITCH_L / 2);
+      document.getElementById('tel-moment').textContent = moment;
+      document.getElementById('tel-tri').textContent = `${tri.cleanShortOptions} (${tri.hasTriangle ? 'TRIÁNGULO OK' : 'aislado'})`;
+      document.getElementById('tel-body').textContent = body.state;
+      document.getElementById('tel-press').textContent = pressInfo.triggers.length ? pressInfo.triggers.join(', ') : 'ninguno';
+    }
+
+    // Renderizado de la cancha azteca (Tlachtli en forma de Doble T)
+    function drawTlachtliCourt() {
+      ctx.clearRect(0, 0, CW, CH);
+
+      // Fondo exterior de piedra volcánica
+      const bgGrad = ctx.createRadialGradient(CW/2, CH/2, 80, CW/2, CH/2, CW * 0.65);
+      bgGrad.addColorStop(0, '#2a241b');
+      bgGrad.addColorStop(1, '#100e0b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, CW, CH);
+
+      // Cancha en I / Doble T (sombra exterior + talud de piedra)
+      const x1 = toX(-PITCH_L/2), x2 = toX(PITCH_L/2);
+      const y1 = toY(-PITCH_W/2), y2 = toY(PITCH_W/2);
+
+      // Cabezales (extremos en forma de T)
+      const cabW = 36, cabH = 22;
+      ctx.fillStyle = '#3a3226';
+      ctx.strokeStyle = 'rgba(212,166,74,0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(x1 - cabW, y1 - cabH, (x2 - x1) + cabW * 2, (y2 - y1) + cabH * 2, 14);
+      ctx.fill(); ctx.stroke();
+
+      // Piso de piedra caliza + relieve verde musgo ceremonial
+      const floorGrad = ctx.createLinearGradient(x1, y1, x2, y2);
+      floorGrad.addColorStop(0, '#363b2d');
+      floorGrad.addColorStop(0.5, '#2b3a2e');
+      floorGrad.addColorStop(1, '#363226');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+
+      // Lajas grabadas (textura sutil)
+      ctx.strokeStyle = 'rgba(255,240,200,0.06)';
+      ctx.lineWidth = 1;
+      for (let gx = -50; gx <= 50; gx += 10) {
+        ctx.beginPath(); ctx.moveTo(toX(gx), y1); ctx.lineTo(toX(gx), y2); ctx.stroke();
+      }
+      for (let gz = -30; gz <= 30; gz += 10) {
+        ctx.beginPath(); ctx.moveTo(x1, toY(gz)); ctx.lineTo(x2, toY(gz)); ctx.stroke();
+      }
+
+      // 5 carriles verticales (Juego de Posición)
+      if (showLanes) {
+        const lanes = Object.entries(TacticsConfig.PITCH.lanes);
+        lanes.forEach(([name, [lo, hi]]) => {
+          const isHS = name.includes('HalfSpace');
+          ctx.fillStyle = isHS ? 'rgba(245, 207, 114, 0.08)' : 'rgba(255,255,255,0.02)';
+          ctx.fillRect(x1, toY(lo), x2 - x1, (hi - lo) * SCALE_Z);
+          ctx.strokeStyle = 'rgba(245, 207, 114, 0.25)';
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath(); ctx.moveTo(x1, toY(lo)); ctx.lineTo(x2, toY(lo)); ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      }
+
+      // Línea central ceremonial (talla de piedra)
+      ctx.strokeStyle = 'rgba(212,166,74,0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(toX(0), y1); ctx.lineTo(toX(0), y2); ctx.stroke();
+
+      // Sol azteca central
+      ctx.beginPath();
+      ctx.arc(toX(0), toY(0), 34, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(212,166,74,0.42)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(toX(0), toY(0), 14, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(212,166,74,0.12)';
+      ctx.fill(); ctx.stroke();
+
+      // Línea de confrontación (táctica)
+      const preset = TacticsConfig.getPreset(presetId);
+      ctx.strokeStyle = 'rgba(240, 101, 101, 0.32)';
+      ctx.setLineDash([8, 8]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(toX(preset.lineOfConfrontationX), y1);
+      ctx.lineTo(toX(preset.lineOfConfrontationX), y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Aros de piedra ceremoniales (Tlachtemalacatl) en ambos extremos
+      [
+        { x: x1 - 4, color: '#3ad48d' },
+        { x: x2 + 4, color: '#f06565' },
+      ].forEach(ring => {
+        ctx.save();
+        ctx.strokeStyle = ring.color;
+        ctx.lineWidth = 5;
+        ctx.shadowColor = ring.color;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.moveTo(ring.x, toY(-6.5));
+        ctx.lineTo(ring.x, toY(6.5));
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Braseros de fuego aztecas parpadeantes
+      const torchCoords = [
+        [x1 - 18, y1 - 8], [x2 + 18, y1 - 8], [x1 - 18, y2 + 8], [x2 + 18, y2 + 8],
+        [toX(-20), y1 - 14], [toX(20), y1 - 14], [toX(-20), y2 + 14], [toX(20), y2 + 14],
+      ];
+      torchCoords.forEach(([tx, ty], i) => {
+        const flick = 1 + Math.sin(time * 9 + i * 1.7) * 0.16;
+        const rg = ctx.createRadialGradient(tx, ty, 1, tx, ty, 22 * flick);
+        rg.addColorStop(0, 'rgba(255, 204, 80, 0.95)');
+        rg.addColorStop(0.4, 'rgba(255, 110, 30, 0.45)');
+        rg.addColorStop(1, 'rgba(255, 80, 10, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(tx, ty, 22 * flick, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function drawTacticalOverlays() {
+      const h = hero();
+
+      // Sombras de cobertura de defensores rivales
+      if (showShadows) {
+        const halfCone = TacticsConfig.TACTICS.coverShadowHalfAngleDeg * Math.PI / 180;
+        const len = 11.5 * SCALE_X;
+        squads.away.forEach(def => {
+          const ang = Math.atan2(def.z - ball.z, def.x - ball.x);
+          const dx = toX(def.x), dy = toY(def.z);
+          ctx.fillStyle = 'rgba(220, 60, 60, 0.12)';
+          ctx.beginPath();
+          ctx.moveTo(dx, dy);
+          ctx.arc(dx, dy, len, ang - halfCone, ang + halfCone);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+
+      // Triángulos de apoyo (Coach Academy) + mejor opción de pase
+      if (showTriangles) {
+        const opts = MatchLogic.evaluatePassingOptions(h, squads.home, squads.away, 1, presetId);
+        opts.slice(0, 3).forEach((o, i) => {
+          const t = byId(o.targetId);
+          if (!t) return;
+          ctx.save();
+          ctx.strokeStyle = o.blockedByCoverShadow
+            ? 'rgba(240, 80, 80, 0.35)'
+            : (i === 0 ? 'rgba(245, 207, 114, 0.85)' : 'rgba(58, 212, 141, 0.42)');
+          ctx.lineWidth = i === 0 ? 2.6 : 1.5;
+          ctx.setLineDash(o.blockedByCoverShadow ? [4, 5] : []);
+          ctx.beginPath(); ctx.moveTo(toX(h.x), toY(h.z)); ctx.lineTo(toX(t.x), toY(t.z)); ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // Flecha de desmarque del Tercer Hombre
+      if (thirdManHint) {
+        const runner = byId(thirdManHint.runnerId);
+        if (runner) {
+          ctx.save();
+          ctx.strokeStyle = '#f5cf72';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(toX(runner.x), toY(runner.z));
+          ctx.lineTo(toX(thirdManHint.targetX), toY(thirdManHint.targetZ));
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawPlayers() {
+      squads.all.forEach(p => {
+        const px = toX(p.x), py = toY(p.z);
+        const r = p.isHero ? 12.5 : 9.5;
+
+        // Sombra en la piedra
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath(); ctx.ellipse(px + 2, py + 4, r, r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Halo del personaje principal (guerrero dorado)
+        if (p.isHero) {
+          ctx.save();
+          ctx.strokeStyle = '#f5cf72';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(px, py, r + 5 + Math.sin(time * 5) * 1.5, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Cuerpo
+        ctx.fillStyle = p.isHero ? '#f5cf72' : (p.team === 'home' ? '#1f9d68' : '#b63636');
+        ctx.strokeStyle = p.isHero ? '#fff3c4' : (p.team === 'home' ? '#a6f4cf' : '#f2b8b8');
+        ctx.lineWidth = p.isHero ? 2.5 : 1.6;
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Indicador de orientación corporal (perfilamiento)
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(px + Math.cos(p.facing) * (r * 0.62), py + Math.sin(p.facing) * (r * 0.62), 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Etiqueta de rol
+        ctx.fillStyle = p.isHero ? '#1c1608' : '#fff';
+        ctx.font = `bold ${p.isHero ? 9 : 8}px Inter, system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.isHero ? 'TÚ' : p.role, px, py);
+      });
+    }
+
+    function drawBall() {
+      const bx = toX(ball.x);
+      const by = toY(ball.z);
+      const lift = Math.max(0, ball.y - TacticsConfig.BALL.radius) * 10;
+
+      // Sombra del balón
+      ctx.fillStyle = 'rgba(0,0,0,0.48)';
+      ctx.beginPath(); ctx.ellipse(bx + 2, by + 3, 6.2, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Balón de hule azteca (ōlli)
+      ctx.fillStyle = '#f2e8cf';
+      ctx.strokeStyle = '#181410';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bx, by - lift, 5.8 + lift * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    function drawParticles() {
+      particles.forEach(pt => {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(toX(pt.x), toY(pt.z), 2.5, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      update(dt);
+      drawTlachtliCourt();
+      drawTacticalOverlays();
+      drawPlayers();
+      drawBall();
+      drawParticles();
+      requestAnimationFrame(loop);
+    }
+
+    showBanner('TLACHTLI · 1 PROTAGONISTA + 20 NPCs');
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
