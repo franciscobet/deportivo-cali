@@ -678,12 +678,41 @@ const VoiceSystem = (() => {
     if (!synth) return null;
     const voices = synth.getVoices() || [];
     if (!voices.length) return null;
-    const priority = ['es-CO', 'es-419', 'es-US', 'es-MX', 'es-AR', 'es-ES'];
-    for (const lang of priority) {
-      const hit = voices.find(v => (v.lang || '').toLowerCase() === lang.toLowerCase());
-      if (hit) return hit;
-    }
-    return voices.find(v => (v.lang || '').toLowerCase().startsWith('es')) || voices[0];
+    // Prioriza acentos caribeños/colombianos y voces neuronales ("Natural", "Neural", "Online", "Google")
+    const localeScore = {
+      'es-co': 100,
+      'es-ve': 92,
+      'es-do': 90,
+      'es-pr': 90,
+      'es-cu': 88,
+      'es-pa': 86,
+      'es-419': 75,
+      'es-us': 72,
+      'es-mx': 68,
+      'es-ar': 60,
+      'es-es': 45,
+    };
+    const qualityBonus = name => {
+      const n = (name || '').toLowerCase();
+      let s = 0;
+      if (n.includes('natural') || n.includes('neural') || n.includes('online')) s += 45;
+      if (n.includes('google')) s += 25;
+      if (n.includes('salome') || n.includes('gonzalo') || n.includes('sebastian') ||
+          n.includes('emilio') || n.includes('victor') || n.includes('manuel') ||
+          n.includes('paola') || n.includes('karina') || n.includes('ramona')) s += 30;
+      if (n.includes('espeak') || n.includes('compact')) s -= 40;
+      return s;
+    };
+    const spanish = voices.filter(v => (v.lang || '').toLowerCase().startsWith('es'));
+    if (!spanish.length) return voices[0];
+    spanish.sort((a, b) => {
+      const al = (a.lang || '').toLowerCase();
+      const bl = (b.lang || '').toLowerCase();
+      const scoreA = (localeScore[al] || 40) + qualityBonus(a.name);
+      const scoreB = (localeScore[bl] || 40) + qualityBonus(b.name);
+      return scoreB - scoreA;
+    });
+    return spanish[0];
   }
 
   if (synth) {
