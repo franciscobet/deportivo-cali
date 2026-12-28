@@ -406,6 +406,7 @@ function runCutscene(cine, onFinish, cineKeyPrefix = '') {
   inCutscene = true;
   WorldEngine.setStreetView(false);
   $('hud').classList.add('hidden');
+  if ($('ow-hud')) $('ow-hud').classList.add('hidden');
   $('story-panel').classList.add('hidden');
   $('screen-end').classList.remove('active');
   $('fp-reticle').classList.add('hidden');
@@ -484,6 +485,7 @@ function renderNode(changed) {
   $('screen-start').classList.remove('active');
   $('screen-end').classList.remove('active');
   $('hud').classList.remove('hidden');
+  if ($('ow-hud')) $('ow-hud').classList.remove('hidden');
   $('story-panel').classList.remove('hidden');
   $('story-panel').classList.remove('collapsed');
   $('btn-toggle-story').textContent = '−';
@@ -637,6 +639,7 @@ $('btn-sv').onclick = () => {
 $('scene-select').onchange = e => {
   const place = WorldEngine.flyTo(e.target.value);
   NoirAudio.setSceneAmbience(e.target.value);
+  if (typeof OpenWorld !== 'undefined') OpenWorld.enterDistrict(e.target.value);
   syncStreetViewButton(place);
   syncCameraUI();
 };
@@ -1017,6 +1020,7 @@ const OsmMap = (() => {
           const place = WorldEngine.flyTo(target);
           $('scene-select').value = target;
           NoirAudio.setSceneAmbience(target);
+          if (typeof OpenWorld !== 'undefined') OpenWorld.enterDistrict(target);
           syncStreetViewButton(place);
           syncCameraUI();
         };
@@ -1092,4 +1096,33 @@ $('btn-osm-close').onclick = OsmMap.close;
 document.querySelectorAll('[data-osm-region]').forEach(btn => {
   btn.onclick = () => OsmMap.focusRegion(btn.getAttribute('data-osm-region'));
 });
+
+// ---------- Widget en pantalla de Progreso Open World ----------
+function syncOpenWorldHud() {
+  if (typeof OpenWorld === 'undefined' || !$('ow-hud')) return;
+  const st = OpenWorld.getState();
+  const prog = OpenWorld.getProgress();
+  const d = OpenWorld.getDistrict(st.currentDistrict);
+  const weatherIcons = { rain: '🌧', drizzle: '🌦', clear: '🌙' };
+  const hh = String(st.hour ?? 22).padStart(2, '0');
+  const totalRoles = typeof NPC_DIALOGUES === 'object' ? Object.keys(NPC_DIALOGUES).length : 12;
+  const pct = Math.min(100, Math.round(
+    ((prog.discovered / prog.total) * 0.65 + (Math.min(prog.talkedRoles, totalRoles) / totalRoles) * 0.35) * 100
+  ));
+
+  $('ow-district').textContent = d ? d.name : st.currentDistrict;
+  $('ow-clock').textContent = `${hh}:00 · ${weatherIcons[st.weather] || '🌙'}`;
+  $('ow-zones').textContent = `${prog.discovered}/${prog.total}`;
+  $('ow-npcs').textContent = `${prog.talkedRoles}/${totalRoles}`;
+  $('ow-bar-fill').style.width = `${pct}%`;
+}
+
+if (typeof OpenWorld !== 'undefined') {
+  OpenWorld.on(() => syncOpenWorldHud());
+  syncOpenWorldHud();
+}
+if ($('ow-hud')) {
+  $('ow-hud').onclick = () => OsmMap.toggle();
+}
+
 

@@ -112,6 +112,20 @@
     </div>
   </header>
 
+  <!-- Indicador en pantalla de progreso Open World (clic para abrir Mapa OSM) -->
+  <button id="ow-hud" class="ow-hud hidden" type="button" title="Progreso de Mundo Abierto — clic para abrir el Mapa OSM" aria-label="Progreso de Mundo Abierto">
+    <div class="ow-top">
+      <span class="ow-tag">MUNDO ABIERTO</span>
+      <span id="ow-clock" class="ow-clock">22:00 · 🌧</span>
+    </div>
+    <div id="ow-district" class="ow-district">Torre de Cali</div>
+    <div class="ow-metrics">
+      <span>Zonas: <b id="ow-zones">2/8</b></span>
+      <span>Voces: <b id="ow-npcs">0/12</b></span>
+    </div>
+    <div class="ow-bar"><i id="ow-bar-fill" style="width: 25%"></i></div>
+  </button>
+
   <!-- Pantalla de título estilo Mafia III sobre el diorama 3D en vivo -->
   <section id="screen-start" class="overlay active">
     <div class="dossier-panel start-panel">

@@ -516,3 +516,42 @@ dialog::backdrop { background: rgba(4, 3, 2, 0.82); backdrop-filter: blur(4px); 
 .dlg-text { font-size: 0.96rem; line-height: 1.48; color: #f4eee2; margin-bottom: 10px; }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
+/* ---------- Indicador de Progreso Open World en Pantalla ---------- */
+.ow-hud {
+  position: fixed; bottom: 16px; left: 16px; z-index: 12;
+  min-width: 196px; padding: 9px 12px; text-align: left;
+  background: rgba(14, 12, 10, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 3px solid var(--brass);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.ow-hud:hover { border-color: var(--brass); transform: translateY(-2px); }
+.ow-hud.hidden { display: none; }
+.ow-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-family: var(--font-mono); font-size: 0.56rem; letter-spacing: 0.12em;
+  color: var(--brass); margin-bottom: 3px;
+}
+.ow-clock { color: var(--muted); letter-spacing: 0.04em; }
+.ow-district {
+  font-family: var(--font-display); font-size: 0.92rem; letter-spacing: 0.05em;
+  color: var(--text); text-transform: uppercase; margin-bottom: 5px;
+}
+.ow-metrics {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted);
+  margin-bottom: 5px;
+}
+.ow-metrics b { color: var(--green-bright); font-weight: 600; }
+.ow-bar { height: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ow-bar i {
+  display: block; height: 100%; width: 25%;
+  background: linear-gradient(90deg, #1a7842, #d69b3a);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (max-width: 780px) {
+  .ow-hud { bottom: 10px; left: 10px; min-width: 164px; padding: 7px 10px; }
+}
+
