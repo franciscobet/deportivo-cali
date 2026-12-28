@@ -846,6 +846,7 @@ const WorldEngine = (() => {
 
     sceneNpcs.push({
       root, torso, head, legL, legR, armL, armR, flag, flashMesh,
+      role: opts.role || 'suit',
       behavior: opts.behavior || 'idle',
       phase: Math.random() * Math.PI * 2,
       speed: opts.speed || (1.6 + Math.random() * 1.1),
@@ -2392,5 +2393,21 @@ const WorldEngine = (() => {
     getCameraLabel: () => camLabel,
     getCameraPos: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     listPlaces: () => Object.entries(PLACES).map(([key, p]) => ({ key, name: p.name })),
+    getCurrentPlace: () => currentKey,
+    getNpcCount: () => sceneNpcs.length,
+    getNearestNpc: () => {
+      if (!sceneNpcs.length) return null;
+      const refX = isPlayerMode() ? fpState.pos.x : controls.target.x;
+      const refZ = isPlayerMode() ? fpState.pos.z : controls.target.z;
+      let best = sceneNpcs[0];
+      let bestD = Infinity;
+      for (const npc of sceneNpcs) {
+        const d = Math.hypot(npc.root.position.x - refX, npc.root.position.z - refZ);
+        if (d < bestD) { bestD = d; best = npc; }
+      }
+      // Hacer que el NPC mire hacia el jugador/cámara al hablar
+      best.root.rotation.y = Math.atan2(refX - best.root.position.x, refZ - best.root.position.z);
+      return { role: best.role, dist: bestD };
+    },
   };
 })();

@@ -425,6 +425,8 @@ function runCutscene(cine, onFinish) {
   }
   stampEl.textContent = (cine.shots && cine.shots[0] && cine.shots[0].stamp) || cine.stamp || 'EXPEDIENTE · CALI';
   subEl.textContent = (cine.shots && cine.shots[0] && cine.shots[0].subtitle) || cine.subtitle || '';
+  const dlgBox = $('dialogue-box');
+  if (dlgBox) dlgBox.classList.add('hidden');
   const progEl = $('cine-progress-fill');
   progEl.style.width = '0%';
 
@@ -446,7 +448,13 @@ function runCutscene(cine, onFinish) {
           : '35MM · EXPEDIENTE EN CURSO';
       }
       if (shot.stamp || cine.stamp) stampEl.textContent = shot.stamp || cine.stamp;
-      if (shot.subtitle || cine.subtitle) subEl.textContent = shot.subtitle || cine.subtitle;
+      const line = shot.subtitle || cine.subtitle;
+      if (line) {
+        subEl.textContent = line;
+        if (typeof VoiceSystem !== 'undefined') {
+          VoiceSystem.speak(line, { requireAudio: true, pitch: 0.90, rate: 0.98 });
+        }
+      }
       if (idx > 0) {
         ov.classList.remove('cut-flash');
         void ov.offsetWidth;
@@ -658,3 +666,346 @@ addEventListener('drop', e => {
 });
 
 if (localStorage.getItem(SAVE_KEY)) $('btn-continue').hidden = false;
+
+// ---------- Sistema de Voz en Español (Web Speech API, suena directo en el navegador) ----------
+const VoiceSystem = (() => {
+  const synth = typeof window !== 'undefined' && 'speechSynthesis' in window
+    ? window.speechSynthesis
+    : null;
+  let preferredVoice = null;
+
+  function pickVoice() {
+    if (!synth) return null;
+    const voices = synth.getVoices() || [];
+    if (!voices.length) return null;
+    const priority = ['es-CO', 'es-419', 'es-US', 'es-MX', 'es-AR', 'es-ES'];
+    for (const lang of priority) {
+      const hit = voices.find(v => (v.lang || '').toLowerCase() === lang.toLowerCase());
+      if (hit) return hit;
+    }
+    return voices.find(v => (v.lang || '').toLowerCase().startsWith('es')) || voices[0];
+  }
+
+  if (synth) {
+    preferredVoice = pickVoice();
+    synth.onvoiceschanged = () => { preferredVoice = pickVoice(); };
+  }
+
+  function stop() {
+    if (synth) {
+      try { synth.cancel(); } catch (_) {}
+    }
+    const dlg = $('dialogue-box');
+    if (dlg) dlg.classList.remove('speaking');
+  }
+
+  function speak(text, opts = {}) {
+    if (!synth || !text) return;
+    if (opts.requireAudio && !NoirAudio.isEnabled()) return;
+    stop();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = preferredVoice || pickVoice();
+    if (v) {
+      u.voice = v;
+      u.lang = v.lang || 'es-CO';
+    } else {
+      u.lang = 'es-CO';
+    }
+    u.rate = opts.rate !== undefined ? opts.rate : 1.0;
+    u.pitch = opts.pitch !== undefined ? opts.pitch : 1.0;
+    u.volume = opts.volume !== undefined ? opts.volume : 1.0;
+
+    const dlg = $('dialogue-box');
+    u.onstart = () => { if (dlg && opts.showWave) dlg.classList.add('speaking'); };
+    u.onend = () => { if (dlg) dlg.classList.remove('speaking'); };
+    u.onerror = () => { if (dlg) dlg.classList.remove('speaking'); };
+
+    try { synth.speak(u); } catch (_) {}
+  }
+
+  return { speak, stop, supported: Boolean(synth) };
+})();
+
+// ---------- Diálogos con voz para los NPCs de las 8 escenas ----------
+const NPC_DIALOGUES = {
+  fan_cali: {
+    name: 'Hincha Verdiblanco', role: 'TRIBUNA · CALI', pitch: 1.08, rate: 1.06,
+    lines: [
+      '¡Vamos mi Cali! Esta camiseta es de los socios, no se vende.',
+      'Desde la primera estrella del sesenta y cinco seguimos aquí, pase lo que pase.',
+      '¡Cuidado presidente, la hinchada nunca olvida quién la defiende y quién la vende!',
+    ],
+  },
+  fan_cali_w: {
+    name: 'Socio Fundador', role: 'ASAMBLEA · DEPORTIVO CALI', pitch: 0.94, rate: 0.96,
+    lines: [
+      'El club nació en la Plaza de Cayzedo con manos limpias. No manche nuestro escudo.',
+      'Prefiero un título menos que una vergüenza eterna en la prensa.',
+      'Cuando Palmaseca se llena, no hay cartel ni dinero que compre este orgullo.',
+    ],
+  },
+  fan_boca: {
+    name: 'Hincha de Boca', role: 'LA BOMBONERA · 1978', pitch: 0.90, rate: 1.08,
+    lines: [
+      'En La Bombonera late el cemento, pibe. Su equipo tuvo agallas para llegar hasta acá.',
+      'Bilardo vino a buscar la Copa, pero esta noche la historia se queda en Buenos Aires.',
+    ],
+  },
+  fan_palm: {
+    name: 'Torcedor do Palmeiras', role: 'SÃO PAULO · 1999', pitch: 1.04, rate: 1.04,
+    lines: [
+      'O Deportivo Cali jogou muito bem, mas o Palestra Itália é um caldeirão.',
+      '¡Gran final en São Paulo! El fútbol sudamericano siempre cobra cada error.',
+    ],
+  },
+  suit: {
+    name: 'Directivo de Traje', role: 'JUNTA · OFICINA', pitch: 0.82, rate: 0.92,
+    lines: [
+      'Los números no mienten, presidente. Si entra plata limpia o sucia, el marcador pregunta después.',
+      'En Cali todos saben quién manda en la Torre. Piense bien antes de firmar.',
+      'La Asamblea exige resultados, pero la Fiscalía ya está mirando los libros contables.',
+    ],
+  },
+  suit_brown: {
+    name: 'Asesor Financiero', role: 'EXPEDIENTE PRIVADO', pitch: 0.88, rate: 0.95,
+    lines: [
+      'Hay inversionistas listos con el cheque en blanco. Solo piden silencio en la junta.',
+      'Los contratos de los noventa todavía queman en los archivos de la ciudad.',
+    ],
+  },
+  police: {
+    name: 'Agente Judicial', role: 'FISCALÍA · SEGURIDAD', pitch: 0.78, rate: 0.96,
+    lines: [
+      'Circule, por favor. El expediente del fútbol vallecaucano sigue abierto.',
+      'Cada transferencia sospechosa termina tarde o temprano en la Lista Clinton.',
+    ],
+  },
+  guard: {
+    name: 'Guardia de Patio', role: 'VILLAHERMOSA', pitch: 0.76, rate: 0.90,
+    lines: [
+      'Aquí adentro los títulos no sirven de nada. Solo suena la radio cuando juega el Cali.',
+      'Muchos poderosos juraron que nunca pisarían este patio.',
+    ],
+  },
+  inmate: {
+    name: 'Interno de Villahermosa', role: 'PATIO CENTRAL', pitch: 0.84, rate: 0.88,
+    lines: [
+      '¿Usted también entró por confiar en la plata fácil? El estadio se ve lejos desde aquí.',
+      'Cuando hace gol el Cali, hasta los muros de esta cárcel tiemblan un segundo.',
+    ],
+  },
+  press: {
+    name: 'Reportero Deportivo', role: 'PRENSA EN VIVO', pitch: 1.12, rate: 1.10,
+    lines: [
+      '¡Presidente! ¿Confirma que el Deportivo Cali rechazó fondos de origen dudoso?',
+      'Cali entero espera su decisión. Una sola palabra suya es portada mañana.',
+    ],
+  },
+  player_cali: {
+    name: 'Capitán del Cali', role: 'PLANTEL PROFESIONAL', pitch: 0.96, rate: 1.04,
+    lines: [
+      'En la cancha dejamos la vida por el escudo, profe. Solo mantenga el vestuario limpio.',
+      'La gente nos empuja desde la tribuna. ¡Hoy ganamos con fútbol!',
+    ],
+  },
+  player_opp: {
+    name: 'Rival en Cancha', role: 'EQUIPO VISITANTE', pitch: 0.92, rate: 1.02,
+    lines: [
+      'Respetamos mucho al Cali, pero en una final nadie regala un centímetro.',
+      'Esta noche se juega al límite. Que gane el que aguante la presión.',
+    ],
+  },
+};
+
+let activeDialogue = { role: 'suit', lineIdx: 0 };
+
+function openNpcDialogue(role, advance = false) {
+  const data = NPC_DIALOGUES[role] || NPC_DIALOGUES.suit;
+  if (advance && activeDialogue.role === role) {
+    activeDialogue.lineIdx = (activeDialogue.lineIdx + 1) % data.lines.length;
+  } else if (activeDialogue.role !== role) {
+    activeDialogue = { role, lineIdx: Math.floor(Math.random() * data.lines.length) };
+  }
+  const text = data.lines[activeDialogue.lineIdx];
+  $('dlg-role').textContent = data.role;
+  $('dlg-name').textContent = data.name;
+  $('dlg-text').textContent = `“${text}”`;
+  $('dialogue-box').classList.remove('hidden');
+
+  if (!NoirAudio.isEnabled()) {
+    syncAudioButton(NoirAudio.enable());
+  }
+  VoiceSystem.speak(text, { pitch: data.pitch, rate: data.rate, showWave: true });
+}
+
+function talkToNearestNpc() {
+  if (inCutscene) return;
+  const near = WorldEngine.getNearestNpc ? WorldEngine.getNearestNpc() : null;
+  const role = near ? near.role : 'suit';
+  openNpcDialogue(role, activeDialogue.role === role && !$('dialogue-box').classList.contains('hidden'));
+}
+
+$('btn-talk').onclick = talkToNearestNpc;
+$('btn-dlg-close').onclick = () => {
+  VoiceSystem.stop();
+  $('dialogue-box').classList.add('hidden');
+};
+$('btn-dlg-repeat').onclick = () => openNpcDialogue(activeDialogue.role, false);
+$('btn-dlg-next').onclick = () => openNpcDialogue(activeDialogue.role, true);
+
+$('btn-read-story').onclick = () => {
+  if (!S || S.node === 'END') return;
+  const n = STORY[S.node];
+  if (!n) return;
+  if (!NoirAudio.isEnabled()) syncAudioButton(NoirAudio.enable());
+  const full = `${n.title}. ${(n.text || []).join(' ')}`;
+  VoiceSystem.speak(full, { pitch: 0.90, rate: 0.96, showWave: false });
+};
+
+window.addEventListener('keydown', e => {
+  if (inCutscene) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === 'e' || e.key === 'E') {
+    e.preventDefault();
+    talkToNearestNpc();
+  }
+});
+
+// Silenciar voz cuando se apaga el audio o se salta una cinemática
+const origSkip = $('btn-skip-cine').onclick;
+$('btn-skip-cine').onclick = () => { VoiceSystem.stop(); origSkip(); };
+const origAudioClick = $('btn-audio').onclick;
+$('btn-audio').onclick = () => {
+  origAudioClick();
+  if (!NoirAudio.isEnabled()) VoiceSystem.stop();
+};
+
+// ---------- Mapa Interactivo OpenStreetMap (Leaflet) ----------
+const OsmMap = (() => {
+  const COORDS = {
+    cayzedo:   { lat: 3.4516,   lng: -76.5320, label: 'Plaza de Cayzedo (1912)', desc: 'Cuna del Cali Football Club y las primeras asambleas de socios.', pin: '1912', noir: false },
+    pascual:   { lat: 3.4293,   lng: -76.5411, label: 'Estadio Pascual Guerrero', desc: 'Escenario de la primera estrella de 1965 y noches de gloria.', pin: '65', noir: false },
+    bombonera: { lat: -34.6356, lng: -58.3648, label: 'La Bombonera · Buenos Aires', desc: 'Final de la Copa Libertadores 1978 frente a Boca Juniors.', pin: '78', noir: false },
+    torre:     { lat: 3.4582,   lng: -76.5284, label: 'Torre de Cali · Centro del Cartel', desc: 'Símbolo del poder y la presión del narcotráfico en los 80 y 90.', pin: '85', noir: true },
+    fiscalia:  { lat: 3.4476,   lng: -76.5304, label: 'Palacio de Justicia · Lista Clinton', desc: 'Investigaciones federales, allanamientos y expedientes abiertos.', pin: '95', noir: true },
+    saopaulo:  { lat: -23.5275, lng: -46.6785, label: 'Estádio Palestra Itália · São Paulo', desc: 'Final de la Copa Libertadores 1999 contra Palmeiras.', pin: '99', noir: false },
+    palmaseca: { lat: 3.5207,   lng: -76.4175, label: 'Estadio Deportivo Cali · Palmaseca', desc: 'La casa propia del club frente a los Farallones.', pin: 'DC', noir: false },
+    carcel:    { lat: 3.4326,   lng: -76.5113, label: 'Cárcel de Villahermosa · Cali', desc: 'Final de prisión si la sospecha judicial rebasa el límite.', pin: '!', noir: true },
+  };
+
+  let map = null;
+  let markers = {};
+  let routeLine = null;
+
+  function init() {
+    if (map || typeof L === 'undefined') return;
+    map = L.map('osm-map', { zoomControl: true }).setView([3.452, -76.515], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+
+    Object.entries(COORDS).forEach(([key, info]) => {
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="osm-pin ${info.noir ? 'noir' : ''}" data-pin="${key}">${info.pin}</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      });
+      const marker = L.marker([info.lat, info.lng], { icon }).addTo(map);
+      marker.bindPopup(`
+        <div class="osm-popup">
+          <h4>${info.label}</h4>
+          <p>${info.desc}</p>
+          <button type="button" data-osm-go="${key}">Viajar en 3D</button>
+        </div>
+      `);
+      markers[key] = marker;
+    });
+
+    map.on('popupopen', e => {
+      const btn = e.popup.getElement().querySelector('[data-osm-go]');
+      if (btn) {
+        btn.onclick = () => {
+          const target = btn.getAttribute('data-osm-go');
+          close();
+          const place = WorldEngine.flyTo(target);
+          $('scene-select').value = target;
+          NoirAudio.setSceneAmbience(target);
+          syncStreetViewButton(place);
+          syncCameraUI();
+        };
+      }
+    });
+  }
+
+  function refresh() {
+    if (!map) return;
+    const activeKey = WorldEngine.getCurrentPlace ? WorldEngine.getCurrentPlace() : 'torre';
+    document.querySelectorAll('.osm-pin').forEach(el => {
+      el.classList.toggle('active', el.getAttribute('data-pin') === activeKey);
+    });
+    // Trazar ruta del expediente si hay progreso
+    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    const pts = [];
+    if (S && Array.isArray(S.path) && S.path.length) {
+      pts.push([COORDS.cayzedo.lat, COORDS.cayzedo.lng]);
+      S.path.forEach(step => {
+        const matchKey = Object.keys(STORY).find(k => STORY[k].title === step.title);
+        const placeKey = matchKey ? STORY[matchKey].place : null;
+        if (placeKey && COORDS[placeKey]) pts.push([COORDS[placeKey].lat, COORDS[placeKey].lng]);
+      });
+    }
+    if (pts.length >= 2) {
+      routeLine = L.polyline(pts, { color: '#d69b3a', weight: 3, dashArray: '6, 8', opacity: 0.85 }).addTo(map);
+    }
+  }
+
+  function focusRegion(region) {
+    init();
+    if (!map) return;
+    if (region === 'cali') {
+      map.setView([3.455, -76.505], 12);
+    } else if (region === 'bombonera') {
+      map.setView([COORDS.bombonera.lat, COORDS.bombonera.lng], 15);
+    } else if (region === 'saopaulo') {
+      map.setView([COORDS.saopaulo.lat, COORDS.saopaulo.lng], 15);
+    } else {
+      const bounds = L.latLngBounds(Object.values(COORDS).map(c => [c.lat, c.lng]));
+      map.fitBounds(bounds.pad(0.18));
+    }
+  }
+
+  function open() {
+    $('osm-map-wrap').classList.remove('hidden');
+    $('btn-osm').classList.add('active');
+    init();
+    setTimeout(() => {
+      if (map) {
+        map.invalidateSize();
+        refresh();
+        focusRegion('cali');
+      }
+    }, 60);
+  }
+
+  function close() {
+    $('osm-map-wrap').classList.add('hidden');
+    $('btn-osm').classList.remove('active');
+  }
+
+  function toggle() {
+    if ($('osm-map-wrap').classList.contains('hidden')) open();
+    else close();
+  }
+
+  return { open, close, toggle, focusRegion, refresh };
+})();
+
+$('btn-osm').onclick = OsmMap.toggle;
+$('btn-osm-close').onclick = OsmMap.close;
+document.querySelectorAll('[data-osm-region]').forEach(btn => {
+  btn.onclick = () => OsmMap.focusRegion(btn.getAttribute('data-osm-region'));
+});
+

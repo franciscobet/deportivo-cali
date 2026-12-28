@@ -9,12 +9,31 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <!-- Escenario 3D WebGL (Blender .glb + Three.js Mafia III) -->
   <div id="viewport" aria-label="Escenario 3D interactivo"></div>
   <iframe id="sv" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Google Street View"></iframe>
+
+  <!-- Mapa interactivo OpenStreetMap (Leaflet) con estilo noir Mafia III -->
+  <section id="osm-map-wrap" class="osm-map-wrap hidden" aria-label="Mapa OpenStreetMap de escenarios">
+    <div class="osm-toolbar">
+      <div class="osm-title">
+        <span class="stamp-code">OPENSTREETMAP · CARTOGRAFÍA REAL</span>
+        <strong>CALI &amp; SUDAMÉRICA</strong>
+      </div>
+      <div class="osm-regions">
+        <button class="tac-btn" data-osm-region="cali">Cali</button>
+        <button class="tac-btn" data-osm-region="bombonera">Buenos Aires</button>
+        <button class="tac-btn" data-osm-region="saopaulo">São Paulo</button>
+        <button class="tac-btn" data-osm-region="all">Sudamérica</button>
+      </div>
+      <button id="btn-osm-close" class="tac-btn accent" title="Volver al escenario 3D">Volver a 3D ✕</button>
+    </div>
+    <div id="osm-map" class="osm-map"></div>
+  </section>
 
   <!-- Atmósfera cinematográfica 35mm (viñeta + grano sutil) -->
   <div class="cinema-vignette" aria-hidden="true"></div>
@@ -24,7 +43,24 @@
   <div id="fp-reticle" class="fp-reticle hidden" aria-hidden="true"></div>
   <div id="fp-hint" class="fp-hint hidden" aria-hidden="true">
     <span id="fp-hint-badge" class="fp-badge">3RA PERSONA</span>
-    <span id="fp-hint-text"><b>WASD</b> mover · <b>Arrastra</b> cámara 360° · <b>Shift</b> correr · <b>Rueda</b> zoom</span>
+    <span id="fp-hint-text"><b>WASD</b> mover · <b>E</b> hablar con NPC · <b>Arrastra</b> cámara 360° · <b>Shift</b> correr</span>
+  </div>
+
+  <!-- Tarjeta de diálogo con voz (NPCs y personajes) -->
+  <div id="dialogue-box" class="dialogue-box hidden" role="dialog" aria-live="polite">
+    <div class="dlg-head">
+      <div class="dlg-speaker">
+        <span id="dlg-role" class="stamp-code">PERSONAJE</span>
+        <strong id="dlg-name">Socio Fundador</strong>
+      </div>
+      <div class="dlg-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <button id="btn-dlg-close" class="icon-btn" title="Cerrar diálogo">✕</button>
+    </div>
+    <p id="dlg-text" class="dlg-text"></p>
+    <div class="dlg-actions">
+      <button id="btn-dlg-repeat" class="tac-btn">Repetir voz</button>
+      <button id="btn-dlg-next" class="tac-btn active">Otra frase</button>
+    </div>
   </div>
 
   <!-- Superposición Cinematográfica 2.39:1 estilo Mafia III (todas las decisiones y finales) -->
@@ -66,7 +102,9 @@
     <div class="hud-actions">
       <button id="btn-orbit" class="tac-btn active" title="Alternar órbita cinematográfica automática (en vistas aéreas)">Cine</button>
       <button id="btn-reset-cam" class="tac-btn active" title="Cambiar entre 3ra Persona (Personaje), 1ra Persona, Cancha y Vista Aérea">Cám: 3ra P.</button>
-      <button id="btn-audio" class="tac-btn" title="Activar o silenciar ambiente sonoro noir">Audio</button>
+      <button id="btn-talk" class="tac-btn" title="Hablar con el NPC más cercano (tecla E)">Hablar [E]</button>
+      <button id="btn-audio" class="tac-btn" title="Activar o silenciar audio y voces">Audio</button>
+      <button id="btn-osm" class="tac-btn" title="Abrir mapa real OpenStreetMap">Mapa OSM</button>
       <button id="btn-glb" class="tac-btn" title="Cargar un estadio o modelo 3D propio (.glb de Blender)">+ .GLB</button>
       <input id="input-glb" type="file" accept=".glb,.gltf" hidden>
       <button id="btn-sv" class="tac-btn" title="Cambiar entre Escena Blender 3D y Street View">Street View</button>
@@ -103,7 +141,10 @@
           <h2 id="scene-title">Cali Football Club</h2>
         </div>
       </div>
-      <button id="btn-toggle-story" class="icon-btn" title="Minimizar o mostrar narrativa" aria-label="Alternar panel narrativo">−</button>
+      <div class="story-header-btns">
+        <button id="btn-read-story" class="icon-btn" title="Escuchar narración de la escena" aria-label="Escuchar narración">🔊</button>
+        <button id="btn-toggle-story" class="icon-btn" title="Minimizar o mostrar narrativa" aria-label="Alternar panel narrativo">−</button>
+      </div>
     </div>
     <div id="story-body" class="story-body">
       <div id="scene-text" class="scene-text"></div>
@@ -162,6 +203,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
   <script src="engine.js"></script>
   <script src="story.js"></script>
