@@ -407,6 +407,7 @@ function runCutscene(cine, onFinish, cineKeyPrefix = '') {
   WorldEngine.setStreetView(false);
   $('hud').classList.add('hidden');
   if ($('ow-hud')) $('ow-hud').classList.add('hidden');
+  if ($('gta-status')) $('gta-status').classList.add('hidden');
   $('story-panel').classList.add('hidden');
   $('screen-end').classList.remove('active');
   $('fp-reticle').classList.add('hidden');
@@ -486,6 +487,7 @@ function renderNode(changed) {
   $('screen-end').classList.remove('active');
   $('hud').classList.remove('hidden');
   if ($('ow-hud')) $('ow-hud').classList.remove('hidden');
+  if ($('gta-status')) $('gta-status').classList.remove('hidden');
   $('story-panel').classList.remove('hidden');
   $('story-panel').classList.remove('collapsed');
   $('btn-toggle-story').textContent = '−';
@@ -1097,7 +1099,23 @@ document.querySelectorAll('[data-osm-region]').forEach(btn => {
   btn.onclick = () => OsmMap.focusRegion(btn.getAttribute('data-osm-region'));
 });
 
-// ---------- Widget en pantalla de Progreso Open World ----------
+// ---------- HUD Estilo GTA V (Radar + 3 Barras + Estrellas + Dinero + Banner) ----------
+let gtaBannerTimer = null;
+function showGtaBanner(kicker, title) {
+  const el = $('gta-banner');
+  if (!el) return;
+  $('gta-banner-kicker').textContent = kicker;
+  $('gta-banner-title').textContent = title;
+  el.classList.add('active');
+  if (gtaBannerTimer) clearTimeout(gtaBannerTimer);
+  gtaBannerTimer = setTimeout(() => el.classList.remove('active'), 2600);
+}
+
+const BLIP_ANGLES = [
+  { x: 26, y: 30 }, { x: 76, y: 34 }, { x: 24, y: 74 }, { x: 74, y: 74 },
+  { x: 50, y: 24 }, { x: 18, y: 52 }, { x: 82, y: 54 },
+];
+
 function syncOpenWorldHud() {
   if (typeof OpenWorld === 'undefined' || !$('ow-hud')) return;
   const st = OpenWorld.getState();
@@ -1115,14 +1133,66 @@ function syncOpenWorldHud() {
   $('ow-zones').textContent = `${prog.discovered}/${prog.total}`;
   $('ow-npcs').textContent = `${prog.talkedRoles}/${totalRoles}`;
   $('ow-bar-fill').style.width = `${pct}%`;
+
+  // Radar blips estilo GTA: distritos vecinos alrededor del jugador
+  const blipsEl = $('ow-blips');
+  if (blipsEl && d) {
+    const neighbors = OpenWorld.getNeighbors(d.id);
+    blipsEl.innerHTML = neighbors.map((n, i) => {
+      const pos = BLIP_ANGLES[i % BLIP_ANGLES.length];
+      const cls = n.ambience === 'stadium' ? 'stadium' : (n.ambience === 'noir' ? 'noir' : 'city');
+      const unvis = st.discovered.includes(n.id) ? '' : 'undiscovered';
+      const shortName = n.name.replace('Estadio ', '').replace('Deportivo Cali · ', '').replace('Estádio ', '').split('·')[0].trim();
+      return `<span class="gta-blip ${cls} ${unvis}" style="left:${pos.x}%;top:${pos.y}%"></span>` +
+             `<span class="gta-blip-label" style="left:${pos.x}%;top:${pos.y}%">${shortName}</span>`;
+    }).join('');
+  }
+
+  // Barras GTA V + Estrellas de Sospecha + Dinero
+  const stats = (S && S.stats) ? S.stats : START_STATS;
+  if ($('gta-bar-aficion')) $('gta-bar-aficion').style.width = `${stats.aficion || 0}%`;
+  if ($('gta-bar-prestigio')) $('gta-bar-prestigio').style.width = `${stats.prestigio || 0}%`;
+  if ($('gta-bar-sospecha')) $('gta-bar-sospecha').style.width = `${stats.sospecha || 0}%`;
+  if ($('gta-cash')) $('gta-cash').textContent = `$${stats.dinero || 0}M`;
+  if ($('gta-stars')) {
+    const stars = Math.min(5, Math.max(0, Math.round((stats.sospecha || 0) / 18)));
+    const spans = $('gta-stars').querySelectorAll('span');
+    spans.forEach((sp, i) => sp.classList.toggle('on', i < stars));
+    $('gta-stars').classList.toggle('wanted-high', stars >= 4);
+  }
 }
 
 if (typeof OpenWorld !== 'undefined') {
-  OpenWorld.on(() => syncOpenWorldHud());
+  OpenWorld.on((evt, payload) => {
+    syncOpenWorldHud();
+    if (evt === 'district:discovered' && payload && !$('hud').classList.contains('hidden')) {
+      showGtaBanner('ZONA DESCUBIERTA · +MAPA', payload.name);
+    } else if (evt === 'npc:talked' && payload && !$('hud').classList.contains('hidden')) {
+      showGtaBanner(`VOZ REGISTRADA (${payload.total}/12)`, payload.role.replace('_', ' ').toUpperCase());
+    }
+  });
   syncOpenWorldHud();
 }
-if ($('ow-hud')) {
-  $('ow-hud').onclick = () => OsmMap.toggle();
-}
+
+// Clic en el radar o tecla M abre el Mapa OpenStreetMap (igual que GTA)
+const radarBtn = $('gta-radar-btn');
+if (radarBtn) radarBtn.onclick = () => OsmMap.toggle();
+window.addEventListener('keydown', e => {
+  if (inCutscene) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === 'm' || e.key === 'M') {
+    e.preventDefault();
+    OsmMap.toggle();
+  }
+});
+
+// Sincronizar barras/estrellas GTA también cada vez que se renderizan las estadísticas
+const _origRenderStats = renderStats;
+renderStats = function(el, changed) {
+  _origRenderStats(el, changed);
+  syncOpenWorldHud();
+};
+
 
 

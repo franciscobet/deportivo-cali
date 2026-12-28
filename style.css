@@ -317,10 +317,10 @@ h1 .blood { color: var(--red-bright); }
 .btn.primary:hover { background: #e8ae4a; color: #0c0905; }
 .btn.small { padding: 9px 18px; font-size: 0.84rem; }
 
-/* ---------- Panel Narrativo (Abajo-Izquierda) ---------- */
+/* ---------- Panel Narrativo (Abajo-Derecha, libre del radar GTA) ---------- */
 .story-panel {
-  position: fixed; left: 14px; bottom: 14px; z-index: 12;
-  width: min(468px, calc(100vw - 28px)); max-height: calc(100vh - 116px);
+  position: fixed; right: 16px; bottom: 16px; z-index: 12;
+  width: min(440px, calc(100vw - 28px)); max-height: calc(100vh - 154px);
   display: flex; flex-direction: column;
   padding: 18px 20px 20px; animation: fadeUp 0.35s ease;
   border-left: 3px solid var(--red);
@@ -516,42 +516,164 @@ dialog::backdrop { background: rgba(4, 3, 2, 0.82); backdrop-filter: blur(4px); 
 .dlg-text { font-size: 0.96rem; line-height: 1.48; color: #f4eee2; margin-bottom: 10px; }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
-/* ---------- Indicador de Progreso Open World en Pantalla ---------- */
-.ow-hud {
+/* ---------- HUD Estilo GTA V (Minimapa Radar + 3 Barras + Estrellas + Dinero) ---------- */
+.gta-hud {
   position: fixed; bottom: 16px; left: 16px; z-index: 12;
-  min-width: 196px; padding: 9px 12px; text-align: left;
-  background: rgba(14, 12, 10, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-left: 3px solid var(--brass);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
-  cursor: pointer;
+  width: 236px; display: flex; flex-direction: column; gap: 4px;
+  font-family: var(--font-display);
+}
+.gta-hud.hidden { display: none; }
+
+.gta-radar {
+  position: relative; width: 100%; height: 132px;
+  background: radial-gradient(circle at 50% 50%, #1d2a22 0%, #101613 68%, #0a0c0b 100%);
+  border: 2px solid rgba(245, 240, 228, 0.88);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(0, 0, 0, 0.72);
+  overflow: hidden; cursor: pointer; padding: 0;
   transition: border-color 0.18s ease, transform 0.18s ease;
 }
-.ow-hud:hover { border-color: var(--brass); transform: translateY(-2px); }
-.ow-hud.hidden { display: none; }
-.ow-top {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  font-family: var(--font-mono); font-size: 0.56rem; letter-spacing: 0.12em;
-  color: var(--brass); margin-bottom: 3px;
+.gta-radar:hover { border-color: var(--brass); transform: translateY(-2px); }
+
+.gta-radar-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(214, 155, 58, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(214, 155, 58, 0.16) 1px, transparent 1px),
+    linear-gradient(35deg, transparent 48%, rgba(255, 255, 255, 0.08) 49%, rgba(255, 255, 255, 0.08) 51%, transparent 52%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
 }
-.ow-clock { color: var(--muted); letter-spacing: 0.04em; }
+.gta-radar-ring {
+  position: absolute; left: 50%; top: 50%; width: 92px; height: 92px;
+  border: 1px dashed rgba(244, 238, 226, 0.25); border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.gta-blips { position: absolute; inset: 0; }
+.gta-blip {
+  position: absolute; width: 9px; height: 9px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #0b0a09;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+}
+.gta-blip.stadium { background: #2eb866; }
+.gta-blip.noir { background: #e33a35; }
+.gta-blip.city { background: #f2c45a; }
+.gta-blip.undiscovered { opacity: 0.48; }
+.gta-blip-label {
+  position: absolute; transform: translate(-50%, 6px);
+  font-family: var(--font-mono); font-size: 0.48rem; letter-spacing: 0.04em;
+  color: rgba(244, 238, 226, 0.85); text-shadow: 0 1px 3px #000;
+  white-space: nowrap; pointer-events: none;
+}
+
+.gta-player {
+  position: absolute; left: 50%; top: 50%;
+  width: 0; height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 13px solid #ffffff;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.95));
+  transform: translate(-50%, -50%);
+}
+.gta-north {
+  position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+  padding: 0 4px; background: rgba(10, 9, 8, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-family: var(--font-mono); font-size: 0.56rem; font-weight: 700; color: #fff;
+}
+.gta-clock {
+  position: absolute; top: 5px; right: 6px;
+  font-family: var(--font-mono); font-size: 0.54rem; color: #f4eee2;
+  background: rgba(10, 9, 8, 0.72); padding: 1px 5px;
+}
+.gta-map-key {
+  position: absolute; bottom: 4px; right: 6px;
+  font-family: var(--font-mono); font-size: 0.54rem; font-weight: 600;
+  letter-spacing: 0.08em; color: var(--brass);
+  background: rgba(10, 9, 8, 0.82); padding: 1px 5px;
+  border: 1px solid rgba(214, 155, 58, 0.45);
+}
+
+/* 3 barras horizontales clásicas bajo el radar (Afición / Prestigio / Sospecha) */
+.gta-bars { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; height: 8px; }
+.gta-bar { background: rgba(8, 8, 8, 0.88); border: 1px solid rgba(255, 255, 255, 0.28); overflow: hidden; }
+.gta-bar i { display: block; height: 100%; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.gta-bar.aficion i { background: #2eb866; }
+.gta-bar.prestigio i { background: #4aa3e8; }
+.gta-bar.sospecha i { background: #e33a35; }
+
+.gta-meta {
+  background: rgba(12, 11, 10, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-left: 3px solid var(--brass);
+  padding: 6px 9px;
+}
 .ow-district {
-  font-family: var(--font-display); font-size: 0.92rem; letter-spacing: 0.05em;
-  color: var(--text); text-transform: uppercase; margin-bottom: 5px;
+  display: block; font-family: var(--font-display); font-size: 0.92rem; letter-spacing: 0.06em;
+  color: #fff; text-transform: uppercase; margin-bottom: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ow-metrics {
-  display: flex; justify-content: space-between; gap: 10px;
-  font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted);
-  margin-bottom: 5px;
+  display: flex; justify-content: space-between; gap: 8px;
+  font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.06em;
+  color: var(--muted); margin-bottom: 4px;
 }
-.ow-metrics b { color: var(--green-bright); font-weight: 600; }
-.ow-bar { height: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ow-metrics b { color: #f2c45a; font-weight: 700; }
+.ow-bar { height: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .ow-bar i {
   display: block; height: 100%; width: 25%;
   background: linear-gradient(90deg, #1a7842, #d69b3a);
   transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* Estrellas de Sospecha (Wanted) + Dinero estilo GTA (superior derecha, debajo del HUD) */
+.gta-status {
+  position: fixed; top: 72px; right: 16px; z-index: 11;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  pointer-events: none;
+}
+.gta-status.hidden { display: none; }
+.gta-stars {
+  display: flex; gap: 3px; font-size: 1.35rem; line-height: 1;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+.gta-stars span { color: rgba(255, 255, 255, 0.22); transition: color 0.25s ease; }
+.gta-stars span.on { color: #f4eee2; }
+.gta-stars.wanted-high span.on { animation: gtaWanted 0.55s steps(2, start) infinite; }
+@keyframes gtaWanted {
+  0% { color: #e33a35; text-shadow: 0 0 10px rgba(227, 58, 53, 0.95); }
+  50% { color: #4d8eff; text-shadow: 0 0 10px rgba(77, 142, 255, 0.95); }
+  100% { color: #e33a35; text-shadow: 0 0 10px rgba(227, 58, 53, 0.95); }
+}
+.gta-cash {
+  font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; letter-spacing: 0.04em;
+  color: #44d177;
+  text-shadow: -1.5px -1.5px 0 #08120c, 1.5px -1.5px 0 #08120c, -1.5px 1.5px 0 #08120c, 1.5px 1.5px 0 #08120c, 0 3px 8px rgba(0, 0, 0, 0.85);
+}
+
+/* Banner estilo GTA al descubrir o entrar en una zona */
+.gta-banner {
+  position: fixed; top: 132px; left: 50%; transform: translate(-50%, -14px); z-index: 16;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 10px 26px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(8, 7, 6, 0.88) 18%, rgba(8, 7, 6, 0.88) 82%, transparent);
+  border-top: 1px solid rgba(214, 155, 58, 0.65);
+  border-bottom: 1px solid rgba(214, 155, 58, 0.65);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.gta-banner.active { opacity: 1; transform: translate(-50%, 0); }
+.gta-banner-kicker {
+  font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.2em; color: var(--brass);
+}
+.gta-banner strong {
+  font-family: var(--font-display); font-size: 1.55rem; letter-spacing: 0.1em; color: #fff;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.95);
+}
+
 @media (max-width: 780px) {
-  .ow-hud { bottom: 10px; left: 10px; min-width: 164px; padding: 7px 10px; }
+  .gta-hud { bottom: 10px; left: 10px; width: 184px; }
+  .gta-radar { height: 104px; }
+  .gta-status { top: 68px; right: 10px; }
+  .gta-stars { font-size: 1.05rem; }
+  .gta-cash { font-size: 1.15rem; }
 }
 

@@ -112,19 +112,45 @@
     </div>
   </header>
 
-  <!-- Indicador en pantalla de progreso Open World (clic para abrir Mapa OSM) -->
-  <button id="ow-hud" class="ow-hud hidden" type="button" title="Progreso de Mundo Abierto — clic para abrir el Mapa OSM" aria-label="Progreso de Mundo Abierto">
-    <div class="ow-top">
-      <span class="ow-tag">MUNDO ABIERTO</span>
-      <span id="ow-clock" class="ow-clock">22:00 · 🌧</span>
+  <!-- HUD estilo GTA: Minimapa / Radar Open World (esquina inferior izquierda, clic o tecla M abre Mapa OSM) -->
+  <div id="ow-hud" class="gta-hud hidden" role="region" aria-label="Minimapa y progreso de Mundo Abierto">
+    <button id="gta-radar-btn" class="gta-radar" type="button" title="Abrir Mapa OpenStreetMap (tecla M)">
+      <div class="gta-radar-grid" aria-hidden="true"></div>
+      <div class="gta-radar-ring" aria-hidden="true"></div>
+      <div id="ow-blips" class="gta-blips" aria-hidden="true"></div>
+      <div class="gta-player" aria-hidden="true"></div>
+      <span class="gta-north" aria-hidden="true">N</span>
+      <span id="ow-clock" class="gta-clock">22:00 · 🌧</span>
+      <span class="gta-map-key">[M] MAPA</span>
+    </button>
+    <div class="gta-bars" aria-label="Barras de estado estilo GTA">
+      <div class="gta-bar aficion" title="Afición"><i id="gta-bar-aficion" style="width: 55%"></i></div>
+      <div class="gta-bar prestigio" title="Prestigio"><i id="gta-bar-prestigio" style="width: 30%"></i></div>
+      <div class="gta-bar sospecha" title="Sospecha"><i id="gta-bar-sospecha" style="width: 5%"></i></div>
     </div>
-    <div id="ow-district" class="ow-district">Torre de Cali</div>
-    <div class="ow-metrics">
-      <span>Zonas: <b id="ow-zones">2/8</b></span>
-      <span>Voces: <b id="ow-npcs">0/12</b></span>
+    <div class="gta-meta">
+      <strong id="ow-district" class="ow-district">Torre de Cali</strong>
+      <div class="ow-metrics">
+        <span>ZONAS <b id="ow-zones">2/8</b></span>
+        <span>VOCES <b id="ow-npcs">0/12</b></span>
+      </div>
+      <div class="ow-bar"><i id="ow-bar-fill" style="width: 25%"></i></div>
     </div>
-    <div class="ow-bar"><i id="ow-bar-fill" style="width: 25%"></i></div>
-  </button>
+  </div>
+
+  <!-- HUD estilo GTA: Estrellas de Sospecha (Wanted) + Dinero (esquina superior derecha) -->
+  <div id="gta-status" class="gta-status hidden" aria-label="Nivel de sospecha y presupuesto">
+    <div id="gta-stars" class="gta-stars" title="Nivel de sospecha judicial (5 estrellas = Lista Clinton / Cárcel)">
+      <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+    </div>
+    <div id="gta-cash" class="gta-cash">$35M</div>
+  </div>
+
+  <!-- Banner estilo GTA al descubrir o entrar en un distrito -->
+  <div id="gta-banner" class="gta-banner" aria-live="polite">
+    <span id="gta-banner-kicker" class="gta-banner-kicker">ZONA DESCUBIERTA</span>
+    <strong id="gta-banner-title">ESTADIO PASCUAL GUERRERO</strong>
+  </div>
 
   <!-- Pantalla de título estilo Mafia III sobre el diorama 3D en vivo -->
   <section id="screen-start" class="overlay active">
