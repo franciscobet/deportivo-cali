@@ -114,7 +114,16 @@ def add_box(name, size, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, bevel=0.0):
     return link_obj(obj)
 
 
-def add_cyl(name, radius, depth, loc=(0, 0, 0), rot=(0, 0, 0), segs=16, mat=None):
+def set_smooth(obj):
+    if obj.type != 'MESH' or not obj.data.polygons:
+        return obj
+    vals = [True] * len(obj.data.polygons)
+    obj.data.polygons.foreach_set("use_smooth", vals)
+    obj.data.update()
+    return obj
+
+
+def add_cyl(name, radius, depth, loc=(0, 0, 0), rot=(0, 0, 0), segs=24, mat=None):
     mesh = bpy.data.meshes.new(name + "_mesh")
     bm = bmesh.new()
     bmesh.ops.create_cone(
@@ -128,10 +137,10 @@ def add_cyl(name, radius, depth, loc=(0, 0, 0), rot=(0, 0, 0), segs=16, mat=None
     obj.rotation_euler = rot
     if mat:
         obj.data.materials.append(mat)
-    return link_obj(obj)
+    return set_smooth(link_obj(obj))
 
 
-def add_cone(name, r1, r2, depth, loc=(0, 0, 0), rot=(0, 0, 0), segs=14, mat=None):
+def add_cone(name, r1, r2, depth, loc=(0, 0, 0), rot=(0, 0, 0), segs=22, mat=None):
     mesh = bpy.data.meshes.new(name + "_mesh")
     bm = bmesh.new()
     bmesh.ops.create_cone(
@@ -145,10 +154,10 @@ def add_cone(name, r1, r2, depth, loc=(0, 0, 0), rot=(0, 0, 0), segs=14, mat=Non
     obj.rotation_euler = rot
     if mat:
         obj.data.materials.append(mat)
-    return link_obj(obj)
+    return set_smooth(link_obj(obj))
 
 
-def add_sphere(name, radius, loc=(0, 0, 0), scale=(1, 1, 1), segs=14, rings=10, mat=None):
+def add_sphere(name, radius, loc=(0, 0, 0), scale=(1, 1, 1), segs=22, rings=16, mat=None):
     mesh = bpy.data.meshes.new(name + "_mesh")
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=rings, radius=radius)
@@ -162,10 +171,10 @@ def add_sphere(name, radius, loc=(0, 0, 0), scale=(1, 1, 1), segs=14, rings=10, 
     obj.location = loc
     if mat:
         obj.data.materials.append(mat)
-    return link_obj(obj)
+    return set_smooth(link_obj(obj))
 
 
-def add_torus(name, major_r, minor_r, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, segs=28, r_segs=10):
+def add_torus(name, major_r, minor_r, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, segs=48, r_segs=16):
     bpy.ops.mesh.primitive_torus_add(
         major_radius=major_r, minor_radius=minor_r,
         major_segments=segs, minor_segments=r_segs,
@@ -175,7 +184,7 @@ def add_torus(name, major_r, minor_r, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, se
     obj.name = name
     if mat:
         obj.data.materials.append(mat)
-    return obj
+    return set_smooth(obj)
 
 
 def add_sloped_wall(name, length, y_inner, y_outer, z_bot, z_top, x_center=0.0, mat=None):

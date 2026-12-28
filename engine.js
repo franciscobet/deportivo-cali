@@ -467,7 +467,7 @@ const WorldEngine = (() => {
       composer = new THREE.EffectComposer(renderer);
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloomPass = new THREE.UnrealBloomPass(
-        new THREE.Vector2(Math.floor(window.innerWidth * 0.75), Math.floor(window.innerHeight * 0.75)),
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
         0.44,  // strength
         0.42,  // radius
         0.78   // threshold
@@ -536,7 +536,7 @@ const WorldEngine = (() => {
   const keyLight = new THREE.DirectionalLight(0xffa64d, 1.5);
   keyLight.position.set(-40, 50, 35);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.mapSize.set(4096, 4096);
   keyLight.shadow.camera.near = 5;
   keyLight.shadow.camera.far = 220;
   const d = 80;
