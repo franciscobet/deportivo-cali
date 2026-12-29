@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Boca Juniors 2025 · Temporada Completa — Modo Eras 2K</title>
+  <style>
+    :root {
+      --bg: #050a18;
+      --navy: #0b224f;
+      --navy-soft: rgba(11, 34, 79, 0.86);
+      --gold: #f5c230;
+      --gold-dim: rgba(245, 194, 48, 0.35);
+      --text: #f4f1e8;
+      --muted: #9eb0cc;
+      --green: #3ad48d;
+      --red: #f06565;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .bg-stadium {
+      position: fixed; inset: 0; z-index: 0;
+      width: 100%; height: 100%; object-fit: cover;
+      filter: brightness(0.28) saturate(1.15) contrast(1.08);
+      transition: opacity 0.6s ease;
+    }
+    .bg-overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(11,34,79,0.35) 0%, rgba(5,10,24,0.94) 80%),
+        linear-gradient(180deg, rgba(4,8,20,0.88) 0%, rgba(4,8,20,0.45) 45%, rgba(4,8,20,0.95) 100%);
+    }
+
+    .wrap {
+      position: relative; z-index: 3;
+      max-width: 1220px; margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      display: flex; flex-direction: column; gap: 16px;
+    }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 12px 16px; border-radius: 10px;
+      background: rgba(6, 14, 34, 0.86);
+      border: 1px solid var(--gold-dim);
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .crest {
+      width: 34px; height: 34px; border-radius: 6px;
+      background: linear-gradient(180deg, #0c2b66 0 34%, #f5c230 34% 66%, #0c2b66 66% 100%);
+      border: 2px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 11px; color: #0b224f;
+      box-shadow: 0 0 14px rgba(245, 194, 48, 0.35);
+    }
+    .kicker { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); font-weight: 800; }
+    .title { font-size: 16px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; }
+
+    .btn-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .btn {
+      color: var(--text); text-decoration: none; cursor: pointer;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 8px 13px; border-radius: 7px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(245,194,48,0.34);
+      transition: all 0.16s ease;
+    }
+    .btn:hover { background: rgba(245,194,48,0.18); border-color: var(--gold); }
+    .btn.primary { background: var(--gold); color: #091836; border-color: var(--gold); }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+    .grid {
+      display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px;
+    }
+    .card {
+      background: rgba(7, 15, 36, 0.86);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px; padding: 18px;
+      backdrop-filter: blur(10px);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 12px; padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+    }
+    .card-head h2 {
+      margin: 0; font-size: 13px; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--gold);
+    }
+
+    /* Marcador en vivo */
+    .scoreboard {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px;
+      padding: 18px; border-radius: 10px;
+      background: linear-gradient(90deg, rgba(11,34,79,0.92), rgba(5,12,28,0.95), rgba(32,14,18,0.9));
+      border: 1px solid var(--gold-dim);
+      text-align: center;
+    }
+    .team-name { font-size: clamp(16px, 2.2vw, 22px); font-weight: 900; text-transform: uppercase; }
+    .team-loc { font-size: 10px; letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+    .score-num {
+      font-size: clamp(32px, 4.4vw, 48px); font-weight: 900;
+      color: var(--gold); letter-spacing: 0.08em; line-height: 1;
+    }
+    .match-clock {
+      margin-top: 6px; font-size: 11px; letter-spacing: 0.14em;
+      color: var(--green); font-weight: 800; text-transform: uppercase;
+    }
+
+    /* Selección de estilo táctico */
+    .styles-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px;
+    }
+    .style-btn {
+      cursor: pointer; text-align: left; padding: 9px 10px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.14);
+      color: var(--text); transition: all 0.16s ease;
+    }
+    .style-btn strong { display: block; font-size: 11px; color: var(--gold); margin-bottom: 2px; }
+    .style-btn span { display: block; font-size: 10px; color: var(--muted); }
+    .style-btn.active {
+      background: rgba(245,194,48,0.18); border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(245,194,48,0.22);
+    }
+
+    /* Panel de decisión en partido */
+    .decision-box {
+      margin-top: 14px; padding: 14px; border-radius: 9px;
+      background: rgba(245, 194, 48, 0.09); border: 1px solid rgba(245,194,48,0.45);
+    }
+    .decision-box.hidden { display: none; }
+    .decision-title {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 8px;
+    }
+    .decision-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Relato / play-by-play */
+    .log-box {
+      margin-top: 12px; max-height: 170px; overflow-y: auto;
+      padding: 10px 12px; border-radius: 8px;
+      background: rgba(0,0,0,0.42); border: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px; line-height: 1.55;
+    }
+    .log-item { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .log-item .min { color: var(--gold); font-weight: 800; margin-right: 6px; }
+    .log-item.goal { color: var(--green); font-weight: 700; }
+    .log-item.opp-goal { color: var(--red); font-weight: 700; }
+
+    /* Stats de temporada */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .kpi {
+      text-align: center; padding: 9px 6px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    }
+    .kpi .v { font-size: 20px; font-weight: 900; color: var(--gold); line-height: 1.1; }
+    .kpi .k { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+    .streak { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+    .badge {
+      width: 24px; height: 24px; border-radius: 5px; font-size: 11px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .badge.W { background: rgba(58,212,141,0.25); color: var(--green); border: 1px solid var(--green); }
+    .badge.D { background: rgba(245,194,48,0.22); color: var(--gold); border: 1px solid var(--gold); }
+    .badge.L { background: rgba(240,101,101,0.22); color: var(--red); border: 1px solid var(--red); }
+
+    .fixture-list {
+      max-height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+    }
+    .fx-row {
+      display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center;
+      padding: 7px 10px; border-radius: 7px; font-size: 12px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+    }
+    .fx-row.current { background: rgba(245,194,48,0.16); border-color: var(--gold); }
+    .fx-row.done { opacity: 0.78; }
+    .fx-num { font-size: 10px; font-weight: 800; color: var(--gold); }
+    .fx-score { font-weight: 800; font-size: 11px; color: var(--text); }
+    .fx-real { font-size: 9px; color: var(--muted); display: block; text-align: right; }
+
+    .summary-banner {
+      display: none; margin-top: 12px; padding: 14px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(245,194,48,0.22), rgba(11,34,79,0.92));
+      border: 1px solid var(--gold); text-align: center;
+    }
+    .summary-banner.show { display: block; }
+    .summary-banner h3 { margin: 0 0 4px 0; color: var(--gold); letter-spacing: 0.1em; text-transform: uppercase; }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .styles-row { grid-template-columns: 1fr 1fr; }
+      .decision-opts { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 1920px) {
+      .wrap { max-width: 1580px; }
+      .title { font-size: 22px; }
+      .btn { font-size: 14px; padding: 11px 18px; }
+      .fx-row { font-size: 15px; }
+      .log-box { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <img id="bg-stadium" class="bg-stadium" src="img/argentina/bombonera.jpg" alt="" aria-hidden="true" />
+  <div class="bg-overlay"></div>
+
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="crest">CABJ</div>
+        <div>
+          <div class="kicker">Modo Temporada · Datos Reales Apertura 2025 (CC0)</div>
+          <div class="title">Boca Juniors · La Bombonera</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <a href="argentina-origen.html?v=2k" class="btn">← Archivo 1867</a>
+        <button id="btn-audio" class="btn">♪ Bombo: ON</button>
+        <button id="btn-reset" class="btn">Reiniciar</button>
+        <a href="index.html?skipPrologue=1&v=2kfull" class="btn primary">Cali 1912 →</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Columna izquierda: Partido jugable -->
+      <section class="card">
+        <div class="card-head">
+          <h2 id="match-heading">Fecha 1 / 16 · Local</h2>
+          <span id="real-ref" style="font-size:11px;color:var(--muted);">Real 2025: 0-0</span>
+        </div>
+
+        <div class="scoreboard">
+          <div>
+            <div id="home-name" class="team-name">Boca Juniors</div>
+            <div id="home-loc" class="team-loc">La Bombonera</div>
+          </div>
+          <div>
+            <div class="score-num"><span id="sc-home">0</span> — <span id="sc-away">0</span></div>
+            <div id="match-clock" class="match-clock">PREVIA</div>
+          </div>
+          <div>
+            <div id="away-name" class="team-name">Argentinos Juniors</div>
+            <div id="away-loc" class="team-loc">Visitante</div>
+          </div>
+        </div>
+
+        <div class="styles-row" id="styles-row">
+          <button class="style-btn active" data-style="positional_play">
+            <strong>Guardiola · JdP</strong>
+            <span>Posesión y hombre libre</span>
+          </button>
+          <button class="style-btn" data-style="bielsa_man_to_man">
+            <strong>Bielsa · Presión</strong>
+            <span>Ritmo alto y 1v1</span>
+          </button>
+          <button class="style-btn" data-style="relational_diniz">
+            <strong>Relacional</strong>
+            <span>Paredes y pausa</span>
+          </button>
+          <button class="style-btn" data-style="mid_block_counter">
+            <strong>Pizarra 4-4-2</strong>
+            <span>Bloque medio y contra</span>
+          </button>
+        </div>
+
+        <div id="decision-box" class="decision-box hidden">
+          <div id="decision-title" class="decision-title">Decisión táctica</div>
+          <div id="decision-opts" class="decision-opts"></div>
+        </div>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button id="btn-play" class="btn primary">▶ Jugar fecha</button>
+          <button id="btn-sim-one" class="btn">⚡ Simular rápido</button>
+          <button id="btn-sim-all" class="btn">Simular temporada</button>
+        </div>
+
+        <div id="summary-banner" class="summary-banner">
+          <h3 id="sum-title">Temporada finalizada</h3>
+          <p id="sum-desc" style="margin:4px 0 10px 0;font-size:13px;"></p>
+          <a href="index.html?skipPrologue=1&v=2kfull" class="btn primary">Continuar a Deportivo Cali 1912 →</a>
+        </div>
+
+        <div id="log-box" class="log-box">
+          <div class="log-item"><span class="min">INFO</span>Elige tu estilo táctico y pulsa <strong>Jugar fecha</strong> para comenzar las 16 jornadas reales del Apertura 2025.</div>
+        </div>
+      </section>
+
+      <!-- Columna derecha: Tabla de campaña y fixture -->
+      <aside class="card">
+        <div class="card-head">
+          <h2>Tu Campaña · Apertura 2025</h2>
+          <span style="font-size:10px;color:var(--muted);">Real: 33 PTS (10G-3E-3P)</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div id="k-pts" class="v">0</div><div class="k">PTS</div></div>
+          <div class="kpi"><div id="k-wdl" class="v">0-0-0</div><div class="k">G-E-P</div></div>
+          <div class="kpi"><div id="k-gd" class="v">0</div><div class="k">DG</div></div>
+          <div class="kpi"><div id="k-pj" class="v">0/16</div><div class="k">PJ</div></div>
+        </div>
+
+        <div id="streak" class="streak"></div>
+
+        <div class="fixture-list" id="fixture-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="tactics-config.js"></script>
+  <script src="match-logic.js"></script>
+  <script src="storytelling-2k.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    // 16 partidos REALES de Boca Juniors en el Apertura 2025 (openfootball/south-america, CC0)
+    const FIXTURES = [
+      { round: 1,  opp: 'Argentinos Juniors',   isHome: true,  real: '0-0', str: 76 },
+      { round: 2,  opp: 'Unión de Santa Fe',    isHome: false, real: '1-1', str: 73 },
+      { round: 3,  opp: 'Huracán',              isHome: true,  real: '2-1', str: 75 },
+      { round: 4,  opp: 'Racing Club',          isHome: false, real: '2-0', str: 82 },
+      { round: 5,  opp: 'Indep. Rivadavia',     isHome: true,  real: '2-0', str: 69 },
+      { round: 6,  opp: 'Banfield',             isHome: false, real: '0-1', str: 70 },
+      { round: 7,  opp: 'Aldosivi',             isHome: true,  real: '2-1', str: 66 },
+      { round: 8,  opp: 'Rosario Central',      isHome: true,  real: '1-0', str: 78 },
+      { round: 9,  opp: 'Central Córdoba SdE',  isHome: false, real: '0-3', str: 71 },
+      { round: 10, opp: 'Defensa y Justicia',   isHome: true,  real: '4-0', str: 74 },
+      { round: 11, opp: "Newell's Old Boys",    isHome: false, real: '2-0', str: 76 },
+      { round: 12, opp: 'Barracas Central',     isHome: true,  real: '1-0', str: 68 },
+      { round: 13, opp: 'Belgrano de Córdoba',  isHome: false, real: '1-3', str: 74 },
+      { round: 14, opp: 'Estudiantes LP',       isHome: true,  real: '2-0', str: 79 },
+      { round: 15, opp: 'River Plate',          isHome: false, real: '2-1', str: 87, superclasico: true },
+      { round: 16, opp: 'Tigre',                isHome: false, real: '1-1', str: 73 },
+    ];
+
+    const DECISIONS = [
+      {
+        min: 18,
+        title: '18\' · Inicio intenso en el mediocampo',
+        opts: [
+          { label: 'Presión alta + 3er hombre', atk: 0.16, def: -0.05, msg: 'Boca adelanta líneas y encierra la salida rival.' },
+          { label: 'Pausa y control (tocar corto)', atk: 0.08, def: 0.08, msg: 'El mediocampo baja el pulso y busca al hombre libre.' },
+        ],
+      },
+      {
+        min: 45,
+        title: '45\' · Entretiempo en el vestuario',
+        opts: [
+          { label: 'Buscar los espacios interiores', atk: 0.15, def: 0.02, msg: 'Ajuste de pizarra: más pases diagonales a los half-spaces.' },
+          { label: 'Reforzar el bloque compacto', atk: 0.02, def: 0.18, msg: 'Líneas juntas atrás y salida directa tras recuperación.' },
+        ],
+      },
+      {
+        min: 74,
+        title: '74\' · Minutos calientes · La tribuna empuja',
+        opts: [
+          { label: 'Ir con todo por el gol', atk: 0.24, def: -0.10, msg: '¡La Bombonera ruge! Boca mete todo en campo rival.' },
+          { label: 'Asegurar transiciones y orden', atk: 0.05, def: 0.15, msg: 'Rest defense firme para liquidar en la contra.' },
+        ],
+      },
+    ];
+
+    let styleId = 'positional_play';
+    let idx = 0;
+    let pts = 0, w = 0, d = 0, l = 0, gf = 0, ga = 0;
+    let results = [];
+    let playing = false;
+    let matchTimer = null;
+    let curMin = 0, curH = 0, curA = 0, atkMod = 0, defMod = 0;
+    let muted = false;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playBombo(pitch = 68, vol = 0.26) {
+      if (muted || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(pitch * 1.5, now);
+      osc.frequency.exponentialRampToValueAtTime(pitch, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(pitch * 0.55, now + 0.35);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.4);
+    }
+
+    function addLog(min, text, cls = '') {
+      const box = document.getElementById('log-box');
+      const div = document.createElement('div');
+      div.className = 'log-item ' + cls;
+      div.innerHTML = `<span class="min">${min}</span>${text}`;
+      box.prepend(div);
+    }
+
+    function renderFixture() {
+      const list = document.getElementById('fixture-list');
+      list.innerHTML = '';
+      FIXTURES.forEach((fx, i) => {
+        const r = results[i];
+        const row = document.createElement('div');
+        row.className = 'fx-row' + (i === idx && idx < FIXTURES.length ? ' current' : '') + (r ? ' done' : '');
+        const label = fx.isHome ? `Boca vs ${fx.opp}` : `${fx.opp} vs Boca`;
+        const scoreTxt = r ? `${r.hg}-${r.ag}` : (fx.superclasico ? 'CLÁSICO' : '—');
+        row.innerHTML = `
+          <span class="fx-num">F${fx.round}</span>
+          <span>${fx.superclasico ? '★ ' : ''}${label}</span>
+          <span class="fx-score">${scoreTxt}<span class="fx-real">Real: ${fx.real}</span></span>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function renderKPIs() {
+      document.getElementById('k-pts').textContent = String(pts);
+      document.getElementById('k-wdl').textContent = `${w}-${d}-${l}`;
+      const dg = gf - ga;
+      document.getElementById('k-gd').textContent = (dg > 0 ? '+' : '') + dg;
+      document.getElementById('k-pj').textContent = `${results.length}/${FIXTURES.length}`;
+      const s = document.getElementById('streak');
+      s.innerHTML = results.map(r => `<span class="badge ${r.res}">${r.res === 'W' ? 'G' : r.res === 'D' ? 'E' : 'P'}</span>`).join('');
+    }
+
+    function loadCurrentMatch() {
+      if (idx >= FIXTURES.length) {
+        finishSeason();
+        return;
+      }
+      const fx = FIXTURES[idx];
+      document.getElementById('match-heading').textContent = `Fecha ${fx.round} / ${FIXTURES.length} · ${fx.isHome ? 'Local' : 'Visitante'}${fx.superclasico ? ' · SUPERCLÁSICO' : ''}`;
+      document.getElementById('real-ref').textContent = `Real 2025: ${fx.real}`;
+      document.getElementById('home-name').textContent = fx.isHome ? 'Boca Juniors' : fx.opp;
+      document.getElementById('home-loc').textContent = fx.isHome ? 'La Bombonera' : 'Local';
+      document.getElementById('away-name').textContent = fx.isHome ? fx.opp : 'Boca Juniors';
+      document.getElementById('away-loc').textContent = fx.isHome ? 'Visitante' : 'La Bombonera (Visit.)';
+      document.getElementById('sc-home').textContent = '0';
+      document.getElementById('sc-away').textContent = '0';
+      document.getElementById('match-clock').textContent = 'PREVIA';
+      document.getElementById('bg-stadium').src = fx.superclasico ? 'img/argentina/monumental.jpg' : 'img/argentina/bombonera.jpg';
+      document.getElementById('decision-box').classList.add('hidden');
+      document.getElementById('btn-play').disabled = false;
+      document.getElementById('btn-sim-one').disabled = false;
+      renderFixture();
+    }
+
+    function recordMatch(bocaG, oppG, silent = false) {
+      const fx = FIXTURES[idx];
+      const hg = fx.isHome ? bocaG : oppG;
+      const ag = fx.isHome ? oppG : bocaG;
+      gf += bocaG; ga += oppG;
+      let res = 'D';
+      if (bocaG > oppG) { w++; pts += 3; res = 'W'; }
+      else if (bocaG < oppG) { l++; res = 'L'; }
+      else { d++; pts += 1; }
+      results.push({ hg, ag, res });
+      if (!silent) {
+        addLog('90\'', `Final: <strong>${fx.isHome ? 'Boca' : fx.opp} ${hg} — ${ag} ${fx.isHome ? fx.opp : 'Boca'}</strong> (Real: ${fx.real}).`, res === 'W' ? 'goal' : res === 'L' ? 'opp-goal' : '');
+      }
+      idx++;
+      playing = false;
+      renderKPIs();
+      loadCurrentMatch();
+    }
+
+    function finishSeason() {
+      document.getElementById('btn-play').disabled = true;
+      document.getElementById('btn-sim-one').disabled = true;
+      document.getElementById('btn-sim-all').disabled = true;
+      const b = document.getElementById('summary-banner');
+      b.classList.add('show');
+      const title = pts >= 35 ? '¡CAMPEÓN EN LA BOMBONERA!' : (pts >= 28 ? 'CLASIFICADO A LIBERTADORES' : 'TEMPORADA CERRADA');
+      document.getElementById('sum-title').textContent = title;
+      document.getElementById('sum-desc').textContent = `Cierre: ${pts} PTS (${w}G-${d}E-${l}P · ${gf} GF / ${ga} GC). Boca real en Apertura 2025 sumó 33 PTS.`;
+      if (typeof Story2K !== 'undefined') {
+        Story2K.triggerChapter({
+          year: '2025',
+          title,
+          kicker: 'TEMPORADA COMPLETA · CABJ',
+          meta: 'Estadio La Bombonera · Apertura 2025',
+          statVal: `${pts} PTS`,
+          statLbl: `Real: 33 PTS`,
+          force: true,
+        });
+      }
+      renderFixture();
+    }
+
+    function getPresetBonus() {
+      const p = TacticsConfig.getPreset(styleId);
+      return { atk: (p.verticality - 0.65) * 0.14 + (p.pressAggression - 0.6) * 0.1, def: (p.restDefenseCount - 2.5) * 0.06 };
+    }
+
+    function showDecision(dec, onPick) {
+      const box = document.getElementById('decision-box');
+      document.getElementById('decision-title').textContent = dec.title;
+      const wrap = document.getElementById('decision-opts');
+      wrap.innerHTML = '';
+      dec.opts.forEach(o => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.textContent = o.label;
+        b.onclick = () => {
+          box.classList.add('hidden');
+          atkMod += o.atk;
+          defMod += o.def;
+          addLog(`${dec.min}'`, o.msg);
+          playBombo(78, 0.22);
+          onPick();
+        };
+        wrap.appendChild(b);
+      });
+      box.classList.remove('hidden');
+    }
+
+    function stepMatch() {
+      const fx = FIXTURES[idx];
+      const bonus = getPresetBonus();
+      const homeAdv = fx.isHome ? 0.12 : -0.06;
+      const baseBoca = 0.031 + ((80 - fx.str) * 0.0008) + homeAdv * 0.04 + (bonus.atk + atkMod) * 0.035;
+      const baseOpp = 0.022 + ((fx.str - 72) * 0.0009) - (bonus.def + defMod) * 0.025;
+
+      const dec = DECISIONS.find(d => d.min === curMin);
+      if (dec) {
+        clearInterval(matchTimer);
+        matchTimer = null;
+        showDecision(dec, () => {
+          matchTimer = setInterval(stepMatch, 110);
+        });
+        return;
+      }
+
+      if (Math.random() < Math.max(0.006, baseBoca)) {
+        if (fx.isHome) curH++; else curA++;
+        playBombo(62, 0.34);
+        addLog(`${curMin}'`, `<strong>¡GOOOL DE BOCA!</strong> Gran jugada colectiva (${styleId.replace(/_/g, ' ')}).`, 'goal');
+      } else if (Math.random() < Math.max(0.005, baseOpp)) {
+        if (fx.isHome) curA++; else curH++;
+        addLog(`${curMin}'`, `Gol de ${fx.opp}.`, 'opp-goal');
+      }
+
+      document.getElementById('sc-home').textContent = String(curH);
+      document.getElementById('sc-away').textContent = String(curA);
+      document.getElementById('match-clock').textContent = `${curMin}' EN JUEGO`;
+
+      curMin += 3;
+      if (curMin > 90) {
+        clearInterval(matchTimer);
+        matchTimer = null;
+        const bocaG = fx.isHome ? curH : curA;
+        const oppG = fx.isHome ? curA : curH;
+        recordMatch(bocaG, oppG, false);
+      }
+    }
+
+    function playCurrentMatch() {
+      if (playing || idx >= FIXTURES.length) return;
+      ensureAudio();
+      playBombo(64, 0.32);
+      playing = true;
+      curMin = 0; curH = 0; curA = 0; atkMod = 0; defMod = 0;
+      document.getElementById('btn-play').disabled = true;
+      document.getElementById('btn-sim-one').disabled = true;
+      const fx = FIXTURES[idx];
+      addLog('0\'', `Pitazo inicial: ${fx.isHome ? 'Boca vs ' + fx.opp : fx.opp + ' vs Boca'}.`);
+      if (fx.superclasico && typeof Story2K !== 'undefined') {
+        Story2K.showEraCard('CLÁSICO', 'River Plate vs Boca Juniors', 'FECHA 15 · SUPERCLÁSICO');
+      }
+      matchTimer = setInterval(stepMatch, 110);
+    }
+
+    function quickSim(silent = false) {
+      if (playing || idx >= FIXTURES.length) return;
+      const fx = FIXTURES[idx];
+      const bonus = getPresetBonus();
+      const homeAdv = fx.isHome ? 0.42 : -0.18;
+      const expB = Math.max(0.3, 1.55 + (78 - fx.str) * 0.055 + homeAdv + bonus.atk * 1.4);
+      const expO = Math.max(0.2, 0.95 + (fx.str - 74) * 0.05 - bonus.def * 1.1);
+      const poisson = (lam) => {
+        let L = Math.exp(-lam), k = 0, p = 1;
+        do { k++; p *= Math.random(); } while (p > L && k < 7);
+        return k - 1;
+      };
+      recordMatch(poisson(expB), poisson(expO), silent);
+    }
+
+    document.querySelectorAll('#styles-row .style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        styleId = btn.dataset.style;
+        document.querySelectorAll('#styles-row .style-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.getElementById('btn-play').addEventListener('click', playCurrentMatch);
+    document.getElementById('btn-sim-one').addEventListener('click', () => { ensureAudio(); quickSim(false); });
+    document.getElementById('btn-sim-all').addEventListener('click', () => {
+      ensureAudio();
+      if (matchTimer) { clearInterval(matchTimer); matchTimer = null; playing = false; }
+      while (idx < FIXTURES.length) quickSim(true);
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (matchTimer) { clearInterval(matchTimer); matchTimer = null; }
+      idx = 0; pts = 0; w = 0; d = 0; l = 0; gf = 0; ga = 0; results = []; playing = false;
+      document.getElementById('summary-banner').classList.remove('show');
+      document.getElementById('btn-sim-all').disabled = false;
+      document.getElementById('log-box').innerHTML = '<div class="log-item"><span class="min">INFO</span>Temporada reiniciada.</div>';
+      renderKPIs();
+      loadCurrentMatch();
+    });
+    document.getElementById('btn-audio').addEventListener('click', (e) => {
+      muted = !muted;
+      ensureAudio();
+      e.target.textContent = muted ? '♪ Bombo: OFF' : '♪ Bombo: ON';
+    });
+
+    renderKPIs();
+    loadCurrentMatch();
+    if (typeof Story2K !== 'undefined') {
+      Story2K.triggerChapter({
+        year: '2025',
+        title: 'Temporada Boca Juniors',
+        kicker: 'LIGA PROFESIONAL ARGENTINA',
+        meta: '16 Fechas Reales · Apertura 2025 (CC0)',
+        statVal: '16 FECHAS',
+        statLbl: 'Superclásico Fecha 15',
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

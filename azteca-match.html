@@ -322,11 +322,12 @@
       <a href="index.html" class="btn">← Menú</a>
       <button id="btn-replay-prol" class="btn">↻ Prólogo</button>
       <button id="btn-mute-game" class="btn">♪</button>
+      <button id="btn-cam" class="btn" title="Cambiar cámara (C)">🎥</button>
     </div>
 
     <div class="scoreboard" aria-live="polite">
       <span class="jade">JADE <span id="score-home">0</span></span>
-      <span class="sep">—</span>
+      <span class="sep" id="tlachtli-clock">00:00</span>
       <span class="crim"><span id="score-away">0</span> OBSIDIANA</span>
     </div>
 
@@ -554,11 +555,51 @@
     scene.add(emberPts);
 
     const ballMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.45, 18, 14),
-      new THREE.MeshStandardMaterial({ color: 0xefe2c2, roughness: 0.65, metalness: 0.05 })
+      new THREE.SphereGeometry(0.48, 22, 16),
+      new THREE.MeshStandardMaterial({
+        color: 0xf4ead0, roughness: 0.42, metalness: 0.12,
+        emissive: 0xffe0a0, emissiveIntensity: 0.28,
+      })
     );
     ballMesh.castShadow = true;
     scene.add(ballMesh);
+
+    let matchClockSec = 0;
+    let camModeView = 'broadcast'; // 'broadcast' | 'action'
+    let screenShake = 0;
+    const btnCam = document.getElementById('btn-cam');
+    if (btnCam) {
+      btnCam.addEventListener('click', () => {
+        camModeView = camModeView === 'broadcast' ? 'action' : 'broadcast';
+        showBanner(camModeView === 'action' ? 'CÁMARA DINÁMICA' : 'CÁMARA TRANSMISIÓN');
+      });
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'c' && mode === 'match') {
+        camModeView = camModeView === 'broadcast' ? 'action' : 'broadcast';
+        showBanner(camModeView === 'action' ? 'CÁMARA DINÁMICA' : 'CÁMARA TRANSMISIÓN');
+      }
+    });
+
+    function playAtecocolli() {
+      if (!audioCtx || muted) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const flt = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(148, now);
+      osc.frequency.exponentialRampToValueAtTime(196, now + 0.35);
+      osc.frequency.exponentialRampToValueAtTime(185, now + 1.25);
+      flt.type = 'bandpass';
+      flt.frequency.value = 390;
+      flt.Q.value = 2.4;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.28, now + 0.22);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+      osc.connect(flt); flt.connect(g); g.connect(masterGain || audioCtx.destination);
+      osc.start(now); osc.stop(now + 1.4);
+    }
 
     const heroRing = new THREE.Mesh(
       new THREE.RingGeometry(1.1, 1.38, 32),
@@ -1124,6 +1165,7 @@
       ball.spin = (Math.random() - 0.5) * 2.0;
       carrierId = null;
       kickCooldown = 0.35;
+      screenShake = 0.45;
       playHuehuetl(92, 0.35, 0.72);
     }
 
@@ -1196,12 +1238,16 @@
               scoreHome++;
               document.getElementById('score-home').textContent = String(scoreHome);
               showBanner('¡ANOTACIÓN JADE!');
+              if (typeof Story2K !== 'undefined') Story2K.showStatCard('JADE +1', 'Aro ceremonial', 2600);
             } else {
               scoreAway++;
               document.getElementById('score-away').textContent = String(scoreAway);
               showBanner('ANOTACIÓN OBSIDIANA');
+              if (typeof Story2K !== 'undefined') Story2K.showStatCard('OBSIDIANA +1', 'Aro ceremonial', 2600);
             }
+            screenShake = 0.95;
             playHuehuetl(58, 0.75, 0.95);
+            playAtecocolli();
             resetPositions(true);
             return;
           } else {
@@ -1323,11 +1369,24 @@
         pl.intensity = 2.0 + Math.sin(time * 8 + i * 1.9) * 0.38;
       });
 
+      matchClockSec += dt;
+      const mm = String(Math.floor(matchClockSec / 60)).padStart(2, '0');
+      const ss = String(Math.floor(matchClockSec % 60)).padStart(2, '0');
+      const clkEl = document.getElementById('tlachtli-clock');
+      if (clkEl) clkEl.textContent = `${mm}:${ss}`;
+
       const focusX = h.x * 0.68 + ball.x * 0.32;
       const focusZ = h.z * 0.68 + ball.z * 0.32;
-      const desiredCam = new THREE.Vector3(focusX - 18, 18.5, focusZ + 28);
-      camera.position.lerp(desiredCam, Math.min(1, dt * 3.8));
-      camera.lookAt(focusX + 4, 1.2, focusZ);
+      const desiredCam = camModeView === 'action'
+        ? new THREE.Vector3(h.x - Math.cos(h.facing) * 14, 9.2, h.z - Math.sin(h.facing) * 14 + 3)
+        : new THREE.Vector3(focusX - 18, 18.5, focusZ + 28);
+      camera.position.lerp(desiredCam, Math.min(1, dt * 4.2));
+      if (screenShake > 0.01) {
+        camera.position.x += (Math.random() - 0.5) * screenShake;
+        camera.position.y += (Math.random() - 0.5) * screenShake * 0.7;
+        screenShake = Math.max(0, screenShake - dt * 2.4);
+      }
+      camera.lookAt(focusX + (camModeView === 'action' ? Math.cos(h.facing) * 6 : 4), 1.3, focusZ);
     }
 
     function stepEmbers(dt) {
