@@ -264,6 +264,14 @@
       <!-- Tab 1: Identidad -->
       <div id="tab-identity" class="panel-section active">
         <div class="field">
+          <label>Origen · Guerrero del Prólogo</label>
+          <div class="chips" id="chips-warrior" style="grid-template-columns:repeat(3,1fr);">
+            <button class="chip active" data-warrior="jade">Jade</button>
+            <button class="chip" data-warrior="obsidiana">Obsidiana</button>
+            <button class="chip" data-warrior="jaguar">Jaguar</button>
+          </div>
+        </div>
+        <div class="field">
           <label>Nombre completo</label>
           <input id="in-name" type="text" maxlength="22" value="Mateo Rossi" />
         </div>
@@ -958,14 +966,73 @@
       syncAllControls();
     });
 
-    // Guardar y jugar 3D
+    const params = new URLSearchParams(window.location.search);
+    const fromAzteca = params.get('from') === 'azteca';
+
+    const WARRIOR_PRESETS = {
+      jade: {
+        name: 'Tlacaelel · Jade',
+        pos: 'ENG', country: 'México', height: 178, build: 'athletic',
+        skin: SKIN_TONES[3], hairStyle: 'long', hairColor: HAIR_COLORS[0], beard: 'none',
+        kit: 'azteca', boots: BOOT_COLORS[2], acc: 'headband',
+        stats: { pac: 84, sho: 79, pas: 86, dri: 87, def: 64, phy: 78 },
+      },
+      obsidiana: {
+        name: 'Tezca · Obsidiana',
+        pos: 'DEL', country: 'México', height: 186, build: 'power',
+        skin: SKIN_TONES[4], hairStyle: 'classic', hairColor: HAIR_COLORS[0], beard: 'stubble',
+        kit: 'gold', boots: BOOT_COLORS[1], acc: 'wrist',
+        stats: { pac: 86, sho: 88, pas: 76, dri: 82, def: 60, phy: 86 },
+      },
+      jaguar: {
+        name: 'Ocelotl · Jaguar',
+        pos: 'MC', country: 'Colombia', height: 182, build: 'power',
+        skin: SKIN_TONES[2], hairStyle: 'part', hairColor: HAIR_COLORS[1], beard: 'full',
+        kit: 'azteca', boots: BOOT_COLORS[0], acc: 'band',
+        stats: { pac: 82, sho: 80, pas: 84, dri: 82, def: 78, phy: 84 },
+      },
+    };
+
+    function applyWarriorPreset(key) {
+      const p = WARRIOR_PRESETS[key];
+      if (!p) return;
+      Object.assign(cfg, { ...p, stats: { ...p.stats }, warrior: key });
+      document.getElementById('in-name').value = cfg.name;
+      document.getElementById('in-pos').value = cfg.pos;
+      document.getElementById('in-country').value = cfg.country;
+      document.getElementById('in-height').value = String(cfg.height);
+      document.getElementById('lbl-height').textContent = `${(cfg.height / 100).toFixed(2)} m`;
+      document.querySelectorAll('#chips-warrior .chip').forEach(b => b.classList.toggle('active', b.dataset.warrior === key));
+      syncAllControls();
+    }
+
+    document.querySelectorAll('#chips-warrior .chip').forEach(btn => {
+      btn.addEventListener('click', () => applyWarriorPreset(btn.dataset.warrior));
+    });
+
+    if (fromAzteca) {
+      document.getElementById('btn-save').textContent = 'Despertar y Continuar →';
+      const backLink = document.querySelector('.top-actions a.btn');
+      if (backLink) {
+        backLink.href = 'azteca-match.html?direct=1&v=unificada';
+        backLink.textContent = '← Volver al Tlachtli';
+      }
+      if (!localStorage.getItem(STORAGE_KEY)) {
+        applyWarriorPreset('jade');
+      }
+    }
+
+    // Guardar y continuar historia con este personaje jugable
     document.getElementById('btn-save').addEventListener('click', () => {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
       const toast = document.getElementById('toast');
+      toast.textContent = fromAzteca
+        ? `✓ ${cfg.name || 'Guerrero'} elegido — tu leyenda comienza`
+        : '✓ Skin guardada — lista para el estadio 3D';
       toast.classList.add('show');
       setTimeout(() => {
         toast.classList.remove('show');
-        window.location.href = 'boca-season.html?v=skin3d';
+        window.location.href = fromAzteca ? 'argentina-origen.html?v=guerrero' : 'boca-season.html?v=skin3d';
       }, 650);
     });
 
@@ -997,6 +1064,20 @@
     syncAllControls();
     animate();
   })();
+  </script>
+  <script src="storytelling-2k.js"></script>
+  <script>
+    if (new URLSearchParams(window.location.search).get('from') === 'azteca' && typeof Story2K !== 'undefined') {
+      Story2K.triggerChapter({
+        year: 'ORIGEN',
+        title: 'El Linaje del Guerrero',
+        kicker: 'TRAS EL TLACHTLI · CREA TU LEYENDA',
+        meta: 'Elige un guerrero y llévalo por toda la historia del fútbol',
+        statVal: '1 HÉROE',
+        statLbl: 'Jugable en todo el juego',
+        force: true,
+      });
+    }
   </script>
 </body>
 </html>

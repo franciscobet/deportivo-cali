@@ -470,7 +470,12 @@
       const s = getSeason();
       const total = s.fixtures.length;
       document.getElementById('sb-era').textContent = s.year;
-      document.getElementById('top-kicker').textContent = s.kicker;
+      let kickerText = s.kicker;
+      try {
+        const cp = JSON.parse(localStorage.getItem('dc_custom_player_v1') || 'null');
+        if (cp && cp.name) kickerText += ` · Jugador: ${cp.name} #${cp.number || 10}`;
+      } catch (_) {}
+      document.getElementById('top-kicker').textContent = kickerText;
       document.getElementById('top-title').textContent = s.title;
       document.querySelectorAll('#era-tabs .era-tab').forEach(b => b.classList.toggle('active', b.dataset.era === eraId));
 
