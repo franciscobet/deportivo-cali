@@ -523,6 +523,30 @@ function renderNode(changed) {
   $('scene-title').textContent = n.title;
   $('scene-text').innerHTML = n.text.map(p => `<p>${p}</p>`).join('');
 
+  if (typeof Story2K !== 'undefined') {
+    const STATS_2K = {
+      start:  { val: '1912',      lbl: 'Fundación · Cali FC' },
+      y1965:  { val: '1.ª ★',     lbl: 'Primera estrella' },
+      y1978:  { val: 'FINAL',     lbl: 'Copa Libertadores' },
+      y1985:  { val: 'ALERTA',    lbl: 'Sombra en la junta' },
+      derbi:  { val: 'CLÁSICO',   lbl: 'Pascual Guerrero' },
+      y1995:  { val: 'CRISIS',    lbl: 'Intervención y presión' },
+      y1999:  { val: 'FINAL',     lbl: 'Libertadores · São Paulo' },
+      y2008:  { val: '42.000+',   lbl: 'Estadio Palmaseca' },
+      y2021:  { val: '10.ª ★',    lbl: 'Campeón de Colombia' },
+    };
+    const st = STATS_2K[S.node] || { val: String(n.year), lbl: n.chapter || 'Deportivo Cali' };
+    Story2K.triggerChapter({
+      year: String(n.year),
+      title: n.title,
+      kicker: `DEPORTIVO CALI · ${n.chapter}`,
+      ltKicker: n.chapter,
+      meta: `Santiago de Cali · ${n.year}`,
+      statVal: st.val,
+      statLbl: st.lbl,
+    });
+  }
+
   const box = $('choices');
   box.innerHTML = '';
   n.choices.filter(c => !c.if || c.if(S)).forEach(c => {

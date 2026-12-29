@@ -369,6 +369,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
   <script src="tactics-config.js"></script>
   <script src="match-logic.js"></script>
+  <script src="storytelling-2k.js"></script>
   <script>
   (() => {
     'use strict';
@@ -746,6 +747,26 @@
 
       if (!playAudio) return;
 
+      if (typeof Story2K !== 'undefined') {
+        const META_2K = [
+          { y: '1400 a.C.', t: 'El Origen Sagrado',  v: '3.000+ AÑOS', l: 'Antes del fútbol' },
+          { y: 'TLACHTLI',  t: 'Cancha de Piedra',   v: 'FORMA EN I',  l: 'Códice Borgia' },
+          { y: 'EL ARO',    t: 'Tlachtemalácatl',    v: 'SOLO CADERA', l: 'Pelota de hule' },
+          { y: 'CÓDICE',    t: 'Pacto de Dioses',    v: 'FOLIO 80R',   l: 'Magliabechiano' },
+          { y: 'RELIEVE',   t: 'Sangre y Gloria',    v: 'RITUAL',      l: 'Muros tallados' },
+          { y: '1912',      t: 'El Fuego Sigue Vivo',v: 'CALI FC',     l: 'Próximo destino' },
+        ][i] || { y: 'TLACHTLI', t: 'Ōllamaliztli', v: 'PROL.', l: 'Azteca' };
+        Story2K.triggerChapter({
+          year: META_2K.y,
+          title: META_2K.t,
+          kicker: `PRÓLOGO · ${i + 1} / ${SLIDES.length}`,
+          meta: s.credit,
+          statVal: META_2K.v,
+          statLbl: META_2K.l,
+          force: true,
+        });
+      }
+
       const a = new Audio(s.audio);
       a.muted = muted;
       a.volume = 0.95;
@@ -791,6 +812,17 @@
       document.getElementById('touch-controls').classList.add('visible');
       playHuehuetl(64, 0.7, 0.9);
       showBanner('¡ŌLLAMALIZTLI!');
+      if (typeof Story2K !== 'undefined') {
+        Story2K.triggerChapter({
+          year: 'TLACHTLI',
+          title: 'Entra a la Cancha Sagrada',
+          kicker: 'JUEGO AZTECA 3D',
+          meta: '1 Protagonista · 20 Guerreros',
+          statVal: '21 EN CANCHA',
+          statLbl: 'Jade vs Obsidiana',
+          force: true,
+        });
+      }
     }
 
     function replayPrologue() {
