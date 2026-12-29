@@ -331,6 +331,7 @@
     </div>
 
     <div class="hud-right">
+      <button id="btn-fullscreen" class="btn" title="Pantalla completa 4K">⛶ 4K</button>
       <button id="btn-reset" class="btn">Reiniciar</button>
       <a id="btn-continue-story" href="index.html?skipPrologue=1" class="btn primary" style="display:none;">Continuar historia →</a>
     </div>
@@ -390,7 +391,17 @@
     camera.position.set(-40, 26, 48);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const force4K = urlParams.get('tv') === '4k';
+    function compute4KPixelRatio(w, h) {
+      const dpr = window.devicePixelRatio || 1;
+      const maxBy4K = Math.min(3840 / Math.max(1, w), 2160 / Math.max(1, h));
+      if (force4K) return Math.max(1, maxBy4K);
+      const isTV = w >= 1920 || (window.screen && window.screen.width >= 1920);
+      const cap = isTV ? Math.max(2, maxBy4K) : 2;
+      return Math.max(1, Math.min(dpr, cap, Math.max(1, maxBy4K)));
+    }
+    const initDpr = compute4KPixelRatio(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(initDpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -456,6 +467,8 @@
     if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
       try {
         composer = new THREE.EffectComposer(renderer);
+        if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(initDpr);
+        composer.setSize(window.innerWidth, window.innerHeight);
         composer.addPass(new THREE.RenderPass(scene, camera));
         bloomPass = new THREE.UnrealBloomPass(
           new THREE.Vector2(window.innerWidth, window.innerHeight),
@@ -1314,13 +1327,33 @@
       requestAnimationFrame(loop);
     }
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+    function handleResize4K() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const dpr = compute4KPixelRatio(w, h);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
-      if (bloomPass) bloomPass.resolution.set(window.innerWidth, window.innerHeight);
-    });
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h);
+      if (composer) {
+        if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(dpr);
+        composer.setSize(w, h);
+      }
+      if (bloomPass) bloomPass.resolution.set(w, h);
+    }
+    window.addEventListener('resize', handleResize4K);
+    document.addEventListener('fullscreenchange', handleResize4K);
+
+    const btnFs = document.getElementById('btn-fullscreen');
+    if (btnFs) {
+      btnFs.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+    }
 
     initAssets().catch(err => {
       console.error(err);

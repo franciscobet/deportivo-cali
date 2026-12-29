@@ -320,9 +320,20 @@ const WorldEngine = (() => {
   const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.25, 600);
   camera.position.set(-48, 28, 62);
 
+  const force4K = new URLSearchParams(window.location.search).get('tv') === '4k';
+  function compute4KPixelRatio(w, h) {
+    const dpr = window.devicePixelRatio || 1;
+    const maxBy4K = Math.min(3840 / Math.max(1, w), 2160 / Math.max(1, h));
+    if (force4K) return Math.max(1, maxBy4K);
+    const isTV = w >= 1920 || (window.screen && window.screen.width >= 1920);
+    const cap = isTV ? Math.max(2, maxBy4K) : 2;
+    return Math.max(1, Math.min(dpr, cap, Math.max(1, maxBy4K)));
+  }
+
+  const initDpr = compute4KPixelRatio(window.innerWidth, window.innerHeight);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(initDpr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -465,6 +476,8 @@ const WorldEngine = (() => {
   if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass && THREE.ShaderPass) {
     try {
       composer = new THREE.EffectComposer(renderer);
+      if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(initDpr);
+      composer.setSize(window.innerWidth, window.innerHeight);
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloomPass = new THREE.UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
@@ -2374,15 +2387,22 @@ const WorldEngine = (() => {
   }
   animate();
 
-  window.addEventListener('resize', () => {
+  function handleResize4K() {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const dpr = compute4KPixelRatio(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(dpr);
     renderer.setSize(w, h);
-    if (composer) composer.setSize(w, h);
-    if (bloomPass) bloomPass.setSize(Math.floor(w * 0.5), Math.floor(h * 0.5));
-  });
+    if (composer) {
+      if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+    }
+    if (bloomPass) bloomPass.setSize(w, h);
+  }
+  window.addEventListener('resize', handleResize4K);
+  document.addEventListener('fullscreenchange', handleResize4K);
 
   // Cargar escena emblemática Torre de Cali en órbita panorámica para la pantalla de título
   flyTo('torre', { mode: 'orbit', instant: true });
