@@ -429,6 +429,13 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script src="gfx-ultra.js"></script>
   <script>
   (() => {
     'use strict';
@@ -542,21 +549,34 @@
     scene.fog = new THREE.FogExp2(0x070a12, 0.055);
 
     const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 60);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    const renderer = window.GfxUltra
+      ? GfxUltra.createUltraRenderer({ width: window.innerWidth, height: window.innerHeight, exposure: 1.16 }).renderer
+      : new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    if (!window.GfxUltra) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+    }
     stage.appendChild(renderer.domElement);
+
+    const ultraPipe = window.GfxUltra
+      ? GfxUltra.createUltraPipeline(renderer, scene, camera, {
+          width: window.innerWidth, height: window.innerHeight,
+          bloomStrength: 0.28, bloomRadius: 0.45, bloomThreshold: 0.82,
+          contrast: 1.08, saturation: 1.12, warmth: 0.03, vignette: 0.26,
+        })
+      : null;
 
     // Luces de estudio (Key + Golden Rim + Cool Fill)
     scene.add(new THREE.HemisphereLight(0xcbd7f5, 0x1a1510, 0.55));
     const key = new THREE.DirectionalLight(0xfff0d4, 1.55);
     key.position.set(3.8, 5.5, 4.5);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    const shSize = window.GfxUltra ? GfxUltra.getShadowSize(renderer, window.innerWidth, window.innerHeight) : 2048;
+    key.shadow.mapSize.set(shSize, shSize);
     scene.add(key);
 
     const rim = new THREE.DirectionalLight(0xf5c230, 1.25);
@@ -1052,13 +1072,15 @@
       camPosCur.lerp(want, 0.08);
       camera.position.copy(camPosCur);
       camera.lookAt(0, camTarget.lookY, 0);
-      renderer.render(scene, camera);
+      if (ultraPipe) ultraPipe.render();
+      else renderer.render(scene, camera);
     }
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (ultraPipe) ultraPipe.resize(window.innerWidth, window.innerHeight);
+      else renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
     syncAllControls();

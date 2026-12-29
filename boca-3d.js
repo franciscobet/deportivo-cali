@@ -292,15 +292,27 @@
     const camera = new THREE.PerspectiveCamera(44, w0 / h0, 0.5, 420);
     camera.position.set(0, 34, 48);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(compute4KPixelRatio(w0, h0));
-    renderer.setSize(w0, h0);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    const renderer = window.GfxUltra
+      ? GfxUltra.createUltraRenderer({ width: w0, height: h0, exposure: 1.12 }).renderer
+      : new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    if (!window.GfxUltra) {
+      renderer.setPixelRatio(compute4KPixelRatio(w0, h0));
+      renderer.setSize(w0, h0);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+    }
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
+
+    const ultraPipe = window.GfxUltra
+      ? GfxUltra.createUltraPipeline(renderer, scene, camera, {
+          width: w0, height: h0,
+          bloomStrength: 0.22, bloomRadius: 0.38, bloomThreshold: 0.85,
+          contrast: 1.06, saturation: 1.14, warmth: 0.035, vignette: 0.22,
+        })
+      : null;
 
     // Iluminación atardecer dorado histórico (1931/1919)
     const hemi = new THREE.HemisphereLight(0xfde8bf, 0x263a28, 0.72);
@@ -309,8 +321,7 @@
     const sun = new THREE.DirectionalLight(0xffe1a8, 1.45);
     sun.position.set(38, 62, 34);
     sun.castShadow = true;
-    const isMob = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-    const shSize = isMob ? 1024 : 2048;
+    const shSize = window.GfxUltra ? GfxUltra.getShadowSize(renderer, w0, h0) : 2048;
     sun.shadow.mapSize.set(shSize, shSize);
     sun.shadow.camera.left = -58; sun.shadow.camera.right = 58;
     sun.shadow.camera.top = 44; sun.shadow.camera.bottom = -44;
@@ -949,7 +960,8 @@
       const dt = Math.min(0.05, (now - state.lastTime) / 1000);
       state.lastTime = now;
       updateMatch(dt);
-      renderer.render(scene, camera);
+      if (ultraPipe) ultraPipe.render();
+      else renderer.render(scene, camera);
     }
 
     function onResize() {
@@ -957,8 +969,11 @@
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(compute4KPixelRatio(w, h));
-      renderer.setSize(w, h);
+      if (ultraPipe) ultraPipe.resize(w, h);
+      else {
+        renderer.setPixelRatio(compute4KPixelRatio(w, h));
+        renderer.setSize(w, h);
+      }
     }
     window.addEventListener('resize', onResize);
 

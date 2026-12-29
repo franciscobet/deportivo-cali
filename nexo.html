@@ -189,6 +189,13 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script src="gfx-ultra.js"></script>
   <script src="storytelling-2k.js"></script>
   <script>
   (() => {
@@ -266,9 +273,21 @@
     const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 160);
     camera.position.set(-11, 2.2, 13.5);
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    const renderer = window.GfxUltra
+      ? GfxUltra.createUltraRenderer({ canvas, width: window.innerWidth, height: window.innerHeight, exposure: 1.14 }).renderer
+      : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    if (!window.GfxUltra) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    const ultraPipe = window.GfxUltra
+      ? GfxUltra.createUltraPipeline(renderer, scene, camera, {
+          width: window.innerWidth, height: window.innerHeight,
+          bloomStrength: 0.42, bloomRadius: 0.55, bloomThreshold: 0.72,
+          contrast: 1.09, saturation: 1.18, warmth: 0.04, vignette: 0.28,
+        })
+      : null;
 
     scene.add(new THREE.HemisphereLight(0xfde6b8, 0x10182b, 0.7));
     const key = new THREE.DirectionalLight(0xffe19e, 1.35);
@@ -443,13 +462,15 @@
       orbBall.rotation.y += dt * 3;
       stars.rotation.y = t * 0.012;
 
-      renderer.render(scene, camera);
+      if (ultraPipe) ultraPipe.render();
+      else renderer.render(scene, camera);
     }
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (ultraPipe) ultraPipe.resize(window.innerWidth, window.innerHeight);
+      else renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
     animate();
