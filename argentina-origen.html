@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>1867 · El Fútbol Llega a Argentina — Archivo Real</title>
+  <style>
+    :root {
+      --bg: #08090b;
+      --gold: #d4a64a;
+      --gold-bright: #f5cf72;
+      --celeste: #74b9e8;
+      --text: #f3eee3;
+      --muted: #a69f92;
+      --border: rgba(212, 166, 74, 0.36);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #08090b; color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .scene {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: radial-gradient(circle at 50% 40%, #17202b 0%, #07080a 78%);
+    }
+
+    /* Fondo ambiental desenfocado con la misma foto */
+    .bg-blur {
+      position: absolute; inset: -4%; z-index: 0;
+      width: 108%; height: 108%; object-fit: cover;
+      filter: blur(28px) brightness(0.28) saturate(0.8);
+      transition: opacity 0.7s ease;
+    }
+
+    /* Viñeta cinematográfica */
+    .vignette {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(ellipse at center, rgba(0,0,0,0.08) 38%, rgba(4,5,7,0.88) 100%),
+        linear-gradient(180deg, rgba(4,5,7,0.78) 0%, transparent 22%, transparent 64%, rgba(4,5,7,0.92) 100%);
+    }
+
+    .topbar {
+      position: relative; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(20px, env(safe-area-inset-left));
+    }
+    .kicker {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+      font-weight: 800; color: var(--celeste);
+    }
+    .flag-stripe {
+      display: inline-block; width: 18px; height: 12px; border-radius: 2px;
+      background: linear-gradient(180deg, #74b9e8 0 33%, #fff 33% 67%, #74b9e8 67% 100%);
+      box-shadow: 0 0 8px rgba(116,185,232,0.45);
+    }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      color: var(--text); text-decoration: none; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 8px 13px; border-radius: 7px; cursor: pointer;
+      background: rgba(10, 12, 16, 0.78);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      transition: all 0.16s ease;
+    }
+    .btn:hover { background: rgba(116, 185, 232, 0.18); border-color: var(--celeste); }
+    .btn.primary {
+      background: var(--gold-bright); color: #161209; border-color: var(--gold-bright);
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn:focus-visible {
+      outline: 3px solid var(--gold-bright); outline-offset: 2px;
+      box-shadow: 0 0 0 5px rgba(245, 207, 114, 0.28);
+    }
+
+    .stage {
+      position: relative; z-index: 3; flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      padding: 8px 24px;
+    }
+    .frame {
+      position: relative;
+      width: min(860px, 90vw);
+      aspect-ratio: 16 / 9;
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid rgba(116, 185, 232, 0.42);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+      background: #0d0f12;
+    }
+    .frame img {
+      width: 100%; height: 100%; object-fit: cover;
+      transform-origin: center center;
+      animation: kb 11s ease-out forwards;
+    }
+    .frame img.sepia {
+      filter: sepia(0.28) contrast(1.06) brightness(0.94);
+    }
+    @keyframes kb {
+      from { transform: scale(1.0); }
+      to   { transform: scale(1.09); }
+    }
+    .credit {
+      position: absolute; right: 10px; bottom: 8px;
+      font-size: 10px; color: rgba(243,238,227,0.78);
+      background: rgba(0,0,0,0.62); padding: 3px 9px; border-radius: 4px;
+      max-width: 90%; text-align: right;
+    }
+
+    .gate {
+      position: absolute; inset: 0; z-index: 6;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; text-align: center; padding: 20px;
+      background: rgba(6, 8, 12, 0.68); backdrop-filter: blur(5px);
+    }
+    .gate.hidden { display: none; }
+    .gate h1 {
+      margin: 0; font-size: clamp(24px, 3.6vw, 40px);
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-bright);
+    }
+    .gate p { margin: 0; max-width: 540px; font-size: 14px; color: rgba(243,238,227,0.85); line-height: 1.5; }
+
+    .footer {
+      position: relative; z-index: 5;
+      display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center;
+      padding: 12px max(24px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    }
+    .stamp {
+      font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--gold-bright); font-weight: 800;
+    }
+    .caption {
+      margin: 0; max-width: 860px;
+      font-size: clamp(15px, 1.8vw, 20px); line-height: 1.48;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.92);
+    }
+    .dots { display: flex; gap: 6px; margin-top: 2px; }
+    .dot {
+      width: 28px; height: 4px; border-radius: 99px;
+      background: rgba(255,255,255,0.22);
+    }
+    .dot.done { background: var(--celeste); }
+    .dot.active { background: var(--gold-bright); box-shadow: 0 0 8px var(--gold-bright); }
+
+    @media (max-width: 900px) {
+      .frame { width: 94vw; }
+      .btn { font-size: 10px; padding: 7px 10px; }
+      .caption { font-size: 14px; }
+    }
+    @media (min-width: 1920px) {
+      .topbar { padding: 2.4vh 3vw 1vh; }
+      .footer { padding: 1.2vh 3vw 3vh; }
+      .kicker { font-size: 15px; }
+      .btn { font-size: 15px; padding: 12px 22px; }
+      .stamp { font-size: 15px; }
+      .caption { font-size: 27px; max-width: 1200px; }
+      .frame { width: min(1280px, 76vw); }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <img id="bg-blur" class="bg-blur" src="img/argentina/railway_ba.jpg" alt="" aria-hidden="true" />
+    <div class="vignette"></div>
+
+    <header class="topbar">
+      <div class="kicker"><span class="flag-stripe"></span> Archivo Histórico · El Fútbol Llega a Argentina</div>
+      <div class="actions">
+        <a href="azteca-match.html?direct=1" class="btn">← Cancha Azteca</a>
+        <a href="https://www.youtube.com/results?search_query=Archivo+DiFilm+futbol+argentino+historia" target="_blank" rel="noopener" class="btn" title="Ver archivo fílmico externo en YouTube">Archivo DiFilm ↗</a>
+        <button id="btn-audio" class="btn">♪ Audio: ON</button>
+        <button id="btn-prev" class="btn" aria-label="Anterior">←</button>
+        <button id="btn-next" class="btn" aria-label="Siguiente">→</button>
+        <button id="btn-continue" class="btn primary">Continuar a Cali 1912 →</button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="frame">
+        <img id="slide-img" class="sepia" src="img/argentina/puerto_ba_1900.jpg" alt="Historia del fútbol argentino" />
+        <div id="credit" class="credit"></div>
+
+        <div id="gate" class="gate">
+          <h1>1867 · Río de la Plata</h1>
+          <p>Después del <strong>Tlachtli</strong> azteca, el balón cruzó el océano en barcos y trenes británicos hasta Buenos Aires. Descubre cómo nació la pasión argentina con fotografías reales de archivo.</p>
+          <button id="btn-begin" class="btn primary" style="padding:12px 26px;font-size:13px;">Iniciar archivo</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div id="stamp" class="stamp"></div>
+      <p id="caption" class="caption"></p>
+      <div id="dots" class="dots"></div>
+    </footer>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const SLIDES = [
+      {
+        img: 'img/argentina/puerto_ba_1900.jpg',
+        sepia: true,
+        stamp: '1867 · PUERTO DE BUENOS AIRES Y LOS INGLESES',
+        text: 'El 20 de junio de 1867, los hermanos Thomas y James Hogg reunieron a trabajadores británicos en Palermo para jugar el primer partido organizado en Sudamérica: el Buenos Aires Football Club.',
+        credit: 'Archivo: Anales de Buenos Aires (1911–1923) · Dominio público · Wikimedia Commons',
+      },
+      {
+        img: 'img/argentina/railway_ba.jpg',
+        sepia: true,
+        stamp: '1870–1895 · LOS FERROCARRILES DEL FÚTBOL',
+        text: 'A lo largo de las vías férreas inglesas nacieron clubes en Rosario, Córdoba, La Plata y el conurbano bonaerense. Donde llegaba el tren, nacía una cancha.',
+        credit: 'Foto real: Estación Retiro FCBAP (c. 1900) · Dominio público · Wikimedia Commons',
+      },
+      {
+        img: 'img/argentina/watson_hutton.jpg',
+        sepia: true,
+        stamp: '1893 · ALEXANDER WATSON HUTTON Y ALUMNI',
+        text: 'El maestro escocés Alexander Watson Hutton impulsó la primera liga estable (1893) y el mítico Alumni Athletic Club: diez títulos amateurs y la semilla del juego asociado.',
+        credit: 'Foto real: Alejandro Watson Hutton · Dominio público · Wikimedia Commons',
+      },
+      {
+        img: 'img/argentina/argentina_1910.jpg',
+        sepia: true,
+        stamp: '1900–1910 · DEL RIGOR INGLÉS AL POTRERO CRIOLLO',
+        text: 'Los criollos tomaron el reglamento británico y lo transformaron en arte: gambeta, pausa, paredes y picardía. Así nació "la nuestra", el estilo del potrero argentino.',
+        credit: 'Archivo: Argentina, Sucesos (1910-09-22) · Dominio público · Wikimedia Commons',
+      },
+      {
+        img: 'img/argentina/bombonera.jpg',
+        sepia: false,
+        stamp: 'TEMPLOS ETERNOS · LA BOMBONERA',
+        text: 'En el barrio de La Boca, el fútbol se volvió latido popular y fiesta en las tribunas. Más tarde, Deportivo Cali viviría noches históricas frente al gigante argentino en la Copa Libertadores.',
+        credit: 'Foto real: Estadio La Bombonera · CC0 · Wikimedia Commons',
+      },
+      {
+        img: 'img/argentina/monumental.jpg',
+        sepia: false,
+        stamp: 'EL MONUMENTAL · RUMBO A CALI, 1912',
+        text: 'Desde el Río de la Plata, la fiebre del fútbol subió por toda Sudamérica. En 1912, ese mismo fuego encendería en Santiago de Cali el nacimiento del Cali Football Club.',
+        credit: 'Foto real: Estadio Más Monumental · CC0 · Wikimedia Commons',
+      },
+    ];
+
+    let idx = 0;
+    let started = false;
+    let muted = false;
+    let timer = null;
+    let audioCtx = null;
+    let padGain = null;
+
+    function clearTimer() {
+      if (timer) { clearTimeout(timer); timer = null; }
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+    }
+
+    function ensureAmbient() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      padGain = audioCtx.createGain();
+      padGain.gain.value = muted ? 0 : 0.06;
+      padGain.connect(audioCtx.destination);
+      // Acorde cálido y melancólico evocando un bandoneón lejano
+      [146.83, 174.61, 220.0].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const flt = audioCtx.createBiquadFilter();
+        osc.type = i === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freq;
+        flt.type = 'lowpass';
+        flt.frequency.value = 420;
+        osc.connect(flt);
+        flt.connect(padGain);
+        osc.start();
+      });
+    }
+
+    function goNextStory() {
+      clearTimer();
+      stopSpeech();
+      window.location.href = 'index.html?skipPrologue=1&v=ar1';
+    }
+
+    function renderDots() {
+      const wrap = document.getElementById('dots');
+      wrap.innerHTML = '';
+      SLIDES.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i < idx ? ' done' : (i === idx ? ' active' : ''));
+        wrap.appendChild(d);
+      });
+    }
+
+    function speak(text, onDone) {
+      if (muted || !('speechSynthesis' in window)) {
+        timer = setTimeout(onDone, 7500);
+        return;
+      }
+      stopSpeech();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-AR';
+      u.rate = 0.96;
+      u.pitch = 0.95;
+      u.onend = () => { clearTimer(); timer = setTimeout(onDone, 650); };
+      u.onerror = () => { clearTimer(); timer = setTimeout(onDone, 7500); };
+      try {
+        window.speechSynthesis.speak(u);
+      } catch (_) {
+        timer = setTimeout(onDone, 7500);
+      }
+      // Tope de seguridad
+      timer = setTimeout(onDone, 16000);
+    }
+
+    function showSlide(i, narrate = true) {
+      clearTimer();
+      stopSpeech();
+      idx = i;
+      const s = SLIDES[i];
+      const img = document.getElementById('slide-img');
+      const bg = document.getElementById('bg-blur');
+      img.style.animation = 'none';
+      void img.offsetWidth;
+      img.src = s.img;
+      img.classList.toggle('sepia', Boolean(s.sepia));
+      img.style.animation = '';
+      bg.src = s.img;
+      document.getElementById('stamp').textContent = s.stamp;
+      document.getElementById('caption').textContent = s.text;
+      document.getElementById('credit').textContent = s.credit;
+      renderDots();
+
+      if (narrate) {
+        speak(s.text, () => {
+          if (idx + 1 < SLIDES.length) showSlide(idx + 1, true);
+          else goNextStory();
+        });
+      }
+    }
+
+    function startShow() {
+      started = true;
+      document.getElementById('gate').classList.add('hidden');
+      ensureAmbient();
+      showSlide(idx, true);
+    }
+
+    document.getElementById('btn-begin').addEventListener('click', startShow);
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      if (!started) return startShow();
+      if (idx > 0) showSlide(idx - 1, true);
+    });
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (!started) return startShow();
+      if (idx + 1 < SLIDES.length) showSlide(idx + 1, true);
+      else goNextStory();
+    });
+    document.getElementById('btn-continue').addEventListener('click', goNextStory);
+    document.getElementById('btn-audio').addEventListener('click', (e) => {
+      muted = !muted;
+      ensureAmbient();
+      if (padGain && audioCtx) padGain.gain.setTargetAtTime(muted ? 0 : 0.06, audioCtx.currentTime, 0.08);
+      if (muted) stopSpeech();
+      e.target.textContent = muted ? '♪ Audio: OFF' : '♪ Audio: ON';
+    });
+
+    // Teclado / control remoto de TV
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowright' || k === ' ') {
+        e.preventDefault();
+        if (!started) return startShow();
+        if (idx + 1 < SLIDES.length) showSlide(idx + 1, true);
+        else goNextStory();
+      } else if (k === 'arrowleft' && idx > 0) {
+        if (!started) return startShow();
+        showSlide(idx - 1, true);
+      } else if (k === 'escape') {
+        goNextStory();
+      }
+    });
+
+    // Mando de Xbox
+    let gpPrev = [];
+    function pollGp() {
+      const list = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = Array.from(list || []).find(g => g && g.connected);
+      if (gp) {
+        const pressed = (i) => Boolean(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+        const just = (i) => pressed(i) && !gpPrev[i];
+        if (just(0) || just(15)) {
+          if (!started) startShow();
+          else if (idx + 1 < SLIDES.length) showSlide(idx + 1, true);
+          else goNextStory();
+        }
+        if (just(14) && idx > 0) showSlide(idx - 1, true);
+        if (just(1)) goNextStory();
+        gpPrev = gp.buttons.map(b => Boolean(b && (b.pressed || b.value > 0.5)));
+      }
+      requestAnimationFrame(pollGp);
+    }
+    requestAnimationFrame(pollGp);
+
+    showSlide(0, false);
+  })();
+  </script>
+</body>
+</html>

@@ -8,5 +8,29 @@
     "file": "monumental.jpg",
     "source_page": "https://commons.wikimedia.org/wiki/File:Estadio_mas_monumental.jpg",
     "license": "CC0"
+  },
+  {
+    "file": "watson_hutton.jpg",
+    "title": "File:Alejandro Watson Hutton.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AAlejandro_Watson_Hutton.jpg",
+    "license": "Public domain"
+  },
+  {
+    "file": "argentina_1910.jpg",
+    "title": "File:Argentina, Sucesos, 1910-09-22 (420).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AArgentina%2C_Sucesos%2C_1910-09-22_%28420%29.jpg",
+    "license": "Public domain"
+  },
+  {
+    "file": "railway_ba.jpg",
+    "title": "File:Estacion retiro fcbap 1900s.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AEstacion_retiro_fcbap_1900s.jpg",
+    "license": "Public domain"
+  },
+  {
+    "file": "puerto_ba_1900.jpg",
+    "title": "File:Anales del Museo Nacional de Historia Natural de Buenos Aires (1911-1923.) (18164149602).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File%3AAnales_del_Museo_Nacional_de_Historia_Natural_de_Buenos_Aires_%281911-1923.%29_%2818164149602%29.jpg",
+    "license": "No restrictions"
   }
 ]
