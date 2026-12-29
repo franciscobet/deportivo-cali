@@ -1,0 +1,115 @@
+{
+  "storageKey": "dc_custom_player_v1",
+  "skinTones": [
+    "#f5d5be",
+    "#e5b895",
+    "#d29971",
+    "#b57b52",
+    "#8c5736",
+    "#5c3822"
+  ],
+  "hairColors": [
+    "#191411",
+    "#3b2616",
+    "#6b4423",
+    "#a67b3c",
+    "#c8a962",
+    "#8f2e1f",
+    "#8e9299",
+    "#e5e7eb"
+  ],
+  "eyeColors": [
+    "#3b2a1a",
+    "#5c3d22",
+    "#2f6d4f",
+    "#2e5f99",
+    "#6e7b85"
+  ],
+  "bootColors": [
+    "#4a2d18",
+    "#151518",
+    "#d9a834",
+    "#f2f2f0",
+    "#b8242c",
+    "#1c4fb8"
+  ],
+  "hairStyles": [
+    "classic",
+    "part",
+    "curly",
+    "long",
+    "buzz",
+    "pomp"
+  ],
+  "beards": [
+    "none",
+    "mustache",
+    "stubble",
+    "full"
+  ],
+  "builds": [
+    "slim",
+    "athletic",
+    "power",
+    "tank"
+  ],
+  "accessories": [
+    "none",
+    "band",
+    "headband",
+    "wrist"
+  ],
+  "warriors": {
+    "jade": {
+      "name": "Tlacaelel · Jade",
+      "pos": "ENG",
+      "country": "México",
+      "heightCm": 178,
+      "build": "athletic",
+      "kit": "azteca",
+      "acc": "headband",
+      "stats": {
+        "pac": 84,
+        "sho": 79,
+        "pas": 86,
+        "dri": 87,
+        "def": 64,
+        "phy": 78
+      }
+    },
+    "obsidiana": {
+      "name": "Tezca · Obsidiana",
+      "pos": "DEL",
+      "country": "México",
+      "heightCm": 186,
+      "build": "power",
+      "kit": "gold",
+      "acc": "wrist",
+      "stats": {
+        "pac": 86,
+        "sho": 88,
+        "pas": 76,
+        "dri": 82,
+        "def": 60,
+        "phy": 86
+      }
+    },
+    "jaguar": {
+      "name": "Ocelotl · Jaguar",
+      "pos": "MC",
+      "country": "Colombia",
+      "heightCm": 182,
+      "build": "power",
+      "kit": "azteca",
+      "acc": "band",
+      "stats": {
+        "pac": 82,
+        "sho": 80,
+        "pas": 84,
+        "dri": 82,
+        "def": 78,
+        "phy": 84
+      }
+    }
+  }
+}

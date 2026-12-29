@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.4",
 	"Category": "",
-	"Description": "Verde y Plomo — Deportivo Cali (1912-2021) · Experiencia 3D fotorrealista estilo Mafia III en Unreal Engine 5 (Lumen + Nanite)",
+	"Description": "El Nexo de las Eras — Saga 3D completa (Tlachtli Azteca · Creador de Guerrero · Argentina 1867 · Boca 1919/1931 · Deportivo Cali 1912-2021) en UE5 (Lumen + Nanite + Ray Tracing)",
 	"Modules": [
 		{
 			"Name": "VerdeYPlomo",

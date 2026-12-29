@@ -1,0 +1,71 @@
+{
+  "title": "El Nexo de las Eras",
+  "eras": [
+    {
+      "order": 1,
+      "year": "1325",
+      "id": "tlachtli",
+      "name": "Tlachtli · El Origen Sagrado",
+      "map": "L_TlachtliAzteca",
+      "webSource": "azteca-match.html",
+      "models": [
+        "tlachtli.glb",
+        "npc_azteca_hero.glb",
+        "npc_azteca_jade.glb",
+        "npc_azteca_obsidiana.glb"
+      ]
+    },
+    {
+      "order": 2,
+      "year": "ORIGEN",
+      "id": "guerrero",
+      "name": "El Linaje del Guerrero",
+      "map": "L_CreatorStudio",
+      "webSource": "creator.html",
+      "presets": [
+        "jade",
+        "obsidiana",
+        "jaguar"
+      ]
+    },
+    {
+      "order": 3,
+      "year": "1867",
+      "id": "argentina",
+      "name": "Archivo Argentino",
+      "map": "L_PuertoBuenosAires1867",
+      "webSource": "argentina-origen.html",
+      "notes": "Public domain historical photos from img/argentina/"
+    },
+    {
+      "order": 4,
+      "year": "1931",
+      "id": "boca",
+      "name": "Boca Juniors · 1er Campeonato 3D",
+      "map": "L_BrandsenYDelCrucero1931",
+      "webSource": "boca-season.html",
+      "models": [
+        "bombonera.glb"
+      ],
+      "data": "boca_historic_seasons.json"
+    },
+    {
+      "order": 5,
+      "year": "1912",
+      "id": "cali",
+      "name": "Deportivo Cali · La Historia Final",
+      "map": "L_TorreDeCali",
+      "webSource": "index.html",
+      "models": [
+        "torre.glb",
+        "cayzedo.glb",
+        "pascual.glb",
+        "palmaseca.glb",
+        "saopaulo.glb",
+        "fiscalia.glb",
+        "carcel.glb"
+      ],
+      "data": "story_data.json"
+    }
+  ]
+}

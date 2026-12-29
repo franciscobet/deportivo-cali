@@ -1,0 +1,340 @@
+{
+  "rules": "2 pts per win, 1 pt per draw (authentic 1919/1931 Argentine rules)",
+  "seasons": {
+    "1919": {
+      "year": "1919",
+      "label": "Copa Campeonato 1919",
+      "kicker": "Primer Título Oficial · Era Amateur 1919 (2 PTS/G)",
+      "title": "Boca Juniors 3D · Ministro Brin y Sengüel",
+      "homeVenue": "Ministro Brin y Sengüel",
+      "realPts": 16,
+      "titleThreshold": 13,
+      "runnerThreshold": 10,
+      "storyTitle": "La Primera Estrella (3D)",
+      "storyKicker": "ASOCIACIÓN ARGENTINA DE FOOTBALL · 1919",
+      "storyMeta": "8 Fechas Invicto · 29 GF / 5 GC",
+      "storyStatVal": "8G-0E-0P",
+      "storyStatLbl": "Primer título oficial",
+      "fixtures": [
+        {
+          "round": 1,
+          "opp": "Porteño",
+          "isHome": true,
+          "real": "5-1",
+          "str": 64
+        },
+        {
+          "round": 2,
+          "opp": "Huracán",
+          "isHome": false,
+          "real": "0-2",
+          "str": 70
+        },
+        {
+          "round": 3,
+          "opp": "Eureka",
+          "isHome": true,
+          "real": "2-1",
+          "str": 65
+        },
+        {
+          "round": 4,
+          "opp": "Estudiantes (LP)",
+          "isHome": true,
+          "real": "2-1",
+          "str": 72
+        },
+        {
+          "round": 5,
+          "opp": "Eureka",
+          "isHome": false,
+          "real": "0-2",
+          "str": 66
+        },
+        {
+          "round": 6,
+          "opp": "Porteño",
+          "isHome": false,
+          "real": "2-5",
+          "str": 64
+        },
+        {
+          "round": 7,
+          "opp": "Huracán",
+          "isHome": true,
+          "real": "7-0",
+          "str": 68,
+          "tag": "GOLEADA"
+        },
+        {
+          "round": 8,
+          "opp": "Sportivo Almagro",
+          "isHome": true,
+          "real": "4-0",
+          "str": 63,
+          "tag": "FINAL"
+        }
+      ]
+    },
+    "1931": {
+      "year": "1931",
+      "label": "Campeonato 1931",
+      "kicker": "Primer Campeonato Histórico · Era Profesional 1931 (2 PTS/G)",
+      "title": "Boca Juniors 3D · Brandsen y Del Crucero",
+      "homeVenue": "Brandsen y Del Crucero",
+      "realPts": 50,
+      "titleThreshold": 46,
+      "runnerThreshold": 40,
+      "storyTitle": "Primer Campeón Profesional (3D)",
+      "storyKicker": "LIGA ARGENTINA DE FOOTBALL · 1931",
+      "storyMeta": "34 Fechas Reales · 2 PTS por victoria",
+      "storyStatVal": "50 PTS",
+      "storyStatLbl": "22G-6E-6P · Varallo 27 goles",
+      "fixtures": [
+        {
+          "round": 1,
+          "opp": "Chacarita Juniors",
+          "isHome": true,
+          "real": "0-0",
+          "str": 79
+        },
+        {
+          "round": 2,
+          "opp": "Gimnasia y Esgrima",
+          "isHome": false,
+          "real": "3-2",
+          "str": 72
+        },
+        {
+          "round": 3,
+          "opp": "Quilmes",
+          "isHome": true,
+          "real": "5-1",
+          "str": 70
+        },
+        {
+          "round": 4,
+          "opp": "Ferro Carril Oeste",
+          "isHome": false,
+          "real": "1-2",
+          "str": 73
+        },
+        {
+          "round": 5,
+          "opp": "Independiente",
+          "isHome": false,
+          "real": "2-3",
+          "str": 81
+        },
+        {
+          "round": 6,
+          "opp": "Platense",
+          "isHome": true,
+          "real": "4-1",
+          "str": 71
+        },
+        {
+          "round": 7,
+          "opp": "Tigre",
+          "isHome": false,
+          "real": "2-2",
+          "str": 69
+        },
+        {
+          "round": 8,
+          "opp": "Vélez Sarsfield",
+          "isHome": true,
+          "real": "4-2",
+          "str": 74
+        },
+        {
+          "round": 9,
+          "opp": "Racing Club",
+          "isHome": false,
+          "real": "1-2",
+          "str": 82
+        },
+        {
+          "round": 10,
+          "opp": "Argentinos Juniors",
+          "isHome": true,
+          "real": "2-1",
+          "str": 72
+        },
+        {
+          "round": 11,
+          "opp": "Huracán",
+          "isHome": false,
+          "real": "1-2",
+          "str": 75
+        },
+        {
+          "round": 12,
+          "opp": "Lanús",
+          "isHome": true,
+          "real": "6-0",
+          "str": 66
+        },
+        {
+          "round": 13,
+          "opp": "San Lorenzo",
+          "isHome": true,
+          "real": "0-2",
+          "str": 83
+        },
+        {
+          "round": 14,
+          "opp": "Atlanta",
+          "isHome": false,
+          "real": "1-3",
+          "str": 64
+        },
+        {
+          "round": 15,
+          "opp": "Estudiantes (LP)",
+          "isHome": true,
+          "real": "2-2",
+          "str": 83
+        },
+        {
+          "round": 16,
+          "opp": "Talleres (RdE)",
+          "isHome": false,
+          "real": "0-2",
+          "str": 68
+        },
+        {
+          "round": 17,
+          "opp": "River Plate",
+          "isHome": true,
+          "real": "1-1*",
+          "str": 84,
+          "superclasico": true,
+          "tag": "SUPERCLÁSICO"
+        },
+        {
+          "round": 18,
+          "opp": "Chacarita Juniors",
+          "isHome": false,
+          "real": "3-1",
+          "str": 79
+        },
+        {
+          "round": 19,
+          "opp": "Gimnasia y Esgrima",
+          "isHome": true,
+          "real": "5-0",
+          "str": 71
+        },
+        {
+          "round": 20,
+          "opp": "Quilmes",
+          "isHome": false,
+          "real": "1-2",
+          "str": 70
+        },
+        {
+          "round": 21,
+          "opp": "Ferro Carril Oeste",
+          "isHome": true,
+          "real": "3-3",
+          "str": 73
+        },
+        {
+          "round": 22,
+          "opp": "Independiente",
+          "isHome": true,
+          "real": "1-1",
+          "str": 80
+        },
+        {
+          "round": 23,
+          "opp": "Platense",
+          "isHome": false,
+          "real": "3-5",
+          "str": 71
+        },
+        {
+          "round": 24,
+          "opp": "Tigre",
+          "isHome": true,
+          "real": "3-2",
+          "str": 68
+        },
+        {
+          "round": 25,
+          "opp": "Vélez Sarsfield",
+          "isHome": false,
+          "real": "1-2",
+          "str": 74
+        },
+        {
+          "round": 26,
+          "opp": "Racing Club",
+          "isHome": true,
+          "real": "0-1",
+          "str": 82
+        },
+        {
+          "round": 27,
+          "opp": "Argentinos Juniors",
+          "isHome": false,
+          "real": "0-5",
+          "str": 72
+        },
+        {
+          "round": 28,
+          "opp": "Huracán",
+          "isHome": true,
+          "real": "2-1",
+          "str": 75
+        },
+        {
+          "round": 29,
+          "opp": "Lanús",
+          "isHome": false,
+          "real": "5-2",
+          "str": 67
+        },
+        {
+          "round": 30,
+          "opp": "San Lorenzo",
+          "isHome": false,
+          "real": "0-0",
+          "str": 84
+        },
+        {
+          "round": 31,
+          "opp": "Atlanta",
+          "isHome": true,
+          "real": "5-2",
+          "str": 64
+        },
+        {
+          "round": 32,
+          "opp": "Estudiantes (LP)",
+          "isHome": false,
+          "real": "4-1",
+          "str": 84
+        },
+        {
+          "round": 33,
+          "opp": "Talleres (RdE)",
+          "isHome": true,
+          "real": "4-2",
+          "str": 68,
+          "tag": "TÍTULO"
+        },
+        {
+          "round": 34,
+          "opp": "River Plate",
+          "isHome": false,
+          "real": "0-3",
+          "str": 84,
+          "superclasico": true,
+          "tag": "SUPERCLÁSICO"
+        }
+      ]
+    }
+  }
+}
