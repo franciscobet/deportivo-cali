@@ -3,199 +3,316 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>1867 · El Fútbol Llega a Argentina — Archivo Real</title>
+  <title>2K Eras · El Fútbol Llega a Argentina (1867–1912)</title>
   <style>
     :root {
-      --bg: #08090b;
+      --bg: #050608;
       --gold: #d4a64a;
       --gold-bright: #f5cf72;
       --celeste: #74b9e8;
-      --text: #f3eee3;
+      --red: #d93832;
+      --text: #f5f1e8;
       --muted: #a69f92;
-      --border: rgba(212, 166, 74, 0.36);
+      --border: rgba(245, 207, 114, 0.34);
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #08090b; color: var(--text);
+      background: var(--bg); color: var(--text);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
 
     .scene {
       position: fixed; inset: 0;
       display: flex; flex-direction: column; justify-content: space-between;
-      background: radial-gradient(circle at 50% 40%, #17202b 0%, #07080a 78%);
+      background: #050608;
     }
 
-    /* Fondo ambiental desenfocado con la misma foto */
-    .bg-blur {
-      position: absolute; inset: -4%; z-index: 0;
-      width: 108%; height: 108%; object-fit: cover;
-      filter: blur(28px) brightness(0.28) saturate(0.8);
-      transition: opacity 0.7s ease;
+    /* Fondo a pantalla completa estilo documental 2K */
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0;
+      width: 100%; height: 100%; object-fit: cover;
+      transform-origin: center center;
+      animation: kb2k 11s ease-out forwards;
+      transition: filter 0.6s ease;
+    }
+    .hero-bg.era-sepia {
+      filter: sepia(0.42) contrast(1.16) brightness(0.72) saturate(0.78);
+    }
+    .hero-bg.era-vintage {
+      filter: sepia(0.18) contrast(1.14) brightness(0.76) saturate(0.88);
+    }
+    .hero-bg.era-modern {
+      filter: contrast(1.10) brightness(0.78) saturate(1.12);
+    }
+    @keyframes kb2k {
+      from { transform: scale(1.02) translate(-0.8%, 0.4%); }
+      to   { transform: scale(1.13) translate(0.9%, -0.6%); }
     }
 
-    /* Viñeta cinematográfica */
-    .vignette {
+    /* Grano fílmico 16mm y viñeta */
+    .film-grain {
       position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      opacity: 0.08;
+      background-image: radial-gradient(rgba(255,255,255,0.6) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+    .vignette {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
       background:
-        radial-gradient(ellipse at center, rgba(0,0,0,0.08) 38%, rgba(4,5,7,0.88) 100%),
-        linear-gradient(180deg, rgba(4,5,7,0.78) 0%, transparent 22%, transparent 64%, rgba(4,5,7,0.92) 100%);
+        radial-gradient(ellipse at center, rgba(0,0,0,0.06) 35%, rgba(4,5,7,0.88) 100%),
+        linear-gradient(180deg, rgba(4,5,7,0.86) 0%, transparent 24%, transparent 60%, rgba(4,5,7,0.94) 100%);
     }
 
-    .topbar {
-      position: relative; z-index: 5;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(20px, env(safe-area-inset-left));
+    /* Flash de corte cinematográfico (2K cut-flash) */
+    .cut-flash {
+      position: fixed; inset: 0; z-index: 18; pointer-events: none;
+      background: #fff; opacity: 0;
     }
-    .kicker {
+    .cut-flash.flash {
+      animation: flashAnim 0.28s ease-out;
+    }
+    @keyframes flashAnim {
+      0% { opacity: 0.65; }
+      100% { opacity: 0; }
+    }
+
+    /* Barras Letterbox 2.39:1 */
+    .letterbox-top, .letterbox-bot {
+      position: relative; z-index: 6;
+      width: 100%; background: #040507;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 10px max(24px, env(safe-area-inset-left));
+    }
+    .letterbox-top {
+      min-height: 60px;
+      border-bottom: 1px solid rgba(245, 207, 114, 0.28);
+    }
+    .letterbox-bot {
+      min-height: 82px;
+      padding: 12px max(24px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      border-top: 1px solid rgba(245, 207, 114, 0.28);
+      flex-direction: column; gap: 8px;
+    }
+
+    .era-badge {
       display: flex; align-items: center; gap: 10px;
-      font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+      font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
       font-weight: 800; color: var(--celeste);
     }
     .flag-stripe {
       display: inline-block; width: 18px; height: 12px; border-radius: 2px;
       background: linear-gradient(180deg, #74b9e8 0 33%, #fff 33% 67%, #74b9e8 67% 100%);
-      box-shadow: 0 0 8px rgba(116,185,232,0.45);
     }
-    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
     .btn {
       color: var(--text); text-decoration: none; font-size: 11px; font-weight: 700;
       letter-spacing: 0.08em; text-transform: uppercase;
-      padding: 8px 13px; border-radius: 7px; cursor: pointer;
-      background: rgba(10, 12, 16, 0.78);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
+      padding: 7px 12px; border-radius: 5px; cursor: pointer;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(245, 207, 114, 0.32);
       transition: all 0.16s ease;
     }
-    .btn:hover { background: rgba(116, 185, 232, 0.18); border-color: var(--celeste); }
+    .btn:hover { background: rgba(116,185,232,0.2); border-color: var(--celeste); }
     .btn.primary {
-      background: var(--gold-bright); color: #161209; border-color: var(--gold-bright);
+      background: var(--gold-bright); color: #141008; border-color: var(--gold-bright);
     }
-    .btn.primary:hover { filter: brightness(1.08); }
     .btn:focus-visible {
       outline: 3px solid var(--gold-bright); outline-offset: 2px;
       box-shadow: 0 0 0 5px rgba(245, 207, 114, 0.28);
     }
 
+    /* Capa central con Lower-Third, Stat Card y Title Card de Era */
     .stage {
-      position: relative; z-index: 3; flex: 1;
-      display: flex; align-items: center; justify-content: center;
-      padding: 8px 24px;
-    }
-    .frame {
-      position: relative;
-      width: min(860px, 90vw);
-      aspect-ratio: 16 / 9;
-      border-radius: 12px; overflow: hidden;
-      border: 1px solid rgba(116, 185, 232, 0.42);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
-      background: #0d0f12;
-    }
-    .frame img {
-      width: 100%; height: 100%; object-fit: cover;
-      transform-origin: center center;
-      animation: kb 11s ease-out forwards;
-    }
-    .frame img.sepia {
-      filter: sepia(0.28) contrast(1.06) brightness(0.94);
-    }
-    @keyframes kb {
-      from { transform: scale(1.0); }
-      to   { transform: scale(1.09); }
-    }
-    .credit {
-      position: absolute; right: 10px; bottom: 8px;
-      font-size: 10px; color: rgba(243,238,227,0.78);
-      background: rgba(0,0,0,0.62); padding: 3px 9px; border-radius: 4px;
-      max-width: 90%; text-align: right;
+      position: relative; z-index: 4; flex: 1;
+      display: flex; align-items: flex-end; justify-content: space-between;
+      padding: 20px max(28px, env(safe-area-inset-right)) 24px max(28px, env(safe-area-inset-left));
     }
 
-    .gate {
-      position: absolute; inset: 0; z-index: 6;
+    /* Title Card gigante estilo 2K Eras */
+    .era-title-card {
+      position: fixed; inset: 0; z-index: 14; pointer-events: none;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 12px; text-align: center; padding: 20px;
-      background: rgba(6, 8, 12, 0.68); backdrop-filter: blur(5px);
+      text-align: center; opacity: 0;
+      background: rgba(4, 5, 7, 0.48);
     }
-    .gate.hidden { display: none; }
-    .gate h1 {
-      margin: 0; font-size: clamp(24px, 3.6vw, 40px);
-      letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-bright);
+    .era-title-card.show {
+      animation: eraCardAnim 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    .gate p { margin: 0; max-width: 540px; font-size: 14px; color: rgba(243,238,227,0.85); line-height: 1.5; }
+    @keyframes eraCardAnim {
+      0%   { opacity: 0; transform: scale(1.06); }
+      18%  { opacity: 1; transform: scale(1.0); }
+      72%  { opacity: 1; transform: scale(1.0); }
+      100% { opacity: 0; transform: scale(0.98); }
+    }
+    .era-year-big {
+      font-size: clamp(64px, 12vw, 150px); font-weight: 900; line-height: 0.92;
+      letter-spacing: -0.02em; color: var(--gold-bright);
+      text-shadow: 0 10px 40px rgba(0,0,0,0.9);
+    }
+    .era-sub-big {
+      margin-top: 10px; font-size: clamp(14px, 2vw, 24px); font-weight: 800;
+      letter-spacing: 0.28em; text-transform: uppercase; color: #fff;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.9);
+    }
 
-    .footer {
-      position: relative; z-index: 5;
-      display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center;
-      padding: 12px max(24px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    /* Broadcast Lower-Third estilo 2K Sports */
+    .lower-third {
+      max-width: min(560px, 76vw);
+      padding: 12px 18px 12px 16px;
+      background: linear-gradient(90deg, rgba(6,8,12,0.92) 0%, rgba(6,8,12,0.72) 100%);
+      border-left: 4px solid var(--celeste);
+      backdrop-filter: blur(8px);
+      transform: translateX(-20px); opacity: 0;
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .stamp {
-      font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
-      color: var(--gold-bright); font-weight: 800;
+    .lower-third.in { transform: translateX(0); opacity: 1; }
+    .lt-kicker {
+      font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--gold-bright); font-weight: 800; margin-bottom: 4px;
     }
+    .lt-title {
+      font-size: clamp(18px, 2.3vw, 28px); font-weight: 900;
+      letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.08;
+    }
+    .lt-meta {
+      margin-top: 5px; font-size: 11px; color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* Stat Flash Card estilo 2K Jordan Challenge */
+    .stat-card {
+      position: fixed; top: 82px; right: max(26px, env(safe-area-inset-right)); z-index: 7;
+      min-width: 158px; padding: 12px 16px; text-align: right;
+      background: rgba(6, 8, 12, 0.88);
+      border-top: 3px solid var(--gold-bright);
+      backdrop-filter: blur(8px);
+      transform: translateX(30px); opacity: 0;
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+    }
+    .stat-card.in { transform: translateX(0); opacity: 1; }
+    .stat-val {
+      font-size: clamp(22px, 3vw, 34px); font-weight: 900;
+      color: var(--gold-bright); line-height: 1.0; letter-spacing: 0.02em;
+    }
+    .stat-lbl {
+      margin-top: 4px; font-size: 10px; letter-spacing: 0.16em;
+      text-transform: uppercase; color: rgba(245,241,232,0.82); font-weight: 700;
+    }
+
+    /* Subtítulo crudo / crónica deportiva en el letterbox inferior */
     .caption {
-      margin: 0; max-width: 860px;
-      font-size: clamp(15px, 1.8vw, 20px); line-height: 1.48;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.92);
+      margin: 0; max-width: 980px; text-align: center;
+      font-size: clamp(14px, 1.65vw, 19px); line-height: 1.42;
+      font-weight: 500; color: #f6f2e9;
     }
-    .dots { display: flex; gap: 6px; margin-top: 2px; }
-    .dot {
-      width: 28px; height: 4px; border-radius: 99px;
-      background: rgba(255,255,255,0.22);
+
+    /* Timeline Eras interactivo */
+    .timeline {
+      display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap;
     }
-    .dot.done { background: var(--celeste); }
-    .dot.active { background: var(--gold-bright); box-shadow: 0 0 8px var(--gold-bright); }
+    .era-pill {
+      appearance: none; cursor: pointer;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.12em;
+      color: rgba(245,241,232,0.62);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      transition: all 0.18s ease;
+    }
+    .era-pill.done { color: var(--celeste); border-color: rgba(116,185,232,0.45); }
+    .era-pill.active {
+      color: #141008; background: var(--gold-bright); border-color: var(--gold-bright);
+    }
+
+    /* Cold Open / Gate inicial */
+    .gate {
+      position: fixed; inset: 0; z-index: 25;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; text-align: center; padding: 24px;
+      background: radial-gradient(circle at center, rgba(16,24,34,0.88) 0%, rgba(4,5,7,0.97) 75%);
+    }
+    .gate.hidden { opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
+    .gate-kicker {
+      font-size: 12px; letter-spacing: 0.34em; text-transform: uppercase;
+      color: var(--celeste); font-weight: 800;
+    }
+    .gate h1 {
+      margin: 0; font-size: clamp(34px, 6vw, 72px); font-weight: 900;
+      letter-spacing: 0.06em; text-transform: uppercase; line-height: 0.98;
+    }
+    .gate h1 span { color: var(--gold-bright); }
+    .gate p {
+      margin: 0; max-width: 560px; font-size: 15px; line-height: 1.5;
+      color: rgba(245,241,232,0.82);
+    }
 
     @media (max-width: 900px) {
-      .frame { width: 94vw; }
-      .btn { font-size: 10px; padding: 7px 10px; }
-      .caption { font-size: 14px; }
+      .stat-card { top: auto; bottom: 168px; right: 12px; min-width: 124px; padding: 8px 12px; }
+      .stage { padding: 12px 14px; }
+      .lower-third { max-width: 92vw; }
+      .btn { font-size: 10px; padding: 6px 9px; }
     }
     @media (min-width: 1920px) {
-      .topbar { padding: 2.4vh 3vw 1vh; }
-      .footer { padding: 1.2vh 3vw 3vh; }
-      .kicker { font-size: 15px; }
-      .btn { font-size: 15px; padding: 12px 22px; }
-      .stamp { font-size: 15px; }
-      .caption { font-size: 27px; max-width: 1200px; }
-      .frame { width: min(1280px, 76vw); }
+      .letterbox-top { min-height: 82px; padding: 1.6vh 3vw; }
+      .letterbox-bot { min-height: 118px; padding: 1.6vh 3vw 2.6vh; }
+      .btn { font-size: 15px; padding: 11px 20px; }
+      .era-badge { font-size: 15px; }
+      .caption { font-size: 25px; max-width: 1320px; }
+      .stat-card { top: 112px; right: 3vw; padding: 16px 24px; }
+      .era-pill { font-size: 13px; padding: 6px 14px; }
     }
   </style>
 </head>
 <body>
+  <!-- Cold Open estilo 2K Eras -->
+  <div id="gate" class="gate">
+    <div class="gate-kicker">Crónica Interactiva · Modo Eras</div>
+    <h1>El Origen <span>Argentino</span></h1>
+    <p>1867–1912. Del puerto británico al potrero criollo. Seis capítulos reales que conectan el <strong>Tlachtli</strong> azteca con <strong>Santiago de Cali</strong>.</p>
+    <button id="btn-begin" class="btn primary" style="padding:14px 32px;font-size:13px;">Iniciar Capítulo</button>
+  </div>
+
+  <div id="cut-flash" class="cut-flash"></div>
+
+  <div id="era-title-card" class="era-title-card">
+    <div id="era-year-big" class="era-year-big">1867</div>
+    <div id="era-sub-big" class="era-sub-big">El Desembarco</div>
+  </div>
+
   <main class="scene">
-    <img id="bg-blur" class="bg-blur" src="img/argentina/railway_ba.jpg" alt="" aria-hidden="true" />
+    <img id="hero-bg" class="hero-bg era-sepia" src="img/argentina/puerto_ba_1900.jpg" alt="Archivo histórico del fútbol argentino" />
+    <div class="film-grain"></div>
     <div class="vignette"></div>
 
-    <header class="topbar">
-      <div class="kicker"><span class="flag-stripe"></span> Archivo Histórico · El Fútbol Llega a Argentina</div>
+    <header class="letterbox-top">
+      <div class="era-badge"><span class="flag-stripe"></span> <span id="top-kicker">CAP. I · BUENOS AIRES</span></div>
       <div class="actions">
-        <a href="azteca-match.html?direct=1" class="btn">← Cancha Azteca</a>
-        <a href="https://www.youtube.com/results?search_query=Archivo+DiFilm+futbol+argentino+historia" target="_blank" rel="noopener" class="btn" title="Ver archivo fílmico externo en YouTube">Archivo DiFilm ↗</a>
-        <button id="btn-audio" class="btn">♪ Audio: ON</button>
+        <a href="azteca-match.html?direct=1" class="btn">← Tlachtli</a>
+        <a href="https://www.youtube.com/results?search_query=Archivo+DiFilm+futbol+argentino+historia" target="_blank" rel="noopener" class="btn">DiFilm ↗</a>
+        <button id="btn-audio" class="btn">♪ ON</button>
         <button id="btn-prev" class="btn" aria-label="Anterior">←</button>
         <button id="btn-next" class="btn" aria-label="Siguiente">→</button>
-        <button id="btn-continue" class="btn primary">Continuar a Cali 1912 →</button>
+        <button id="btn-continue" class="btn primary">Cali 1912 →</button>
       </div>
     </header>
 
-    <section class="stage">
-      <div class="frame">
-        <img id="slide-img" class="sepia" src="img/argentina/puerto_ba_1900.jpg" alt="Historia del fútbol argentino" />
-        <div id="credit" class="credit"></div>
+    <div id="stat-card" class="stat-card">
+      <div id="stat-val" class="stat-val">20.06.1867</div>
+      <div id="stat-lbl" class="stat-lbl">Primer partido</div>
+    </div>
 
-        <div id="gate" class="gate">
-          <h1>1867 · Río de la Plata</h1>
-          <p>Después del <strong>Tlachtli</strong> azteca, el balón cruzó el océano en barcos y trenes británicos hasta Buenos Aires. Descubre cómo nació la pasión argentina con fotografías reales de archivo.</p>
-          <button id="btn-begin" class="btn primary" style="padding:12px 26px;font-size:13px;">Iniciar archivo</button>
-        </div>
+    <section class="stage">
+      <div id="lower-third" class="lower-third">
+        <div id="lt-kicker" class="lt-kicker">ARCHIVO REAL · PALERMO</div>
+        <div id="lt-title" class="lt-title">El Primer Pitazo</div>
+        <div id="lt-meta" class="lt-meta"></div>
       </div>
     </section>
 
-    <footer class="footer">
-      <div id="stamp" class="stamp"></div>
+    <footer class="letterbox-bot">
       <p id="caption" class="caption"></p>
-      <div id="dots" class="dots"></div>
+      <div id="timeline" class="timeline"></div>
     </footer>
   </main>
 
@@ -203,48 +320,84 @@
   (() => {
     'use strict';
 
-    const SLIDES = [
+    const CHAPTERS = [
       {
+        year: '1867',
+        eraLabel: 'El Desembarco',
+        cap: 'CAP. I · PUERTO DE BUENOS AIRES',
         img: 'img/argentina/puerto_ba_1900.jpg',
-        sepia: true,
-        stamp: '1867 · PUERTO DE BUENOS AIRES Y LOS INGLESES',
-        text: 'El 20 de junio de 1867, los hermanos Thomas y James Hogg reunieron a trabajadores británicos en Palermo para jugar el primer partido organizado en Sudamérica: el Buenos Aires Football Club.',
-        credit: 'Archivo: Anales de Buenos Aires (1911–1923) · Dominio público · Wikimedia Commons',
+        eraClass: 'era-sepia',
+        ltKicker: 'ARCHIVO REAL · PALERMO',
+        ltTitle: 'El Primer Pitazo',
+        statVal: '20.06.1867',
+        statLbl: '1.er partido en Sudamérica',
+        text: 'Antes de los estadios llenos, solo hubo pasto húmedo y reglas inglesas. Los hermanos Hogg encendieron en Palermo la primera chispa del fútbol sudamericano.',
+        credit: 'Anales de Buenos Aires (1911–1923) · Dominio público · Wikimedia Commons',
       },
       {
+        year: '1880',
+        eraLabel: 'Rieles y Canchas',
+        cap: 'CAP. II · FERROCARRILES',
         img: 'img/argentina/railway_ba.jpg',
-        sepia: true,
-        stamp: '1870–1895 · LOS FERROCARRILES DEL FÚTBOL',
-        text: 'A lo largo de las vías férreas inglesas nacieron clubes en Rosario, Córdoba, La Plata y el conurbano bonaerense. Donde llegaba el tren, nacía una cancha.',
-        credit: 'Foto real: Estación Retiro FCBAP (c. 1900) · Dominio público · Wikimedia Commons',
+        eraClass: 'era-sepia',
+        ltKicker: 'EXPANSIÓN · BUENOS AIRES',
+        ltTitle: 'Donde Llegaba el Tren',
+        statVal: '+1.000 KM',
+        statLbl: 'Vías que llevaron el balón',
+        text: 'Cada estación ferroviaria británica trajo una pelota y un escudo. Rosario, Córdoba, La Plata: el país entero empezó a latir cada domingo.',
+        credit: 'Estación Retiro FCBAP (c. 1900) · Dominio público · Wikimedia Commons',
       },
       {
+        year: '1893',
+        eraLabel: 'La Escuela',
+        cap: 'CAP. III · WATSON HUTTON',
         img: 'img/argentina/watson_hutton.jpg',
-        sepia: true,
-        stamp: '1893 · ALEXANDER WATSON HUTTON Y ALUMNI',
-        text: 'El maestro escocés Alexander Watson Hutton impulsó la primera liga estable (1893) y el mítico Alumni Athletic Club: diez títulos amateurs y la semilla del juego asociado.',
-        credit: 'Foto real: Alejandro Watson Hutton · Dominio público · Wikimedia Commons',
+        eraClass: 'era-sepia',
+        ltKicker: 'EL PADRE DEL FÚTBOL ARGENTINO',
+        ltTitle: 'Alexander Watson Hutton',
+        statVal: '10 TÍTULOS',
+        statLbl: 'Alumni Athletic Club',
+        text: 'El escocés Watson Hutton fundó la primera liga estable. Con Alumni dominó la época amateur y enseñó que ganar también era cuestión de juego asociado.',
+        credit: 'Alejandro Watson Hutton · Dominio público · Wikimedia Commons',
       },
       {
+        year: '1910',
+        eraLabel: 'La Nuestra',
+        cap: 'CAP. IV · EL POTRERO CRIOLLO',
         img: 'img/argentina/argentina_1910.jpg',
-        sepia: true,
-        stamp: '1900–1910 · DEL RIGOR INGLÉS AL POTRERO CRIOLLO',
-        text: 'Los criollos tomaron el reglamento británico y lo transformaron en arte: gambeta, pausa, paredes y picardía. Así nació "la nuestra", el estilo del potrero argentino.',
-        credit: 'Archivo: Argentina, Sucesos (1910-09-22) · Dominio público · Wikimedia Commons',
+        eraClass: 'era-vintage',
+        ltKicker: 'IDENTIDAD · RÍO DE LA PLATA',
+        ltTitle: 'Del Rigor al Potrero',
+        statVal: 'LA NUESTRA',
+        statLbl: 'Gambeta, pausa y pared',
+        text: 'El fútbol dejó de ser británico. En la calle y el potrero nació una forma propia de engañar al rival: gambeta corta, pausa eterna y talento sin permiso.',
+        credit: 'Argentina, Sucesos (22-09-1910) · Dominio público · Wikimedia Commons',
       },
       {
+        year: '1940',
+        eraLabel: 'La Bombonera',
+        cap: 'CAP. V · TEMPLO DE LA BOCA',
         img: 'img/argentina/bombonera.jpg',
-        sepia: false,
-        stamp: 'TEMPLOS ETERNOS · LA BOMBONERA',
-        text: 'En el barrio de La Boca, el fútbol se volvió latido popular y fiesta en las tribunas. Más tarde, Deportivo Cali viviría noches históricas frente al gigante argentino en la Copa Libertadores.',
-        credit: 'Foto real: Estadio La Bombonera · CC0 · Wikimedia Commons',
+        eraClass: 'era-modern',
+        ltKicker: 'BUENOS AIRES · CC0',
+        ltTitle: 'Un Estadio que Late',
+        statVal: '54.000+',
+        statLbl: 'Gargantas en la tribuna',
+        text: 'La Bombonera convirtió el partido en ritual popular. Años después, ese mismo rugido esperaría al Deportivo Cali en noches inolvidables de Libertadores.',
+        credit: 'Estadio La Bombonera · CC0 · Wikimedia Commons',
       },
       {
+        year: '1912',
+        eraLabel: 'Rumbo a Cali',
+        cap: 'CAP. VI · EL PUENTE HACIA COLOMBIA',
         img: 'img/argentina/monumental.jpg',
-        sepia: false,
-        stamp: 'EL MONUMENTAL · RUMBO A CALI, 1912',
-        text: 'Desde el Río de la Plata, la fiebre del fútbol subió por toda Sudamérica. En 1912, ese mismo fuego encendería en Santiago de Cali el nacimiento del Cali Football Club.',
-        credit: 'Foto real: Estadio Más Monumental · CC0 · Wikimedia Commons',
+        eraClass: 'era-modern',
+        ltKicker: 'EL MONUMENTAL → SANTIAGO DE CALI',
+        ltTitle: 'La Antorcha Sube al Norte',
+        statVal: 'CALI 1912',
+        statLbl: 'Próximo capítulo',
+        text: 'De los aztecas al Río de la Plata. Del Río de la Plata al Valle del Cauca. En 1912, Santiago de Cali recibe la antorcha. Empieza tu expediente.',
+        credit: 'Estadio Más Monumental · CC0 · Wikimedia Commons',
       },
     ];
 
@@ -265,7 +418,7 @@
       }
     }
 
-    function ensureAmbient() {
+    function ensureAudio() {
       if (audioCtx) {
         if (audioCtx.state === 'suspended') audioCtx.resume();
         return;
@@ -274,128 +427,171 @@
       if (!AC) return;
       audioCtx = new AC();
       padGain = audioCtx.createGain();
-      padGain.gain.value = muted ? 0 : 0.06;
+      padGain.gain.value = muted ? 0 : 0.065;
       padGain.connect(audioCtx.destination);
-      // Acorde cálido y melancólico evocando un bandoneón lejano
-      [146.83, 174.61, 220.0].forEach((freq, i) => {
+      [110.0, 146.83, 220.0].forEach((freq, i) => {
         const osc = audioCtx.createOscillator();
         const flt = audioCtx.createBiquadFilter();
         osc.type = i === 0 ? 'sine' : 'triangle';
         osc.frequency.value = freq;
         flt.type = 'lowpass';
-        flt.frequency.value = 420;
+        flt.frequency.value = 390;
         osc.connect(flt);
         flt.connect(padGain);
         osc.start();
       });
     }
 
+    function playCutBoom() {
+      if (!audioCtx || muted) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(118, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.42);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.24, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    }
+
     function goNextStory() {
       clearTimer();
       stopSpeech();
-      window.location.href = 'index.html?skipPrologue=1&v=ar1';
+      window.location.href = 'index.html?skipPrologue=1&v=2k';
     }
 
-    function renderDots() {
-      const wrap = document.getElementById('dots');
+    function renderTimeline() {
+      const wrap = document.getElementById('timeline');
       wrap.innerHTML = '';
-      SLIDES.forEach((_, i) => {
-        const d = document.createElement('div');
-        d.className = 'dot' + (i < idx ? ' done' : (i === idx ? ' active' : ''));
-        wrap.appendChild(d);
+      CHAPTERS.forEach((c, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'era-pill' + (i < idx ? ' done' : (i === idx ? ' active' : ''));
+        btn.textContent = c.year;
+        btn.onclick = () => {
+          if (!started) startShow(i);
+          else showChapter(i, true);
+        };
+        wrap.appendChild(btn);
       });
     }
 
     function speak(text, onDone) {
       if (muted || !('speechSynthesis' in window)) {
-        timer = setTimeout(onDone, 7500);
+        timer = setTimeout(onDone, 7800);
         return;
       }
       stopSpeech();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'es-AR';
       u.rate = 0.96;
-      u.pitch = 0.95;
+      u.pitch = 0.92;
       u.onend = () => { clearTimer(); timer = setTimeout(onDone, 650); };
-      u.onerror = () => { clearTimer(); timer = setTimeout(onDone, 7500); };
-      try {
-        window.speechSynthesis.speak(u);
-      } catch (_) {
-        timer = setTimeout(onDone, 7500);
-      }
-      // Tope de seguridad
+      u.onerror = () => { clearTimer(); timer = setTimeout(onDone, 7800); };
+      try { window.speechSynthesis.speak(u); } catch (_) { timer = setTimeout(onDone, 7800); }
       timer = setTimeout(onDone, 16000);
     }
 
-    function showSlide(i, narrate = true) {
+    function showChapter(i, animate = true) {
       clearTimer();
       stopSpeech();
       idx = i;
-      const s = SLIDES[i];
-      const img = document.getElementById('slide-img');
-      const bg = document.getElementById('bg-blur');
-      img.style.animation = 'none';
-      void img.offsetWidth;
-      img.src = s.img;
-      img.classList.toggle('sepia', Boolean(s.sepia));
-      img.style.animation = '';
-      bg.src = s.img;
-      document.getElementById('stamp').textContent = s.stamp;
-      document.getElementById('caption').textContent = s.text;
-      document.getElementById('credit').textContent = s.credit;
-      renderDots();
+      const c = CHAPTERS[i];
 
-      if (narrate) {
-        speak(s.text, () => {
-          if (idx + 1 < SLIDES.length) showSlide(idx + 1, true);
+      const flash = document.getElementById('cut-flash');
+      const card = document.getElementById('era-title-card');
+      const lt = document.getElementById('lower-third');
+      const sc = document.getElementById('stat-card');
+      const bg = document.getElementById('hero-bg');
+
+      lt.classList.remove('in');
+      sc.classList.remove('in');
+
+      if (animate) {
+        flash.classList.remove('flash');
+        void flash.offsetWidth;
+        flash.classList.add('flash');
+        playCutBoom();
+        document.getElementById('era-year-big').textContent = c.year;
+        document.getElementById('era-sub-big').textContent = c.eraLabel;
+        card.classList.remove('show');
+        void card.offsetWidth;
+        card.classList.add('show');
+      }
+
+      bg.style.animation = 'none';
+      void bg.offsetWidth;
+      bg.src = c.img;
+      bg.className = 'hero-bg ' + c.eraClass;
+      bg.style.animation = '';
+
+      document.getElementById('top-kicker').textContent = c.cap;
+      document.getElementById('lt-kicker').textContent = c.ltKicker;
+      document.getElementById('lt-title').textContent = c.ltTitle;
+      document.getElementById('lt-meta').textContent = c.credit;
+      document.getElementById('stat-val').textContent = c.statVal;
+      document.getElementById('stat-lbl').textContent = c.statLbl;
+      document.getElementById('caption').textContent = c.text;
+      renderTimeline();
+
+      setTimeout(() => {
+        lt.classList.add('in');
+        sc.classList.add('in');
+      }, animate ? 420 : 80);
+
+      if (animate) {
+        speak(c.text, () => {
+          if (idx + 1 < CHAPTERS.length) showChapter(idx + 1, true);
           else goNextStory();
         });
       }
     }
 
-    function startShow() {
+    function startShow(startIdx = 0) {
       started = true;
       document.getElementById('gate').classList.add('hidden');
-      ensureAmbient();
-      showSlide(idx, true);
+      ensureAudio();
+      showChapter(startIdx, true);
     }
 
-    document.getElementById('btn-begin').addEventListener('click', startShow);
+    document.getElementById('btn-begin').addEventListener('click', () => startShow(0));
     document.getElementById('btn-prev').addEventListener('click', () => {
-      if (!started) return startShow();
-      if (idx > 0) showSlide(idx - 1, true);
+      if (!started) return startShow(0);
+      if (idx > 0) showChapter(idx - 1, true);
     });
     document.getElementById('btn-next').addEventListener('click', () => {
-      if (!started) return startShow();
-      if (idx + 1 < SLIDES.length) showSlide(idx + 1, true);
+      if (!started) return startShow(0);
+      if (idx + 1 < CHAPTERS.length) showChapter(idx + 1, true);
       else goNextStory();
     });
     document.getElementById('btn-continue').addEventListener('click', goNextStory);
     document.getElementById('btn-audio').addEventListener('click', (e) => {
       muted = !muted;
-      ensureAmbient();
-      if (padGain && audioCtx) padGain.gain.setTargetAtTime(muted ? 0 : 0.06, audioCtx.currentTime, 0.08);
+      ensureAudio();
+      if (padGain && audioCtx) padGain.gain.setTargetAtTime(muted ? 0 : 0.065, audioCtx.currentTime, 0.08);
       if (muted) stopSpeech();
-      e.target.textContent = muted ? '♪ Audio: OFF' : '♪ Audio: ON';
+      e.target.textContent = muted ? '♪ OFF' : '♪ ON';
     });
 
-    // Teclado / control remoto de TV
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       if (k === 'arrowright' || k === ' ') {
         e.preventDefault();
-        if (!started) return startShow();
-        if (idx + 1 < SLIDES.length) showSlide(idx + 1, true);
+        if (!started) return startShow(0);
+        if (idx + 1 < CHAPTERS.length) showChapter(idx + 1, true);
         else goNextStory();
       } else if (k === 'arrowleft' && idx > 0) {
-        if (!started) return startShow();
-        showSlide(idx - 1, true);
+        if (!started) return startShow(0);
+        showChapter(idx - 1, true);
       } else if (k === 'escape') {
         goNextStory();
       }
     });
 
-    // Mando de Xbox
     let gpPrev = [];
     function pollGp() {
       const list = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -404,11 +600,11 @@
         const pressed = (i) => Boolean(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
         const just = (i) => pressed(i) && !gpPrev[i];
         if (just(0) || just(15)) {
-          if (!started) startShow();
-          else if (idx + 1 < SLIDES.length) showSlide(idx + 1, true);
+          if (!started) startShow(0);
+          else if (idx + 1 < CHAPTERS.length) showChapter(idx + 1, true);
           else goNextStory();
         }
-        if (just(14) && idx > 0) showSlide(idx - 1, true);
+        if (just(14) && idx > 0) showChapter(idx - 1, true);
         if (just(1)) goNextStory();
         gpPrev = gp.buttons.map(b => Boolean(b && (b.pressed || b.value > 0.5)));
       }
@@ -416,7 +612,7 @@
     }
     requestAnimationFrame(pollGp);
 
-    showSlide(0, false);
+    showChapter(0, false);
   })();
   </script>
 </body>
