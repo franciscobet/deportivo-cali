@@ -750,3 +750,99 @@ dialog::backdrop { background: rgba(4, 3, 2, 0.82); backdrop-filter: blur(4px); 
   .prol-caption { padding: 12px 14px 10px; }
 }
 
+/* ---------- Adaptabilidad PC / Celular / Televisor ---------- */
+button:focus-visible,
+a:focus-visible,
+.choice:focus-visible {
+  outline: 3px solid #f5cf72;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(245, 207, 114, 0.25);
+}
+
+/* Celular y tablet */
+@media (max-width: 900px) {
+  .hud, .top-bar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .dossier-panel {
+    max-width: calc(100vw - 20px);
+    padding: 16px;
+  }
+  .actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .actions .btn {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+  .story-panel {
+    left: max(10px, env(safe-area-inset-left)) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    width: auto !important;
+    max-height: 52vh;
+    overflow-y: auto;
+  }
+  .choice {
+    min-height: 46px;
+    font-size: 0.88rem;
+  }
+  #ow-hud {
+    transform: scale(0.72);
+    transform-origin: bottom left;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    left: max(8px, env(safe-area-inset-left)) !important;
+  }
+  #dialogue-box {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  #ow-hud {
+    transform: scale(0.56);
+    opacity: 0.88;
+  }
+  .overlay .lead { font-size: 0.9rem; line-height: 1.45; }
+}
+
+@media (pointer: coarse) {
+  .fp-hint, .note { display: none !important; }
+}
+
+/* Televisor / Smart TV (1080p–4K, distancia de lectura 2–3 m y overscan) */
+@media (min-width: 1920px) {
+  html { font-size: 19px; }
+  .hud, .top-bar {
+    padding: 1.8vh 3vw;
+  }
+  .story-panel {
+    right: 3vw !important;
+    bottom: 3vh !important;
+    width: 34vw !important;
+    max-width: 680px;
+  }
+  .btn, .choice {
+    min-height: 54px;
+    padding: 12px 22px;
+  }
+  #ow-hud {
+    transform: scale(1.22);
+    transform-origin: bottom left;
+    left: 3vw !important;
+    bottom: 3vh !important;
+  }
+  .fp-hint {
+    left: 3vw !important;
+    bottom: 2.5vh !important;
+  }
+}

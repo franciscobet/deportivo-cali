@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Ōllamaliztli · Prólogo y Cancha Azteca 3D</title>
   <style>
     :root {
@@ -197,6 +197,82 @@
       color: var(--gold-bright); text-transform: uppercase;
     }
     .loader p { margin: 0; font-size: 13px; color: rgba(243,236,221,0.65); }
+
+    canvas { touch-action: none; }
+
+    /* Foco visible para control remoto de TV y mando de Xbox */
+    .btn:focus-visible {
+      outline: 3px solid var(--gold-bright);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px rgba(245, 207, 114, 0.28);
+    }
+
+    /* Controles táctiles para celular / tablet (ocultos en PC/TV) */
+    .touch-controls {
+      display: none;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+      pointer-events: none;
+      padding: 0 max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      align-items: flex-end; justify-content: space-between;
+      opacity: 0; transition: opacity 0.45s ease;
+    }
+    .touch-controls.visible { opacity: 1; }
+    .touch-stick {
+      pointer-events: auto; touch-action: none;
+      position: relative; width: 118px; height: 118px; border-radius: 50%;
+      background: rgba(16, 14, 12, 0.50);
+      border: 2px solid rgba(212, 166, 74, 0.48);
+      backdrop-filter: blur(6px);
+    }
+    .touch-knob {
+      position: absolute; left: 50%; top: 50%;
+      width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe699, #c89635);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      transition: transform 0.05s linear;
+    }
+    .touch-actions {
+      pointer-events: auto; display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+    }
+    .touch-row { display: flex; gap: 10px; }
+    .touch-btn {
+      width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--gold);
+      background: rgba(16, 14, 12, 0.65); color: var(--text);
+      font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      backdrop-filter: blur(6px); touch-action: none; user-select: none;
+    }
+    .touch-btn.primary { background: rgba(58, 212, 141, 0.28); border-color: var(--jade); }
+    .touch-btn.shot { background: rgba(240, 101, 101, 0.28); border-color: var(--crim); }
+    .touch-btn:active { transform: scale(0.92); filter: brightness(1.2); }
+
+    @media (pointer: coarse), (max-width: 900px) {
+      .touch-controls { display: flex; }
+      .hint-bottom { display: none !important; }
+      .hud-top {
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        flex-wrap: wrap; gap: 6px;
+      }
+      .scoreboard { font-size: 12px; padding: 6px 12px; gap: 8px; }
+      .btn { font-size: 10px; padding: 7px 10px; }
+      .prol-bar {
+        flex-wrap: wrap; gap: 8px;
+        padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+      }
+      .prol-card { width: 94vw; }
+      .prol-footer { padding: 10px 16px max(18px, env(safe-area-inset-bottom)) 16px; }
+      .prol-caption { font-size: 14px; }
+    }
+
+    @media (min-width: 1920px) {
+      .hud-top { top: 2.8vh; left: 3vw; right: 3vw; }
+      .btn { font-size: 15px; padding: 12px 22px; }
+      .scoreboard { font-size: 22px; padding: 12px 28px; }
+      .hint-bottom { font-size: 15px; bottom: 2.5vh; padding: 10px 24px; }
+      .prol-kicker { font-size: 15px; }
+      .prol-caption { font-size: 26px; max-width: 1100px; }
+    }
   </style>
 </head>
 <body>
@@ -264,6 +340,22 @@
 
   <div id="hint-bottom" class="hint-bottom">
     <strong>WASD / Stick</strong> mover · <strong>Shift / RT</strong> correr · <strong>Espacio / A</strong> pasar · <strong>E / X</strong> tirar al aro
+  </div>
+
+  <!-- Controles táctiles para celular / tablet -->
+  <div id="touch-controls" class="touch-controls" aria-label="Controles táctiles">
+    <div id="touch-stick" class="touch-stick">
+      <div id="touch-knob" class="touch-knob"></div>
+    </div>
+    <div class="touch-actions">
+      <div class="touch-row">
+        <button id="touch-sprint" class="touch-btn" type="button">Correr</button>
+      </div>
+      <div class="touch-row">
+        <button id="touch-pass" class="touch-btn primary" type="button">Pasar</button>
+        <button id="touch-shot" class="touch-btn shot" type="button">Tirar</button>
+      </div>
+    </div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -396,7 +488,9 @@
     const sun = new THREE.DirectionalLight(0xffcf88, 1.70);
     sun.position.set(42, 68, 36);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(4096, 4096);
+    const isMobilePerf = window.innerWidth <= 900 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const shSize = isMobilePerf ? 2048 : 4096;
+    sun.shadow.mapSize.set(shSize, shSize);
     sun.shadow.bias = -0.00025;
     sun.shadow.camera.near = 10;
     sun.shadow.camera.far = 200;
@@ -681,6 +775,7 @@
       document.getElementById('prologue-overlay').classList.add('hidden');
       document.getElementById('hud-top').classList.add('visible');
       document.getElementById('hint-bottom').classList.add('visible');
+      document.getElementById('touch-controls').classList.add('visible');
       playHuehuetl(64, 0.7, 0.9);
       showBanner('¡ŌLLAMALIZTLI!');
     }
@@ -689,6 +784,7 @@
       mode = 'prologue';
       document.getElementById('hud-top').classList.remove('visible');
       document.getElementById('hint-bottom').classList.remove('visible');
+      document.getElementById('touch-controls').classList.remove('visible');
       document.getElementById('prologue-overlay').classList.remove('hidden');
       document.getElementById('prol-start-gate').classList.add('hidden');
       ensureAudio();
@@ -871,6 +967,56 @@
     window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
     document.getElementById('btn-reset').addEventListener('click', () => resetPositions(false));
 
+    // Controles táctiles (celular / tablet) con Pointer Events
+    const touchInput = { mx: 0, mz: 0, sprint: false };
+    (function initTouchControls() {
+      const stick = document.getElementById('touch-stick');
+      const knob = document.getElementById('touch-knob');
+      const btnPass = document.getElementById('touch-pass');
+      const btnShot = document.getElementById('touch-shot');
+      const btnSprint = document.getElementById('touch-sprint');
+      if (!stick || !knob) return;
+
+      let activeId = null;
+      const maxR = 42;
+      function updateStick(clientX, clientY) {
+        const rect = stick.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        touchInput.mx = dx / maxR;
+        touchInput.mz = dy / maxR;
+      }
+      function resetStick() {
+        activeId = null;
+        knob.style.transform = 'translate(0px, 0px)';
+        touchInput.mx = 0;
+        touchInput.mz = 0;
+      }
+      stick.addEventListener('pointerdown', (e) => {
+        activeId = e.pointerId;
+        stick.setPointerCapture(activeId);
+        updateStick(e.clientX, e.clientY);
+      });
+      stick.addEventListener('pointermove', (e) => {
+        if (e.pointerId === activeId) updateStick(e.clientX, e.clientY);
+      });
+      stick.addEventListener('pointerup', (e) => { if (e.pointerId === activeId) resetStick(); });
+      stick.addEventListener('pointercancel', (e) => { if (e.pointerId === activeId) resetStick(); });
+
+      if (btnPass) btnPass.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); triggerPass(); });
+      if (btnShot) btnShot.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); triggerShot(); });
+      if (btnSprint) {
+        btnSprint.addEventListener('pointerdown', (e) => { e.preventDefault(); touchInput.sprint = true; });
+        btnSprint.addEventListener('pointerup', () => { touchInput.sprint = false; });
+        btnSprint.addEventListener('pointercancel', () => { touchInput.sprint = false; });
+      }
+    })();
+
     let gpPrev = [];
     function readGamepad() {
       const list = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -964,13 +1110,15 @@
       secondsSinceTurnover += dt;
       if (kickCooldown > 0) kickCooldown -= dt;
 
-      let mx = gp.mx, mz = gp.mz;
+      // Controles táctiles para celular (joystick izquierdo + pasar/tirar/correr)
+      let mx = gp.mx + touchInput.mx;
+      let mz = gp.mz + touchInput.mz;
       if (keys['a'] || keys['arrowleft']) mx -= 1;
       if (keys['d'] || keys['arrowright']) mx += 1;
       if (keys['w'] || keys['arrowup']) mz -= 1;
       if (keys['s'] || keys['arrowdown']) mz += 1;
       const mag = Math.hypot(mx, mz);
-      const maxSpd = (keys['shift'] || gp.sprint) ? 10.8 : 7.4;
+      const maxSpd = (keys['shift'] || gp.sprint || touchInput.sprint) ? 10.8 : 7.4;
       if (mag > 0.01) {
         const s = mag > 1 ? 1 / mag : 1;
         h.vx += (mx * s * maxSpd - h.vx) * Math.min(1, dt * 11);
