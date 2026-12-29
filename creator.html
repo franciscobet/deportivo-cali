@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Creador de Jugador 3D · Estilo 2K / EA FC / Hogwarts Legacy</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: rgba(10, 14, 24, 0.78);
+      --panel-solid: rgba(12, 17, 30, 0.92);
+      --gold: #f0be4a;
+      --gold-soft: rgba(240, 190, 74, 0.22);
+      --gold-line: rgba(240, 190, 74, 0.42);
+      --blue: #1e4fb8;
+      --text: #f6f3eb;
+      --muted: #98a4bc;
+      --ok: #3ad48d;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Escena 3D de fondo a pantalla completa */
+    #stage {
+      position: fixed; inset: 0; z-index: 0; cursor: grab;
+    }
+    #stage:active { cursor: grabbing; }
+    #stage canvas { display: block; width: 100%; height: 100%; }
+
+    .studio-vignette {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(240,190,74,0.06) 0%, rgba(7,9,15,0) 46%, rgba(5,7,12,0.72) 100%),
+        linear-gradient(90deg, rgba(6,8,14,0.78) 0%, rgba(6,8,14,0) 28%, rgba(6,8,14,0) 72%, rgba(6,8,14,0.74) 100%);
+    }
+
+    /* Barra superior minimalista */
+    .topbar {
+      position: fixed; top: max(12px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px; border-radius: 10px;
+      background: var(--panel); border: 1px solid var(--gold-line);
+      backdrop-filter: blur(14px);
+    }
+    .brand-gem {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: linear-gradient(135deg, #f5cf72, #b8841e);
+      color: #0b1120; font-weight: 900; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 18px rgba(240,190,74,0.45);
+    }
+    .brand-kicker { font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); font-weight: 800; }
+    .brand-title { font-size: 14px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; }
+
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      color: var(--text); text-decoration: none; cursor: pointer;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
+      padding: 9px 14px; border-radius: 8px;
+      background: var(--panel); border: 1px solid var(--gold-line);
+      backdrop-filter: blur(12px); transition: all 0.16s ease;
+    }
+    .btn:hover { background: var(--gold-soft); border-color: var(--gold); }
+    .btn.primary {
+      background: linear-gradient(135deg, #f5cf72, #d49d28);
+      color: #0a0f1c; border-color: #f5cf72;
+      box-shadow: 0 8px 24px rgba(240,190,74,0.28);
+    }
+    .btn.primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    /* Panel izquierdo: Selector de personalización */
+    .left-panel {
+      position: fixed;
+      top: 74px; bottom: max(18px, env(safe-area-inset-bottom));
+      left: max(16px, env(safe-area-inset-left));
+      z-index: 15;
+      width: min(350px, 90vw);
+      display: flex; flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--gold-line);
+      border-radius: 14px;
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+      background: rgba(0,0,0,0.25);
+    }
+    .tab {
+      cursor: pointer; padding: 11px 4px; border: 0; background: transparent;
+      color: var(--muted); font-size: 10px; font-weight: 800;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      border-bottom: 2px solid transparent; transition: all 0.15s ease;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--gold); border-bottom-color: var(--gold); background: rgba(240,190,74,0.08); }
+
+    .panel-body {
+      flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .panel-section { display: none; flex-direction: column; gap: 14px; }
+    .panel-section.active { display: flex; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted);
+      display: flex; justify-content: space-between;
+    }
+    .field label strong { color: var(--gold); }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      background: rgba(5, 8, 16, 0.72); border: 1px solid rgba(255,255,255,0.16);
+      color: var(--text); font-size: 13px; font-weight: 600; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+
+    input[type="range"] {
+      width: 100%; accent-color: var(--gold); cursor: pointer;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Swatches de color (piel, cabello, ojos, botines) */
+    .swatches { display: flex; gap: 7px; flex-wrap: wrap; }
+    .swatch {
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.2); transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(240,190,74,0.32); transform: scale(1.08); }
+
+    /* Chips seleccionables (pelo, barba, complexión, equipación) */
+    .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .chip {
+      cursor: pointer; padding: 8px 9px; border-radius: 8px; text-align: center;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.13);
+      color: var(--text); font-size: 11px; font-weight: 700; transition: all 0.14s ease;
+    }
+    .chip:hover { border-color: rgba(240,190,74,0.55); }
+    .chip.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+
+    /* Panel derecho: Carta de Jugador estilo 2K / EA FC */
+    .right-panel {
+      position: fixed;
+      top: 74px; right: max(16px, env(safe-area-inset-right));
+      z-index: 15;
+      width: min(268px, 84vw);
+      padding: 16px;
+      border-radius: 14px;
+      background: linear-gradient(160deg, rgba(16,24,44,0.88), rgba(7,10,18,0.92));
+      border: 1px solid var(--gold);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.14);
+    }
+    .card-top {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(240,190,74,0.28); padding-bottom: 10px; margin-bottom: 10px;
+    }
+    .ovr-box { text-align: center; }
+    .ovr-num { font-size: 42px; font-weight: 900; line-height: 0.95; color: var(--gold); text-shadow: 0 0 22px rgba(240,190,74,0.4); }
+    .ovr-pos { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--text); margin-top: 2px; }
+    .card-meta { text-align: right; }
+    .card-num { font-size: 26px; font-weight: 900; color: rgba(255,255,255,0.28); line-height: 1; }
+    .card-arch { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: var(--ok); text-transform: uppercase; margin-top: 4px; }
+    .card-name { font-size: 17px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card-sub { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+
+    .stat-row { margin-bottom: 7px; }
+    .stat-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 3px; }
+    .stat-head span:last-child { color: var(--gold); }
+    .stat-bar { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .stat-fill { height: 100%; background: linear-gradient(90deg, #2d6df6, #f5cf72); border-radius: 99px; transition: width 0.2s ease; }
+
+    .pts-pill {
+      margin-top: 10px; padding: 7px 10px; border-radius: 8px;
+      background: rgba(240,190,74,0.12); border: 1px solid rgba(240,190,74,0.35);
+      display: flex; justify-content: space-between; font-size: 11px; font-weight: 800;
+    }
+    .pts-pill strong { color: var(--gold); }
+
+    /* Controles inferiores de cámara */
+    .cam-bar {
+      position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      z-index: 16; display: flex; gap: 6px;
+      padding: 6px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--gold-line);
+      backdrop-filter: blur(12px);
+    }
+    .cam-btn {
+      cursor: pointer; border: 0; background: transparent; color: var(--muted);
+      font-size: 10px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
+      padding: 7px 13px; border-radius: 999px; transition: all 0.15s ease;
+    }
+    .cam-btn:hover { color: var(--text); }
+    .cam-btn.active { background: var(--gold); color: #0a0f1c; }
+
+    .toast {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      z-index: 30; pointer-events: none;
+      padding: 9px 18px; border-radius: 999px;
+      background: rgba(58, 212, 141, 0.2); border: 1px solid var(--ok);
+      color: #d9ffec; font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
+      opacity: 0; transition: all 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 980px) {
+      .right-panel { display: none; }
+      .left-panel {
+        top: auto; bottom: 58px; left: 10px; right: 10px;
+        width: auto; max-height: 44vh;
+      }
+      .cam-bar { bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="studio-vignette"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-gem">✦</div>
+      <div>
+        <div class="brand-kicker">Creador de Leyenda · Estilo 2K / EA FC / Hogwarts</div>
+        <div class="brand-title">Personalizar Jugador 3D</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a href="boca-season.html?v=boca3d" class="btn">← Volver al estadio</a>
+      <button id="btn-random" class="btn">↻ Aleatorio</button>
+      <button id="btn-save" class="btn primary">Guardar y Jugar 3D →</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast">✓ Skin guardada — lista para el estadio 3D</div>
+
+  <!-- Panel izquierdo de personalización -->
+  <aside class="left-panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="identity">Identidad</button>
+      <button class="tab" data-tab="face">Rostro</button>
+      <button class="tab" data-tab="kit">Skin / Kit</button>
+      <button class="tab" data-tab="stats">2K Stats</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- Tab 1: Identidad -->
+      <div id="tab-identity" class="panel-section active">
+        <div class="field">
+          <label>Nombre completo</label>
+          <input id="in-name" type="text" maxlength="22" value="Mateo Rossi" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Dorsal</label>
+            <input id="in-number" type="number" min="1" max="99" value="10" />
+          </div>
+          <div class="field">
+            <label>Posición</label>
+            <select id="in-pos">
+              <option value="DEL">DEL · Delantero</option>
+              <option value="ENG" selected>ENG · Enganche</option>
+              <option value="EXT">EXT · Extremo</option>
+              <option value="MC">MC · Volante</option>
+              <option value="DEF">DEF · Defensor</option>
+              <option value="ARQ">ARQ · Arquero</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Pierna hábil</label>
+            <select id="in-foot">
+              <option value="Derecha">Derecha</option>
+              <option value="Izquierda">Izquierda</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>País</label>
+            <select id="in-country">
+              <option value="Argentina">Argentina</option>
+              <option value="Colombia">Colombia</option>
+              <option value="Brasil">Brasil</option>
+              <option value="Uruguay">Uruguay</option>
+              <option value="México">México</option>
+              <option value="España">España</option>
+              <option value="Italia">Italia</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Altura <strong id="lbl-height">1.80 m</strong></label>
+          <input id="in-height" type="range" min="165" max="200" value="180" />
+        </div>
+        <div class="field">
+          <label>Complexión física</label>
+          <div class="chips" id="chips-build">
+            <button class="chip" data-val="slim">Delgado</button>
+            <button class="chip active" data-val="athletic">Atlético</button>
+            <button class="chip" data-val="power">Potente</button>
+            <button class="chip" data-val="tank">Tanque</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Rostro y Cabello -->
+      <div id="tab-face" class="panel-section">
+        <div class="field">
+          <label>Tono de piel</label>
+          <div class="swatches" id="sw-skin"></div>
+        </div>
+        <div class="field">
+          <label>Estilo de cabello</label>
+          <div class="chips" id="chips-hair">
+            <button class="chip active" data-val="classic">Clásico 1931</button>
+            <button class="chip" data-val="part">Raya al medio</button>
+            <button class="chip" data-val="curly">Rizos</button>
+            <button class="chip" data-val="long">Largo / Melena</button>
+            <button class="chip" data-val="buzz">Rapado</button>
+            <button class="chip" data-val="pomp">Copete</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Color de cabello</label>
+          <div class="swatches" id="sw-hair"></div>
+        </div>
+        <div class="field">
+          <label>Barba / Bigote</label>
+          <div class="chips" id="chips-beard">
+            <button class="chip active" data-val="none">Afeitado</button>
+            <button class="chip" data-val="mustache">Bigote 1931</button>
+            <button class="chip" data-val="stubble">Barba corta</button>
+            <button class="chip" data-val="full">Barba completa</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Color de ojos</label>
+          <div class="swatches" id="sw-eyes"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Indumentaria / Skin -->
+      <div id="tab-kit" class="panel-section">
+        <div class="field">
+          <label>Skin de camiseta / Era</label>
+          <div class="chips" id="chips-kit">
+            <button class="chip active" data-val="boca1931">Boca 1931</button>
+            <button class="chip" data-val="boca1919">Boca 1919</button>
+            <button class="chip" data-val="azteca">Azteca Jade</button>
+            <button class="chip" data-val="cali1912">Cali 1912</button>
+            <button class="chip" data-val="albiceleste">Selección</button>
+            <button class="chip" data-val="gold">Edición Oro</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Color de botines</label>
+          <div class="swatches" id="sw-boots"></div>
+        </div>
+        <div class="field">
+          <label>Accesorio</label>
+          <div class="chips" id="chips-acc">
+            <button class="chip active" data-val="none">Ninguno</button>
+            <button class="chip" data-val="band">Cinta capitán</button>
+            <button class="chip" data-val="headband">Vincha</button>
+            <button class="chip" data-val="wrist">Muñequeras</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Atributos 2K -->
+      <div id="tab-stats" class="panel-section">
+        <div class="pts-pill" style="margin-top:0;">
+          <span>Puntos disponibles</span>
+          <strong id="lbl-pts-left">20</strong>
+        </div>
+        <div id="stats-sliders"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Carta derecha estilo EA FC / 2K -->
+  <aside class="right-panel">
+    <div class="card-top">
+      <div class="ovr-box">
+        <div id="card-ovr" class="ovr-num">81</div>
+        <div id="card-pos" class="ovr-pos">ENG</div>
+      </div>
+      <div class="card-meta">
+        <div id="card-num" class="card-num">#10</div>
+        <div id="card-arch" class="card-arch">Enganche Clásico</div>
+      </div>
+    </div>
+    <div id="card-name" class="card-name">Mateo Rossi</div>
+    <div id="card-sub" class="card-sub">Argentina · 1.80 m · Derecha</div>
+    <div id="card-stats"></div>
+  </aside>
+
+  <!-- Botones de cámara -->
+  <div class="cam-bar">
+    <button class="cam-btn active" data-cam="full">Cuerpo</button>
+    <button class="cam-btn" data-cam="face">Rostro</button>
+    <button class="cam-btn" data-cam="boots">Botines</button>
+    <button class="cam-btn" data-cam="back">Dorsal</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const STORAGE_KEY = 'dc_custom_player_v1';
+
+    const SKIN_TONES = ['#f5d5be', '#e5b895', '#d29971', '#b57b52', '#8c5736', '#5c3822'];
+    const HAIR_COLORS = ['#191411', '#3b2616', '#6b4423', '#a67b3c', '#c8a962', '#8f2e1f', '#8e9299', '#e5e7eb'];
+    const EYE_COLORS = ['#3b2a1a', '#5c3d22', '#2f6d4f', '#2e5f99', '#6e7b85'];
+    const BOOT_COLORS = ['#4a2d18', '#151518', '#d9a834', '#f2f2f0', '#b8242c', '#1c4fb8'];
+
+    const KITS = {
+      boca1931:    { shirt: '#0b2a6d', stripe: '#f5c230', shorts: 0x091f52, socks: 0x0b2a6d, type: 'band', label: 'Boca 1931' },
+      boca1919:    { shirt: '#082052', stripe: '#e5b32e', shorts: 0x0a1c42, socks: 0x082052, type: 'band', label: 'Boca 1919' },
+      azteca:      { shirt: '#0e3b2e', stripe: '#d4a64a', shorts: 0x0b2b22, socks: 0x1e5c45, type: 'band', label: 'Azteca Jade' },
+      cali1912:    { shirt: '#0c5c32', stripe: '#f4f4f0', shorts: 0xf4f4f0, socks: 0x0c5c32, type: 'stripes', label: 'Cali 1912' },
+      albiceleste: { shirt: '#6ec1ec', stripe: '#f4f6f8', shorts: 0x141821, socks: 0xf4f6f8, type: 'stripes', label: 'Selección' },
+      gold:        { shirt: '#14171f', stripe: '#f5c230', shorts: 0x101319, socks: 0x14171f, type: 'sash', label: 'Edición Oro' },
+    };
+
+    const STAT_DEFS = [
+      { key: 'pac', label: 'Ritmo' },
+      { key: 'sho', label: 'Tiro' },
+      { key: 'pas', label: 'Pase' },
+      { key: 'dri', label: 'Regate' },
+      { key: 'def', label: 'Defensa' },
+      { key: 'phy', label: 'Físico' },
+    ];
+    const TOTAL_STAT_BUDGET = 490; // base equilibrada + puntos para repartir
+
+    const defaults = {
+      name: 'Mateo Rossi',
+      number: 10,
+      pos: 'ENG',
+      foot: 'Derecha',
+      country: 'Argentina',
+      height: 180,
+      build: 'athletic',
+      skin: SKIN_TONES[1],
+      hairStyle: 'classic',
+      hairColor: HAIR_COLORS[0],
+      beard: 'none',
+      eyeColor: EYE_COLORS[0],
+      kit: 'boca1931',
+      boots: BOOT_COLORS[0],
+      acc: 'none',
+      stats: { pac: 82, sho: 81, pas: 84, dri: 85, def: 62, phy: 76 },
+    };
+
+    let cfg = structuredClone(defaults);
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        cfg = { ...defaults, ...saved, stats: { ...defaults.stats, ...(saved.stats || {}) } };
+      }
+    } catch (_) {}
+
+    // ---------- Texturas procedurales ----------
+    function makeKitTexture(kitKey, number) {
+      const k = KITS[kitKey] || KITS.boca1931;
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = k.shirt;
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = k.stripe;
+      if (k.type === 'band') {
+        ctx.fillRect(0, 185, 512, 130);
+      } else if (k.type === 'sash') {
+        ctx.strokeStyle = k.stripe; ctx.lineWidth = 86;
+        ctx.beginPath(); ctx.moveTo(-40, 0); ctx.lineTo(560, 512); ctx.stroke();
+      } else {
+        for (let x = 24; x < 512; x += 96) ctx.fillRect(x, 0, 46, 512);
+      }
+      // Cuello retro
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(0, 0, 512, 26);
+      // Número grande en la textura (visible frente/dorso según cara)
+      ctx.fillStyle = kitKey === 'gold' ? '#f5c230' : '#f8f5ec';
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 8;
+      ctx.font = '900 175px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeText(String(number), 256, 260);
+      ctx.fillText(String(number), 256, 260);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeBackNumberTexture(kitKey, number) {
+      const k = KITS[kitKey] || KITS.boca1931;
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 256);
+      ctx.fillStyle = (kitKey === 'boca1931' || kitKey === 'boca1919') ? '#0b2a6d' : (kitKey === 'albiceleste' ? '#122238' : '#f7f3e8');
+      ctx.strokeStyle = (kitKey === 'boca1931' || kitKey === 'boca1919') ? '#f5c230' : 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 9;
+      ctx.font = '900 156px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeText(String(number), 128, 128);
+      ctx.fillText(String(number), 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // ---------- Escena 3D de estudio AAA ----------
+    const stage = document.getElementById('stage');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a12);
+    scene.fog = new THREE.FogExp2(0x070a12, 0.055);
+
+    const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 60);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    stage.appendChild(renderer.domElement);
+
+    // Luces de estudio (Key + Golden Rim + Cool Fill)
+    scene.add(new THREE.HemisphereLight(0xcbd7f5, 0x1a1510, 0.55));
+    const key = new THREE.DirectionalLight(0xfff0d4, 1.55);
+    key.position.set(3.8, 5.5, 4.5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    scene.add(key);
+
+    const rim = new THREE.DirectionalLight(0xf5c230, 1.25);
+    rim.position.set(-4, 3.6, -3.5);
+    scene.add(rim);
+
+    const fill = new THREE.DirectionalLight(0x3a6fe0, 0.55);
+    fill.position.set(-3, 2, 3.5);
+    scene.add(fill);
+
+    // Pedestal circular luminoso estilo 2K / Hogwarts
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(14, 64),
+      new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.35, metalness: 0.55 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const podium = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.18, 1.32, 0.14, 48),
+      new THREE.MeshStandardMaterial({ color: 0x141d30, roughness: 0.4, metalness: 0.7 })
+    );
+    podium.position.y = 0.07;
+    podium.receiveShadow = true;
+    scene.add(podium);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.14, 1.24, 64),
+      new THREE.MeshBasicMaterial({ color: 0xf5c230, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.145;
+    scene.add(ring);
+
+    const outerRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.15, 2.19, 72),
+      new THREE.MeshBasicMaterial({ color: 0xf5c230, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+    );
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.position.y = 0.01;
+    scene.add(outerRing);
+
+    // Partículas doradas sutiles de estudio (ambiente Hogwarts/2K)
+    const pGeo = new THREE.BufferGeometry();
+    const pCount = 90;
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3] = (Math.random() - 0.5) * 9;
+      pPos[i * 3 + 1] = Math.random() * 4.2 + 0.2;
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * 7;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const dust = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xf5cf72, size: 0.045, transparent: true, opacity: 0.5 }));
+    scene.add(dust);
+
+    // ---------- Personaje 3D articulado ----------
+    const hero = new THREE.Group();
+    hero.position.y = 0.14;
+    scene.add(hero);
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skin, roughness: 0.62 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.85 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: cfg.eyeColor, roughness: 0.15 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f7f5, roughness: 0.25 });
+    const shirtMat = new THREE.MeshStandardMaterial({ map: makeKitTexture(cfg.kit, cfg.number), roughness: 0.72 });
+    const shirtPlainMat = new THREE.MeshStandardMaterial({ color: KITS[cfg.kit].shirt, roughness: 0.72 });
+    const shortsMat = new THREE.MeshStandardMaterial({ color: KITS[cfg.kit].shorts, roughness: 0.78 });
+    const socksMat = new THREE.MeshStandardMaterial({ color: KITS[cfg.kit].socks, roughness: 0.82 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: cfg.boots, roughness: 0.42, metalness: 0.12 });
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0xf5c230, roughness: 0.4 });
+    const backNumMat = new THREE.MeshBasicMaterial({ map: makeBackNumberTexture(cfg.kit, cfg.number), transparent: true });
+
+    // Piernas y botines
+    const legL = new THREE.Group(); legL.position.set(-0.14, 0.78, 0);
+    const legR = new THREE.Group(); legR.position.set(0.14, 0.78, 0);
+    function buildLeg(g) {
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.32, 0.22), skinMat); thigh.position.y = -0.14; thigh.castShadow = true;
+      const sock = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.44, 0.21), socksMat); sock.position.y = -0.5; sock.castShadow = true;
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.13, 0.34), bootMat); boot.position.set(0, -0.72, 0.05); boot.castShadow = true;
+      g.add(thigh, sock, boot);
+      hero.add(g);
+    }
+    buildLeg(legL); buildLeg(legR);
+
+    // Shorts y torso
+    const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.32), shortsMat);
+    shorts.position.y = 0.84; shorts.castShadow = true; hero.add(shorts);
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.68, 0.31), shirtMat);
+    torso.position.y = 1.32; torso.castShadow = true; hero.add(torso);
+
+    const backNumPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), backNumMat);
+    backNumPlane.position.set(0, 1.34, -0.162);
+    backNumPlane.rotation.y = Math.PI;
+    hero.add(backNumPlane);
+
+    // Brazos
+    const armL = new THREE.Group(); armL.position.set(-0.37, 1.56, 0);
+    const armR = new THREE.Group(); armR.position.set(0.37, 1.56, 0);
+    function buildArm(g, isLeft) {
+      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.26, 0.17), shirtPlainMat); sleeve.position.y = -0.12; sleeve.castShadow = true;
+      const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.42, 0.145), skinMat); forearm.position.y = -0.44; forearm.castShadow = true;
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), skinMat); hand.position.y = -0.68;
+      g.add(sleeve, forearm, hand);
+      if (isLeft) {
+        const capBand = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.08, 0.185), bandMat);
+        capBand.position.y = -0.2; capBand.visible = false; g.add(capBand); g.userData.capBand = capBand;
+      }
+      const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.16), whiteMat);
+      wrist.position.y = -0.58; wrist.visible = false; g.add(wrist); g.userData.wrist = wrist;
+      hero.add(g);
+    }
+    buildArm(armL, true); buildArm(armR, false);
+
+    // Cabeza y rostro detallado
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.16, 12), skinMat);
+    neck.position.y = 1.72; hero.add(neck);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 1.96;
+    hero.add(headGroup);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.225, 24, 20), skinMat);
+    head.scale.set(0.94, 1.06, 0.98); head.castShadow = true; headGroup.add(head);
+
+    // Ojos
+    const eyeGeo = new THREE.SphereGeometry(0.024, 10, 8);
+    [-0.075, 0.075].forEach(ex => {
+      const ew = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), whiteMat);
+      ew.position.set(ex, 0.03, 0.195);
+      const pupil = new THREE.Mesh(eyeGeo, eyeMat);
+      pupil.position.set(ex, 0.03, 0.212);
+      headGroup.add(ew, pupil);
+    });
+    // Cejas
+    [-0.075, 0.075].forEach(ex => {
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.02), hairMat);
+      brow.position.set(ex, 0.078, 0.205);
+      headGroup.add(brow);
+    });
+    // Nariz
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 8), skinMat);
+    nose.position.set(0, -0.01, 0.225); nose.rotation.x = Math.PI / 2.2; headGroup.add(nose);
+
+    // Grupo dinámico de cabello
+    const hairGroup = new THREE.Group(); headGroup.add(hairGroup);
+    const beardGroup = new THREE.Group(); headGroup.add(beardGroup);
+    const headband = new THREE.Mesh(new THREE.TorusGeometry(0.222, 0.022, 8, 28), bandMat);
+    headband.rotation.x = Math.PI / 2; headband.position.y = 0.09; headband.visible = false;
+    headGroup.add(headband);
+
+    function rebuildHairAndBeard() {
+      while (hairGroup.children.length) hairGroup.remove(hairGroup.children[0]);
+      while (beardGroup.children.length) beardGroup.remove(beardGroup.children[0]);
+
+      if (cfg.hairStyle === 'classic') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.236, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+        cap.position.y = 0.02; hairGroup.add(cap);
+      } else if (cfg.hairStyle === 'part') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.236, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+        cap.position.y = 0.02; hairGroup.add(cap);
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.2), hairMat); l.position.set(-0.09, 0.16, 0.12); l.rotation.z = 0.25;
+        const r = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.2), hairMat); r.position.set(0.09, 0.16, 0.12); r.rotation.z = -0.25;
+        hairGroup.add(l, r);
+      } else if (cfg.hairStyle === 'curly') {
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), hairMat);
+          puff.position.set(Math.sin(a) * 0.15, 0.18 + (i % 2) * 0.03, Math.cos(a) * 0.15);
+          hairGroup.add(puff);
+        }
+        const top = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), hairMat); top.position.y = 0.22; hairGroup.add(top);
+      } else if (cfg.hairStyle === 'long') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.238, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
+        cap.position.y = 0.02; hairGroup.add(cap);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.16), hairMat); back.position.set(0, -0.06, -0.17);
+        hairGroup.add(back);
+      } else if (cfg.hairStyle === 'buzz') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.228, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.46), hairMat);
+        cap.position.y = 0.02; hairGroup.add(cap);
+      } else if (cfg.hairStyle === 'pomp') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.234, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat);
+        cap.position.y = 0.02; hairGroup.add(cap);
+        const wave = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.24), hairMat); wave.position.set(0, 0.22, 0.11); wave.rotation.x = -0.25;
+        hairGroup.add(wave);
+      }
+
+      if (cfg.beard === 'mustache') {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.05), hairMat); m.position.set(0, -0.065, 0.21); beardGroup.add(m);
+      } else if (cfg.beard === 'stubble') {
+        const st = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.32), hairMat);
+        st.scale.set(0.95, 1.0, 1.0); beardGroup.add(st);
+      } else if (cfg.beard === 'full') {
+        const fb = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.18, 0.2), hairMat); fb.position.set(0, -0.15, 0.13); beardGroup.add(fb);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.05), hairMat); m.position.set(0, -0.065, 0.215); beardGroup.add(m);
+      }
+    }
+
+    function applyTo3D() {
+      skinMat.color.set(cfg.skin);
+      hairMat.color.set(cfg.hairColor);
+      eyeMat.color.set(cfg.eyeColor);
+      bootMat.color.set(cfg.boots);
+
+      const k = KITS[cfg.kit] || KITS.boca1931;
+      if (shirtMat.map) shirtMat.map.dispose();
+      shirtMat.map = makeKitTexture(cfg.kit, cfg.number);
+      shirtMat.needsUpdate = true;
+      shirtPlainMat.color.set(k.shirt);
+      shortsMat.color.setHex(k.shorts);
+      socksMat.color.setHex(k.socks);
+
+      if (backNumMat.map) backNumMat.map.dispose();
+      backNumMat.map = makeBackNumberTexture(cfg.kit, cfg.number);
+      backNumMat.needsUpdate = true;
+
+      // Escala física real
+      const hScale = cfg.height / 180;
+      const wMap = { slim: 0.9, athletic: 1.0, power: 1.12, tank: 1.24 };
+      const wScale = wMap[cfg.build] || 1.0;
+      hero.scale.set(wScale, hScale, wScale);
+
+      // Accesorios
+      armL.userData.capBand.visible = cfg.acc === 'band';
+      headband.visible = cfg.acc === 'headband';
+      armL.userData.wrist.visible = cfg.acc === 'wrist';
+      armR.userData.wrist.visible = cfg.acc === 'wrist';
+
+      rebuildHairAndBeard();
+    }
+
+    // ---------- Cámara y rotación por arrastre ----------
+    const CAM_PRESETS = {
+      full:  { dist: 4.9, y: 1.45, lookY: 1.12, rotY: 0.28 },
+      face:  { dist: 1.9, y: 2.15, lookY: 2.02, rotY: 0.14 },
+      boots: { dist: 2.3, y: 0.65, lookY: 0.35, rotY: 0.62 },
+      back:  { dist: 4.4, y: 1.55, lookY: 1.25, rotY: Math.PI + 0.18 },
+    };
+    let camTarget = { ...CAM_PRESETS.full };
+    let heroRotY = 0.28;
+    let dragging = false, lastX = 0;
+
+    stage.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      heroRotY += (e.clientX - lastX) * 0.012;
+      lastX = e.clientX;
+    });
+    stage.addEventListener('wheel', (e) => {
+      camTarget.dist = Math.max(1.5, Math.min(7.5, camTarget.dist + e.deltaY * 0.002));
+    }, { passive: true });
+
+    // ---------- UI Helpers ----------
+    function renderSwatches(id, colors, current, onPick) {
+      const wrap = document.getElementById(id);
+      wrap.innerHTML = '';
+      colors.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'swatch' + (c.toLowerCase() === current.toLowerCase() ? ' active' : '');
+        b.style.background = c;
+        b.onclick = () => {
+          onPick(c);
+          renderSwatches(id, colors, c, onPick);
+          applyTo3D();
+        };
+        wrap.appendChild(b);
+      });
+    }
+
+    function bindChips(id, prop) {
+      const wrap = document.getElementById(id);
+      const sync = () => wrap.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.val === cfg[prop]));
+      wrap.querySelectorAll('.chip').forEach(b => {
+        b.onclick = () => { cfg[prop] = b.dataset.val; sync(); applyTo3D(); renderCard(); };
+      });
+      sync();
+    }
+
+    function computeArchetype() {
+      const s = cfg.stats;
+      if (s.sho >= 86 && s.pac >= 82) return 'Goleador Letal';
+      if (s.pas >= 85 && s.dri >= 84) return 'Enganche Clásico';
+      if (s.def >= 80 && s.phy >= 80) return 'Muralla Defensiva';
+      if (s.pac >= 86 && s.dri >= 84) return 'Extremo Eléctrico';
+      return 'Motor Box-to-Box';
+    }
+
+    function renderCard() {
+      const vals = Object.values(cfg.stats);
+      const ovr = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+      document.getElementById('card-ovr').textContent = String(ovr);
+      document.getElementById('card-pos').textContent = cfg.pos;
+      document.getElementById('card-num').textContent = `#${cfg.number}`;
+      document.getElementById('card-arch').textContent = computeArchetype();
+      document.getElementById('card-name').textContent = cfg.name || 'Jugador';
+      document.getElementById('card-sub').textContent = `${cfg.country} · ${(cfg.height / 100).toFixed(2)} m · ${cfg.foot}`;
+
+      const cs = document.getElementById('card-stats');
+      cs.innerHTML = STAT_DEFS.map(d => `
+        <div class="stat-row">
+          <div class="stat-head"><span>${d.label}</span><span>${cfg.stats[d.key]}</span></div>
+          <div class="stat-bar"><div class="stat-fill" style="width:${cfg.stats[d.key]}%"></div></div>
+        </div>
+      `).join('');
+    }
+
+    function renderStatSliders() {
+      const wrap = document.getElementById('stats-sliders');
+      const used = Object.values(cfg.stats).reduce((a, b) => a + b, 0);
+      const left = TOTAL_STAT_BUDGET - used;
+      document.getElementById('lbl-pts-left').textContent = String(left);
+
+      wrap.innerHTML = '';
+      STAT_DEFS.forEach(d => {
+        const div = document.createElement('div');
+        div.className = 'field';
+        div.style.marginBottom = '10px';
+        div.innerHTML = `<label>${d.label} <strong>${cfg.stats[d.key]}</strong></label><input type="range" min="45" max="99" value="${cfg.stats[d.key]}" />`;
+        const inp = div.querySelector('input');
+        inp.addEventListener('input', () => {
+          const v = Number(inp.value);
+          const otherSum = Object.entries(cfg.stats).filter(([k]) => k !== d.key).reduce((a, [, b]) => a + b, 0);
+          const capped = Math.min(v, TOTAL_STAT_BUDGET - otherSum);
+          cfg.stats[d.key] = Math.max(45, capped);
+          inp.value = String(cfg.stats[d.key]);
+          div.querySelector('strong').textContent = String(cfg.stats[d.key]);
+          document.getElementById('lbl-pts-left').textContent = String(TOTAL_STAT_BUDGET - (otherSum + cfg.stats[d.key]));
+          renderCard();
+        });
+        wrap.appendChild(div);
+      });
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(t => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+        document.querySelectorAll('.panel-section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t.dataset.tab));
+        if (t.dataset.tab === 'face') camTarget = { ...CAM_PRESETS.face };
+        else if (t.dataset.tab === 'kit') camTarget = { ...CAM_PRESETS.full };
+      });
+    });
+
+    // Camera buttons
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.cam-btn').forEach(x => x.classList.toggle('active', x === b));
+        camTarget = { ...CAM_PRESETS[b.dataset.cam] };
+        heroRotY = camTarget.rotY;
+      });
+    });
+
+    // Inputs identidad
+    document.getElementById('in-name').value = cfg.name;
+    document.getElementById('in-name').addEventListener('input', (e) => { cfg.name = e.target.value; renderCard(); });
+    document.getElementById('in-number').value = String(cfg.number);
+    document.getElementById('in-number').addEventListener('input', (e) => {
+      cfg.number = Math.max(1, Math.min(99, Number(e.target.value) || 10));
+      applyTo3D(); renderCard();
+    });
+    document.getElementById('in-pos').value = cfg.pos;
+    document.getElementById('in-pos').addEventListener('change', (e) => { cfg.pos = e.target.value; renderCard(); });
+    document.getElementById('in-foot').value = cfg.foot;
+    document.getElementById('in-foot').addEventListener('change', (e) => { cfg.foot = e.target.value; renderCard(); });
+    document.getElementById('in-country').value = cfg.country;
+    document.getElementById('in-country').addEventListener('change', (e) => { cfg.country = e.target.value; renderCard(); });
+    document.getElementById('in-height').value = String(cfg.height);
+    document.getElementById('lbl-height').textContent = `${(cfg.height / 100).toFixed(2)} m`;
+    document.getElementById('in-height').addEventListener('input', (e) => {
+      cfg.height = Number(e.target.value);
+      document.getElementById('lbl-height').textContent = `${(cfg.height / 100).toFixed(2)} m`;
+      applyTo3D(); renderCard();
+    });
+
+    // Swatches y chips
+    function syncAllControls() {
+      renderSwatches('sw-skin', SKIN_TONES, cfg.skin, (c) => { cfg.skin = c; });
+      renderSwatches('sw-hair', HAIR_COLORS, cfg.hairColor, (c) => { cfg.hairColor = c; });
+      renderSwatches('sw-eyes', EYE_COLORS, cfg.eyeColor, (c) => { cfg.eyeColor = c; });
+      renderSwatches('sw-boots', BOOT_COLORS, cfg.boots, (c) => { cfg.boots = c; });
+      bindChips('chips-build', 'build');
+      bindChips('chips-hair', 'hairStyle');
+      bindChips('chips-beard', 'beard');
+      bindChips('chips-kit', 'kit');
+      bindChips('chips-acc', 'acc');
+      renderStatSliders();
+      applyTo3D();
+      renderCard();
+    }
+
+    // Aleatorio
+    document.getElementById('btn-random').addEventListener('click', () => {
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      cfg.skin = pick(SKIN_TONES);
+      cfg.hairColor = pick(HAIR_COLORS);
+      cfg.eyeColor = pick(EYE_COLORS);
+      cfg.boots = pick(BOOT_COLORS);
+      cfg.hairStyle = pick(['classic', 'part', 'curly', 'long', 'buzz', 'pomp']);
+      cfg.beard = pick(['none', 'mustache', 'stubble', 'full']);
+      cfg.build = pick(['slim', 'athletic', 'power', 'tank']);
+      cfg.height = 168 + Math.floor(Math.random() * 28);
+      cfg.acc = pick(['none', 'band', 'headband', 'wrist']);
+      document.getElementById('in-height').value = String(cfg.height);
+      document.getElementById('lbl-height').textContent = `${(cfg.height / 100).toFixed(2)} m`;
+      syncAllControls();
+    });
+
+    // Guardar y jugar 3D
+    document.getElementById('btn-save').addEventListener('click', () => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+        window.location.href = 'boca-season.html?v=skin3d';
+      }, 650);
+    });
+
+    // Loop animación
+    const camPosCur = new THREE.Vector3(0, 1.45, 4.9);
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = performance.now() * 0.001;
+      hero.rotation.y += (heroRotY - hero.rotation.y) * 0.1;
+      // Respiración suave idle
+      torso.scale.y = 1 + Math.sin(t * 2.1) * 0.012;
+      armL.rotation.z = 0.06 + Math.sin(t * 1.6) * 0.015;
+      armR.rotation.z = -0.06 - Math.sin(t * 1.6) * 0.015;
+      dust.rotation.y = t * 0.04;
+
+      const want = new THREE.Vector3(0, camTarget.y, camTarget.dist);
+      camPosCur.lerp(want, 0.08);
+      camera.position.copy(camPosCur);
+      camera.lookAt(0, camTarget.lookY, 0);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    syncAllControls();
+    animate();
+  })();
+  </script>
+</body>
+</html>

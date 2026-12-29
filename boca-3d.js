@@ -501,7 +501,7 @@
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), skinMat); head.position.y = 1.98; head.castShadow = true;
       const hair = new THREE.Mesh(new THREE.SphereGeometry(0.235, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat); hair.position.y = 2.01;
       g.add(legL, legR, shorts, torso, armL, armR, head, hair);
-      g.userData = { legL, legR, armL, armR, torso, shirtMesh: torso, shortsMesh: shorts };
+      g.userData = { legL, legR, armL, armR, torso, shirtMesh: torso, shortsMesh: shorts, head, hair, bootL, bootR };
       scene.add(g);
       return g;
     }
@@ -520,6 +520,39 @@
       const om = createPlayerMesh(oppShirtMat, oppShortsMat, oppSocksMat);
       oppPlayers.push({ mesh: om, homeX: -f.x, homeZ: -f.z, role: f.role, idx: i, team: 'opp', stride: Math.random() * 6, vx: 0, vz: 0 });
     });
+
+    // Aplicar skin personalizada guardada en creator.html (si existe)
+    let customPaceMult = 1.0;
+    try {
+      const cp = JSON.parse(localStorage.getItem('dc_custom_player_v1') || 'null');
+      const heroP = bocaPlayers[9];
+      if (cp && heroP) {
+        const hScale = (cp.height || 180) / 180;
+        const wMap = { slim: 0.9, athletic: 1.0, power: 1.12, tank: 1.24 };
+        const wScale = wMap[cp.build] || 1.0;
+        heroP.mesh.scale.set(wScale, hScale, wScale);
+        if (cp.skin) heroP.mesh.userData.head.material = new THREE.MeshStandardMaterial({ color: cp.skin, roughness: 0.65 });
+        if (cp.hairColor) heroP.mesh.userData.hair.material = new THREE.MeshStandardMaterial({ color: cp.hairColor, roughness: 0.85 });
+        if (cp.boots) {
+          const bMat = new THREE.MeshStandardMaterial({ color: cp.boots, roughness: 0.45 });
+          heroP.mesh.userData.bootL.material = bMat;
+          heroP.mesh.userData.bootR.material = bMat;
+        }
+        if (cp.acc === 'headband') {
+          const hb = new THREE.Mesh(new THREE.TorusGeometry(0.232, 0.024, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf5c230 }));
+          hb.rotation.x = Math.PI / 2; hb.position.y = 2.08;
+          heroP.mesh.add(hb);
+        }
+        if (cp.acc === 'band') {
+          const cb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.2), new THREE.MeshStandardMaterial({ color: 0xf5c230 }));
+          cb.position.set(-0.44, 1.48, 0);
+          heroP.mesh.add(cb);
+        }
+        if (cp.stats && typeof cp.stats.pac === 'number') {
+          customPaceMult = 0.9 + (cp.stats.pac - 70) * 0.008;
+        }
+      }
+    } catch (_) {}
 
     function applyOpponentKit(name) {
       const kit = KIT_COLORS[name] || { shirt: 0xc81f2a, stripe: 0xf4f4f4, shorts: 0x18181a, socks: 0xc81f2a };
@@ -724,7 +757,7 @@
       // Movimiento del jugador controlado por el usuario
       const { mx, mz, sprint } = readMoveInput();
       const ctrl = bocaPlayers[state.controlledIdx];
-      const uSpd = sprint ? 14.2 : 10.2;
+      const uSpd = (sprint ? 14.2 : 10.2) * customPaceMult;
       if (Math.hypot(mx, mz) > 0.08) {
         ctrl.vx = mx * uSpd; ctrl.vz = mz * uSpd;
         ctrl.mesh.position.x = Math.max(-HALF_L + 1, Math.min(HALF_L - 1, ctrl.mesh.position.x + ctrl.vx * dt));
