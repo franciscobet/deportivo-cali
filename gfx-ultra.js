@@ -164,57 +164,30 @@
     if (!window.THREE || !THREE.PMREMGenerator) return null;
     try {
       const pmrem = new THREE.PMREMGenerator(renderer);
-      if (pmrem.compileEquirectangularShader) pmrem.compileEquirectangularShader();
       const envScene = new THREE.Scene();
-      const top = new THREE.Color(opts.topColor !== undefined ? opts.topColor : 0xffe0a6);
-      const mid = new THREE.Color(opts.midColor !== undefined ? opts.midColor : 0x2d4368);
-      const bot = new THREE.Color(opts.botColor !== undefined ? opts.botColor : 0x162216);
+      const mid = opts.midColor !== undefined ? opts.midColor : 0x2d4368;
+      const top = opts.topColor !== undefined ? opts.topColor : 0xffe0a6;
+      const bot = opts.botColor !== undefined ? opts.botColor : 0x1e2c1e;
+      envScene.background = new THREE.Color(mid);
 
-      // Domo procedural tipo estudio/cielo para reflejos IBL sin descargar HDRIs pesados
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(20, 24, 16),
-        new THREE.ShaderMaterial({
-          side: THREE.BackSide,
-          uniforms: {
-            uTop: { value: top },
-            uMid: { value: mid },
-            uBot: { value: bot },
-          },
-          vertexShader: `
-            varying vec3 vPos;
-            void main() { vPos = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-          `,
-          fragmentShader: `
-            uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uBot;
-            varying vec3 vPos;
-            void main() {
-              float y = vPos.y;
-              vec3 c = y >= 0.0 ? mix(uMid, uTop, pow(y, 0.65)) : mix(uMid, uBot, pow(-y, 0.55));
-              gl_FragColor = vec4(c, 1.0);
-            }
-          `,
-        })
-      );
-      envScene.add(dome);
-
-      // Dos softboxes luminosos para brillo especular realista (estilo ray-tracing reflejos)
-      const soft1 = new THREE.Mesh(
-        new THREE.PlaneGeometry(8, 5),
-        new THREE.MeshBasicMaterial({ color: 0xfff3d1, side: THREE.DoubleSide })
-      );
-      soft1.position.set(10, 9, 8);
-      soft1.lookAt(0, 0, 0);
-      envScene.add(soft1);
-
-      const soft2 = new THREE.Mesh(
-        new THREE.PlaneGeometry(6, 4),
-        new THREE.MeshBasicMaterial({ color: 0x9ec5ff, side: THREE.DoubleSide })
-      );
-      soft2.position.set(-11, 6, -7);
-      soft2.lookAt(0, 0, 0);
-      envScene.add(soft2);
+      // Paneles softbox con MeshBasicMaterial (probado en azteca-match.html, cero NaN en WebGL/ANGLE)
+      const addPanel = (col, pos, scale) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, 1),
+          new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
+        );
+        m.position.set(pos[0], pos[1], pos[2]);
+        m.scale.set(scale[0], scale[1], 1);
+        m.lookAt(0, 0, 0);
+        envScene.add(m);
+      };
+      addPanel(top,      [12, 10, 10],  [18, 12]); // key cálida
+      addPanel(0xffd27a, [-12, 8, -8],  [14, 10]); // rim dorado
+      addPanel(0x88b8ff, [-10, 6, 12],  [12, 8]);  // fill azul suave
+      addPanel(bot,      [0, -10, 0],   [28, 28]); // rebote del suelo
 
       const rt = pmrem.fromScene(envScene, 0.04);
+      renderer.setRenderTarget(null);
       pmrem.dispose();
       return rt.texture;
     } catch (_) {
