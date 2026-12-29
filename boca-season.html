@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Boca Juniors 2025 · Temporada Completa — Modo Eras 2K</title>
+  <title>Boca Juniors · Primer Campeonato Histórico (1919 / 1931) — Modo Eras 2K</title>
   <style>
     :root {
       --bg: #050a18;
@@ -26,7 +26,7 @@
     .bg-stadium {
       position: fixed; inset: 0; z-index: 0;
       width: 100%; height: 100%; object-fit: cover;
-      filter: brightness(0.28) saturate(1.15) contrast(1.08);
+      filter: brightness(0.28) sepia(0.35) saturate(0.95) contrast(1.1);
       transition: opacity 0.6s ease;
     }
     .bg-overlay {
@@ -197,11 +197,36 @@
     .summary-banner.show { display: block; }
     .summary-banner h3 { margin: 0 0 4px 0; color: var(--gold); letter-spacing: 0.1em; text-transform: uppercase; }
 
+    .era-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+      padding: 10px 14px; border-radius: 10px;
+      background: rgba(7, 15, 36, 0.86);
+      border: 1px solid var(--gold-dim);
+      backdrop-filter: blur(10px);
+    }
+    .era-tab {
+      cursor: pointer; padding: 9px 14px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(245,194,48,0.28);
+      color: var(--text); font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; transition: all 0.16s ease;
+    }
+    .era-tab span { display: block; font-size: 9px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: none; margin-top: 2px; }
+    .era-tab:hover { background: rgba(245,194,48,0.14); border-color: var(--gold); }
+    .era-tab.active {
+      background: rgba(245,194,48,0.22); border-color: var(--gold); color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(245,194,48,0.18);
+    }
+    .era-note {
+      margin-left: auto; font-size: 11px; color: var(--muted); line-height: 1.35; max-width: 440px;
+    }
+    .era-note strong { color: var(--gold); }
+
     @media (max-width: 900px) {
       .grid { grid-template-columns: 1fr; }
       .styles-row { grid-template-columns: 1fr 1fr; }
       .decision-opts { grid-template-columns: 1fr; }
       .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .era-note { margin-left: 0; max-width: none; }
     }
     @media (min-width: 1920px) {
       .wrap { max-width: 1580px; }
@@ -221,8 +246,8 @@
       <div class="brand">
         <div class="crest">CABJ</div>
         <div>
-          <div class="kicker">Modo Temporada · Datos Reales Apertura 2025 (CC0)</div>
-          <div class="title">Boca Juniors · La Bombonera</div>
+          <div id="top-kicker" class="kicker">Primer Campeonato Histórico · Era Profesional 1931 (2 PTS/G)</div>
+          <div id="top-title" class="title">Boca Juniors · Brandsen y Del Crucero (1931)</div>
         </div>
       </div>
       <div class="btn-row">
@@ -233,25 +258,39 @@
       </div>
     </header>
 
+    <div class="era-tabs" id="era-tabs">
+      <button class="era-tab active" data-era="1931">
+        1931 · 1er Profesional
+        <span>34 fechas · Liga Argentina · 2 pts/victoria</span>
+      </button>
+      <button class="era-tab" data-era="1919">
+        1919 · 1er Título Oficial
+        <span>8 fechas invicto · Era Amateur · 2 pts/victoria</span>
+      </button>
+      <div id="era-note" class="era-note">
+        <strong>Campeonato 1931:</strong> primer torneo profesional del fútbol argentino. Boca campeón con <strong>50 PTS (22G-6E-6P)</strong>.
+      </div>
+    </div>
+
     <div class="grid">
       <!-- Columna izquierda: Partido jugable -->
       <section class="card">
         <div class="card-head">
-          <h2 id="match-heading">Fecha 1 / 16 · Local</h2>
-          <span id="real-ref" style="font-size:11px;color:var(--muted);">Real 2025: 0-0</span>
+          <h2 id="match-heading">Fecha 1 / 34 · Local</h2>
+          <span id="real-ref" style="font-size:11px;color:var(--muted);">Real 1931: 0-0</span>
         </div>
 
         <div class="scoreboard">
           <div>
             <div id="home-name" class="team-name">Boca Juniors</div>
-            <div id="home-loc" class="team-loc">La Bombonera</div>
+            <div id="home-loc" class="team-loc">Brandsen y Del Crucero</div>
           </div>
           <div>
             <div class="score-num"><span id="sc-home">0</span> — <span id="sc-away">0</span></div>
             <div id="match-clock" class="match-clock">PREVIA</div>
           </div>
           <div>
-            <div id="away-name" class="team-name">Argentinos Juniors</div>
+            <div id="away-name" class="team-name">Chacarita Juniors</div>
             <div id="away-loc" class="team-loc">Visitante</div>
           </div>
         </div>
@@ -283,32 +322,32 @@
         <div class="btn-row" style="margin-top:14px;">
           <button id="btn-play" class="btn primary">▶ Jugar fecha</button>
           <button id="btn-sim-one" class="btn">⚡ Simular rápido</button>
-          <button id="btn-sim-all" class="btn">Simular temporada</button>
+          <button id="btn-sim-all" class="btn">Simular campeonato</button>
         </div>
 
         <div id="summary-banner" class="summary-banner">
-          <h3 id="sum-title">Temporada finalizada</h3>
+          <h3 id="sum-title">Campeonato finalizado</h3>
           <p id="sum-desc" style="margin:4px 0 10px 0;font-size:13px;"></p>
           <a href="index.html?skipPrologue=1&v=2kfull" class="btn primary">Continuar a Deportivo Cali 1912 →</a>
         </div>
 
         <div id="log-box" class="log-box">
-          <div class="log-item"><span class="min">INFO</span>Elige tu estilo táctico y pulsa <strong>Jugar fecha</strong> para comenzar las 16 jornadas reales del Apertura 2025.</div>
+          <div class="log-item"><span class="min">INFO</span>Elige tu estilo táctico y pulsa <strong>Jugar fecha</strong> para revivir el histórico Campeonato Profesional 1931 (2 puntos por victoria).</div>
         </div>
       </section>
 
       <!-- Columna derecha: Tabla de campaña y fixture -->
       <aside class="card">
         <div class="card-head">
-          <h2>Tu Campaña · Apertura 2025</h2>
-          <span style="font-size:10px;color:var(--muted);">Real: 33 PTS (10G-3E-3P)</span>
+          <h2 id="aside-title">Tu Campaña · Campeonato 1931</h2>
+          <span id="aside-real" style="font-size:10px;color:var(--muted);">Real: 50 PTS (22G-6E-6P)</span>
         </div>
 
         <div class="kpi-grid">
           <div class="kpi"><div id="k-pts" class="v">0</div><div class="k">PTS</div></div>
           <div class="kpi"><div id="k-wdl" class="v">0-0-0</div><div class="k">G-E-P</div></div>
           <div class="kpi"><div id="k-gd" class="v">0</div><div class="k">DG</div></div>
-          <div class="kpi"><div id="k-pj" class="v">0/16</div><div class="k">PJ</div></div>
+          <div class="kpi"><div id="k-pj" class="v">0/34</div><div class="k">PJ</div></div>
         </div>
 
         <div id="streak" class="streak"></div>
@@ -325,25 +364,96 @@
   (() => {
     'use strict';
 
-    // 16 partidos REALES de Boca Juniors en el Apertura 2025 (openfootball/south-america, CC0)
-    const FIXTURES = [
-      { round: 1,  opp: 'Argentinos Juniors',   isHome: true,  real: '0-0', str: 76 },
-      { round: 2,  opp: 'Unión de Santa Fe',    isHome: false, real: '1-1', str: 73 },
-      { round: 3,  opp: 'Huracán',              isHome: true,  real: '2-1', str: 75 },
-      { round: 4,  opp: 'Racing Club',          isHome: false, real: '2-0', str: 82 },
-      { round: 5,  opp: 'Indep. Rivadavia',     isHome: true,  real: '2-0', str: 69 },
-      { round: 6,  opp: 'Banfield',             isHome: false, real: '0-1', str: 70 },
-      { round: 7,  opp: 'Aldosivi',             isHome: true,  real: '2-1', str: 66 },
-      { round: 8,  opp: 'Rosario Central',      isHome: true,  real: '1-0', str: 78 },
-      { round: 9,  opp: 'Central Córdoba SdE',  isHome: false, real: '0-3', str: 71 },
-      { round: 10, opp: 'Defensa y Justicia',   isHome: true,  real: '4-0', str: 74 },
-      { round: 11, opp: "Newell's Old Boys",    isHome: false, real: '2-0', str: 76 },
-      { round: 12, opp: 'Barracas Central',     isHome: true,  real: '1-0', str: 68 },
-      { round: 13, opp: 'Belgrano de Córdoba',  isHome: false, real: '1-3', str: 74 },
-      { round: 14, opp: 'Estudiantes LP',       isHome: true,  real: '2-0', str: 79 },
-      { round: 15, opp: 'River Plate',          isHome: false, real: '2-1', str: 87, superclasico: true },
-      { round: 16, opp: 'Tigre',                isHome: false, real: '1-1', str: 73 },
-    ];
+    // Campeonatos HISTÓRICOS REALES de Boca Juniors (reglamento original: 2 pts por victoria, 1 pt por empate)
+    const SEASONS = {
+      '1931': {
+        year: '1931',
+        label: 'Campeonato 1931',
+        kicker: 'Primer Campeonato Histórico · Era Profesional 1931 (2 PTS/G)',
+        title: 'Boca Juniors · Brandsen y Del Crucero (1931)',
+        homeVenue: 'Brandsen y Del Crucero',
+        awayNote: 'Visitante · 1931',
+        noteHtml: '<strong>Campeonato 1931:</strong> primer torneo profesional del fútbol argentino. Boca campeón con <strong>50 PTS (22G-6E-6P)</strong>.',
+        realSummary: 'Real: 50 PTS (22G-6E-6P)',
+        realPts: 50,
+        titleThreshold: 46,
+        runnerThreshold: 40,
+        storyTitle: 'Primer Campeón Profesional',
+        storyKicker: 'LIGA ARGENTINA DE FOOTBALL · 1931',
+        storyMeta: '34 Fechas Reales · 2 PTS por victoria · Superclásicos F17 y F34',
+        storyStatVal: '50 PTS',
+        storyStatLbl: '22G-6E-6P · Varallo 27 goles',
+        infoMsg: 'Revive el histórico <strong>Campeonato Profesional 1931</strong> (34 fechas reales, 2 pts por victoria). ¡Boca fue el primer campeón del profesionalismo!',
+        // Resultados reales de Wikipedia / RSSSF (31/05/1931 – 06/01/1932)
+        // Nota F17: Boca-River 1-1 suspendido, adjudicado 1-0 a Boca en tribunal.
+        fixtures: [
+          { round: 1,  opp: 'Chacarita Juniors',  isHome: true,  real: '0-0', str: 79 },
+          { round: 2,  opp: 'Gimnasia y Esgrima', isHome: false, real: '3-2', str: 72 },
+          { round: 3,  opp: 'Quilmes',            isHome: true,  real: '5-1', str: 70 },
+          { round: 4,  opp: 'Ferro Carril Oeste', isHome: false, real: '1-2', str: 73 },
+          { round: 5,  opp: 'Independiente',      isHome: false, real: '2-3', str: 81 },
+          { round: 6,  opp: 'Platense',           isHome: true,  real: '4-1', str: 71 },
+          { round: 7,  opp: 'Tigre',              isHome: false, real: '2-2', str: 69 },
+          { round: 8,  opp: 'Vélez Sarsfield',    isHome: true,  real: '4-2', str: 74 },
+          { round: 9,  opp: 'Racing Club',        isHome: false, real: '1-2', str: 82 },
+          { round: 10, opp: 'Argentinos Juniors', isHome: true,  real: '2-1', str: 72 },
+          { round: 11, opp: 'Huracán',            isHome: false, real: '1-2', str: 75 },
+          { round: 12, opp: 'Lanús',              isHome: true,  real: '6-0', str: 66 },
+          { round: 13, opp: 'San Lorenzo',        isHome: true,  real: '0-2', str: 83 },
+          { round: 14, opp: 'Atlanta',            isHome: false, real: '1-3', str: 64 },
+          { round: 15, opp: 'Estudiantes (LP)',   isHome: true,  real: '2-2', str: 83 },
+          { round: 16, opp: 'Talleres (RdE)',     isHome: false, real: '0-2', str: 68 },
+          { round: 17, opp: 'River Plate',        isHome: true,  real: '1-1*', str: 84, superclasico: true, tag: 'SUPERCLÁSICO' },
+          { round: 18, opp: 'Chacarita Juniors',  isHome: false, real: '3-1', str: 79 },
+          { round: 19, opp: 'Gimnasia y Esgrima', isHome: true,  real: '5-0', str: 71 },
+          { round: 20, opp: 'Quilmes',            isHome: false, real: '1-2', str: 70 },
+          { round: 21, opp: 'Ferro Carril Oeste', isHome: true,  real: '3-3', str: 73 },
+          { round: 22, opp: 'Independiente',      isHome: true,  real: '1-1', str: 80 },
+          { round: 23, opp: 'Platense',           isHome: false, real: '3-5', str: 71 },
+          { round: 24, opp: 'Tigre',              isHome: true,  real: '3-2', str: 68 },
+          { round: 25, opp: 'Vélez Sarsfield',    isHome: false, real: '1-2', str: 74 },
+          { round: 26, opp: 'Racing Club',        isHome: true,  real: '0-1', str: 82 },
+          { round: 27, opp: 'Argentinos Juniors', isHome: false, real: '0-5', str: 72 },
+          { round: 28, opp: 'Huracán',            isHome: true,  real: '2-1', str: 75 },
+          { round: 29, opp: 'Lanús',              isHome: false, real: '5-2', str: 67 },
+          { round: 30, opp: 'San Lorenzo',        isHome: false, real: '0-0', str: 84 },
+          { round: 31, opp: 'Atlanta',            isHome: true,  real: '5-2', str: 64 },
+          { round: 32, opp: 'Estudiantes (LP)',   isHome: false, real: '4-1', str: 84 },
+          { round: 33, opp: 'Talleres (RdE)',     isHome: true,  real: '4-2', str: 68, tag: 'TÍTULO' },
+          { round: 34, opp: 'River Plate',        isHome: false, real: '0-3', str: 84, superclasico: true, tag: 'SUPERCLÁSICO' },
+        ],
+      },
+      '1919': {
+        year: '1919',
+        label: 'Copa Campeonato 1919',
+        kicker: 'Primer Título Oficial · Era Amateur 1919 (2 PTS/G)',
+        title: 'Boca Juniors · Ministro Brin y Sengüel (1919)',
+        homeVenue: 'Ministro Brin y Sengüel',
+        awayNote: 'Visitante · 1919',
+        noteHtml: '<strong>Campeonato 1919:</strong> la <strong>primera estrella oficial</strong> en la historia de Boca. Campeón invicto con <strong>16 PTS (8G-0E-0P · 29 GF / 5 GC)</strong>.',
+        realSummary: 'Real: 16 PTS (8G-0E-0P)',
+        realPts: 16,
+        titleThreshold: 13,
+        runnerThreshold: 10,
+        storyTitle: 'La Primera Estrella (1919)',
+        storyKicker: 'ASOCIACIÓN ARGENTINA DE FOOTBALL · 1919',
+        storyMeta: '8 Fechas Invicto · 29 goles a favor · Calomino, Tesoriere, Garasini',
+        storyStatVal: '8G-0E-0P',
+        storyStatLbl: '29 GF / 5 GC · 1er título',
+        infoMsg: 'Revive la histórica <strong>Copa Campeonato 1919</strong>: la primera estrella oficial de Boca Juniors (8 partidos, invicto y 2 pts por victoria).',
+        // Resultados reales verificados en historiadeboca.com.ar (28/09/1919 – 04/01/1920)
+        fixtures: [
+          { round: 1, opp: 'Porteño',            isHome: true,  real: '5-1', str: 64 },
+          { round: 2, opp: 'Huracán',            isHome: false, real: '0-2', str: 70 },
+          { round: 3, opp: 'Eureka',             isHome: true,  real: '2-1', str: 65 },
+          { round: 4, opp: 'Estudiantes (LP)',   isHome: true,  real: '2-1', str: 72 },
+          { round: 5, opp: 'Eureka',             isHome: false, real: '0-2', str: 66 },
+          { round: 6, opp: 'Porteño',            isHome: false, real: '2-5', str: 64 },
+          { round: 7, opp: 'Huracán',            isHome: true,  real: '7-0', str: 68, tag: 'GOLEADA' },
+          { round: 8, opp: 'Sportivo Almagro',   isHome: true,  real: '4-0', str: 63, tag: 'FINAL' },
+        ],
+      },
+    };
 
     const DECISIONS = [
       {
@@ -366,12 +476,13 @@
         min: 74,
         title: '74\' · Minutos calientes · La tribuna empuja',
         opts: [
-          { label: 'Ir con todo por el gol', atk: 0.24, def: -0.10, msg: '¡La Bombonera ruge! Boca mete todo en campo rival.' },
+          { label: 'Ir con todo por el gol', atk: 0.24, def: -0.10, msg: '¡La hinchada ruge! Boca mete todo en campo rival.' },
           { label: 'Asegurar transiciones y orden', atk: 0.05, def: 0.15, msg: 'Rest defense firme para liquidar en la contra.' },
         ],
       },
     ];
 
+    let eraId = '1931';
     let styleId = 'positional_play';
     let idx = 0;
     let pts = 0, w = 0, d = 0, l = 0, gf = 0, ga = 0;
@@ -381,6 +492,9 @@
     let curMin = 0, curH = 0, curA = 0, atkMod = 0, defMod = 0;
     let muted = false;
     let audioCtx = null;
+
+    const getSeason = () => SEASONS[eraId];
+    const getFixtures = () => getSeason().fixtures;
 
     function ensureAudio() {
       if (!audioCtx) {
@@ -413,15 +527,28 @@
       box.prepend(div);
     }
 
+    function renderSeasonChrome() {
+      const s = getSeason();
+      document.getElementById('top-kicker').textContent = s.kicker;
+      document.getElementById('top-title').textContent = s.title;
+      document.getElementById('era-note').innerHTML = s.noteHtml;
+      document.getElementById('aside-title').textContent = `Tu Campaña · ${s.label}`;
+      document.getElementById('aside-real').textContent = s.realSummary;
+      document.querySelectorAll('#era-tabs .era-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.era === eraId);
+      });
+    }
+
     function renderFixture() {
       const list = document.getElementById('fixture-list');
+      const fixtures = getFixtures();
       list.innerHTML = '';
-      FIXTURES.forEach((fx, i) => {
+      fixtures.forEach((fx, i) => {
         const r = results[i];
         const row = document.createElement('div');
-        row.className = 'fx-row' + (i === idx && idx < FIXTURES.length ? ' current' : '') + (r ? ' done' : '');
+        row.className = 'fx-row' + (i === idx && idx < fixtures.length ? ' current' : '') + (r ? ' done' : '');
         const label = fx.isHome ? `Boca vs ${fx.opp}` : `${fx.opp} vs Boca`;
-        const scoreTxt = r ? `${r.hg}-${r.ag}` : (fx.superclasico ? 'CLÁSICO' : '—');
+        const scoreTxt = r ? `${r.hg}-${r.ag}` : (fx.tag || (fx.superclasico ? 'CLÁSICO' : '—'));
         row.innerHTML = `
           <span class="fx-num">F${fx.round}</span>
           <span>${fx.superclasico ? '★ ' : ''}${label}</span>
@@ -432,27 +559,30 @@
     }
 
     function renderKPIs() {
+      const total = getFixtures().length;
       document.getElementById('k-pts').textContent = String(pts);
       document.getElementById('k-wdl').textContent = `${w}-${d}-${l}`;
       const dg = gf - ga;
       document.getElementById('k-gd').textContent = (dg > 0 ? '+' : '') + dg;
-      document.getElementById('k-pj').textContent = `${results.length}/${FIXTURES.length}`;
+      document.getElementById('k-pj').textContent = `${results.length}/${total}`;
       const s = document.getElementById('streak');
       s.innerHTML = results.map(r => `<span class="badge ${r.res}">${r.res === 'W' ? 'G' : r.res === 'D' ? 'E' : 'P'}</span>`).join('');
     }
 
     function loadCurrentMatch() {
-      if (idx >= FIXTURES.length) {
+      const season = getSeason();
+      const fixtures = season.fixtures;
+      if (idx >= fixtures.length) {
         finishSeason();
         return;
       }
-      const fx = FIXTURES[idx];
-      document.getElementById('match-heading').textContent = `Fecha ${fx.round} / ${FIXTURES.length} · ${fx.isHome ? 'Local' : 'Visitante'}${fx.superclasico ? ' · SUPERCLÁSICO' : ''}`;
-      document.getElementById('real-ref').textContent = `Real 2025: ${fx.real}`;
+      const fx = fixtures[idx];
+      document.getElementById('match-heading').textContent = `Fecha ${fx.round} / ${fixtures.length} · ${fx.isHome ? 'Local' : 'Visitante'}${fx.superclasico ? ' · SUPERCLÁSICO' : (fx.tag ? ' · ' + fx.tag : '')}`;
+      document.getElementById('real-ref').textContent = `Real ${season.year}: ${fx.real}`;
       document.getElementById('home-name').textContent = fx.isHome ? 'Boca Juniors' : fx.opp;
-      document.getElementById('home-loc').textContent = fx.isHome ? 'La Bombonera' : 'Local';
+      document.getElementById('home-loc').textContent = fx.isHome ? season.homeVenue : 'Local';
       document.getElementById('away-name').textContent = fx.isHome ? fx.opp : 'Boca Juniors';
-      document.getElementById('away-loc').textContent = fx.isHome ? 'Visitante' : 'La Bombonera (Visit.)';
+      document.getElementById('away-loc').textContent = fx.isHome ? season.awayNote : season.homeVenue + ' (Visit.)';
       document.getElementById('sc-home').textContent = '0';
       document.getElementById('sc-away').textContent = '0';
       document.getElementById('match-clock').textContent = 'PREVIA';
@@ -464,12 +594,13 @@
     }
 
     function recordMatch(bocaG, oppG, silent = false) {
-      const fx = FIXTURES[idx];
+      const fx = getFixtures()[idx];
       const hg = fx.isHome ? bocaG : oppG;
       const ag = fx.isHome ? oppG : bocaG;
       gf += bocaG; ga += oppG;
       let res = 'D';
-      if (bocaG > oppG) { w++; pts += 3; res = 'W'; }
+      // Puntuación histórica auténtica: 2 puntos por victoria, 1 por empate
+      if (bocaG > oppG) { w++; pts += 2; res = 'W'; }
       else if (bocaG < oppG) { l++; res = 'L'; }
       else { d++; pts += 1; }
       results.push({ hg, ag, res });
@@ -483,26 +614,50 @@
     }
 
     function finishSeason() {
+      const s = getSeason();
       document.getElementById('btn-play').disabled = true;
       document.getElementById('btn-sim-one').disabled = true;
       document.getElementById('btn-sim-all').disabled = true;
       const b = document.getElementById('summary-banner');
       b.classList.add('show');
-      const title = pts >= 35 ? '¡CAMPEÓN EN LA BOMBONERA!' : (pts >= 28 ? 'CLASIFICADO A LIBERTADORES' : 'TEMPORADA CERRADA');
+      const title = pts >= s.titleThreshold ? `¡CAMPEÓN ${s.year}!` : (pts >= s.runnerThreshold ? `SUBCAMPEÓN ${s.year}` : `CAMPAÑA ${s.year} CERRADA`);
       document.getElementById('sum-title').textContent = title;
-      document.getElementById('sum-desc').textContent = `Cierre: ${pts} PTS (${w}G-${d}E-${l}P · ${gf} GF / ${ga} GC). Boca real en Apertura 2025 sumó 33 PTS.`;
+      document.getElementById('sum-desc').textContent = `Cierre: ${pts} PTS (${w}G-${d}E-${l}P · ${gf} GF / ${ga} GC, regla 2 pts/G). Boca real en ${s.year}: ${s.realPts} PTS.`;
       if (typeof Story2K !== 'undefined') {
         Story2K.triggerChapter({
-          year: '2025',
+          year: s.year,
           title,
-          kicker: 'TEMPORADA COMPLETA · CABJ',
-          meta: 'Estadio La Bombonera · Apertura 2025',
+          kicker: `CAMPEONATO HISTÓRICO · CABJ`,
+          meta: `${s.homeVenue} · ${s.label}`,
           statVal: `${pts} PTS`,
-          statLbl: `Real: 33 PTS`,
+          statLbl: `Real: ${s.realPts} PTS`,
           force: true,
         });
       }
       renderFixture();
+    }
+
+    function resetSeason(triggerStory = false) {
+      if (matchTimer) { clearInterval(matchTimer); matchTimer = null; }
+      idx = 0; pts = 0; w = 0; d = 0; l = 0; gf = 0; ga = 0; results = []; playing = false;
+      document.getElementById('summary-banner').classList.remove('show');
+      document.getElementById('btn-sim-all').disabled = false;
+      document.getElementById('log-box').innerHTML = `<div class="log-item"><span class="min">INFO</span>${getSeason().infoMsg}</div>`;
+      renderSeasonChrome();
+      renderKPIs();
+      loadCurrentMatch();
+      if (triggerStory && typeof Story2K !== 'undefined') {
+        const s = getSeason();
+        Story2K.triggerChapter({
+          year: s.year,
+          title: s.storyTitle,
+          kicker: s.storyKicker,
+          meta: s.storyMeta,
+          statVal: s.storyStatVal,
+          statLbl: s.storyStatLbl,
+          force: true,
+        });
+      }
     }
 
     function getPresetBonus() {
@@ -533,11 +688,11 @@
     }
 
     function stepMatch() {
-      const fx = FIXTURES[idx];
+      const fx = getFixtures()[idx];
       const bonus = getPresetBonus();
-      const homeAdv = fx.isHome ? 0.12 : -0.06;
-      const baseBoca = 0.031 + ((80 - fx.str) * 0.0008) + homeAdv * 0.04 + (bonus.atk + atkMod) * 0.035;
-      const baseOpp = 0.022 + ((fx.str - 72) * 0.0009) - (bonus.def + defMod) * 0.025;
+      const homeAdv = fx.isHome ? 0.12 : -0.05;
+      const baseBoca = 0.036 + ((80 - fx.str) * 0.0009) + homeAdv * 0.04 + (bonus.atk + atkMod) * 0.035;
+      const baseOpp = 0.021 + ((fx.str - 72) * 0.0009) - (bonus.def + defMod) * 0.025;
 
       const dec = DECISIONS.find(d => d.min === curMin);
       if (dec) {
@@ -573,28 +728,28 @@
     }
 
     function playCurrentMatch() {
-      if (playing || idx >= FIXTURES.length) return;
+      if (playing || idx >= getFixtures().length) return;
       ensureAudio();
       playBombo(64, 0.32);
       playing = true;
       curMin = 0; curH = 0; curA = 0; atkMod = 0; defMod = 0;
       document.getElementById('btn-play').disabled = true;
       document.getElementById('btn-sim-one').disabled = true;
-      const fx = FIXTURES[idx];
+      const fx = getFixtures()[idx];
       addLog('0\'', `Pitazo inicial: ${fx.isHome ? 'Boca vs ' + fx.opp : fx.opp + ' vs Boca'}.`);
       if (fx.superclasico && typeof Story2K !== 'undefined') {
-        Story2K.showEraCard('CLÁSICO', 'River Plate vs Boca Juniors', 'FECHA 15 · SUPERCLÁSICO');
+        Story2K.showEraCard(getSeason().year, fx.isHome ? 'Boca Juniors vs River Plate' : 'River Plate vs Boca Juniors', `FECHA ${fx.round} · SUPERCLÁSICO`);
       }
       matchTimer = setInterval(stepMatch, 110);
     }
 
     function quickSim(silent = false) {
-      if (playing || idx >= FIXTURES.length) return;
-      const fx = FIXTURES[idx];
+      if (playing || idx >= getFixtures().length) return;
+      const fx = getFixtures()[idx];
       const bonus = getPresetBonus();
-      const homeAdv = fx.isHome ? 0.42 : -0.18;
-      const expB = Math.max(0.3, 1.55 + (78 - fx.str) * 0.055 + homeAdv + bonus.atk * 1.4);
-      const expO = Math.max(0.2, 0.95 + (fx.str - 74) * 0.05 - bonus.def * 1.1);
+      const homeAdv = fx.isHome ? 0.45 : -0.14;
+      const expB = Math.max(0.4, 1.85 + (78 - fx.str) * 0.06 + homeAdv + bonus.atk * 1.4);
+      const expO = Math.max(0.2, 0.9 + (fx.str - 74) * 0.05 - bonus.def * 1.1);
       const poisson = (lam) => {
         let L = Math.exp(-lam), k = 0, p = 1;
         do { k++; p *= Math.random(); } while (p > L && k < 7);
@@ -602,6 +757,14 @@
       };
       recordMatch(poisson(expB), poisson(expO), silent);
     }
+
+    document.querySelectorAll('#era-tabs .era-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.era === eraId) return;
+        eraId = btn.dataset.era;
+        resetSeason(true);
+      });
+    });
 
     document.querySelectorAll('#styles-row .style-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -615,33 +778,28 @@
     document.getElementById('btn-sim-all').addEventListener('click', () => {
       ensureAudio();
       if (matchTimer) { clearInterval(matchTimer); matchTimer = null; playing = false; }
-      while (idx < FIXTURES.length) quickSim(true);
+      const total = getFixtures().length;
+      while (idx < total) quickSim(true);
     });
-    document.getElementById('btn-reset').addEventListener('click', () => {
-      if (matchTimer) { clearInterval(matchTimer); matchTimer = null; }
-      idx = 0; pts = 0; w = 0; d = 0; l = 0; gf = 0; ga = 0; results = []; playing = false;
-      document.getElementById('summary-banner').classList.remove('show');
-      document.getElementById('btn-sim-all').disabled = false;
-      document.getElementById('log-box').innerHTML = '<div class="log-item"><span class="min">INFO</span>Temporada reiniciada.</div>';
-      renderKPIs();
-      loadCurrentMatch();
-    });
+    document.getElementById('btn-reset').addEventListener('click', () => resetSeason(false));
     document.getElementById('btn-audio').addEventListener('click', (e) => {
       muted = !muted;
       ensureAudio();
       e.target.textContent = muted ? '♪ Bombo: OFF' : '♪ Bombo: ON';
     });
 
+    renderSeasonChrome();
     renderKPIs();
     loadCurrentMatch();
     if (typeof Story2K !== 'undefined') {
+      const s = getSeason();
       Story2K.triggerChapter({
-        year: '2025',
-        title: 'Temporada Boca Juniors',
-        kicker: 'LIGA PROFESIONAL ARGENTINA',
-        meta: '16 Fechas Reales · Apertura 2025 (CC0)',
-        statVal: '16 FECHAS',
-        statLbl: 'Superclásico Fecha 15',
+        year: s.year,
+        title: s.storyTitle,
+        kicker: s.storyKicker,
+        meta: s.storyMeta,
+        statVal: s.storyStatVal,
+        statLbl: s.storyStatLbl,
       });
     }
   })();
