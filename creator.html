@@ -570,6 +570,12 @@
         })
       : null;
 
+    // Reflejos IBL de estudio (look AAA sin ray tracing nativo)
+    if (window.GfxUltra) {
+      const env = GfxUltra.createSkyEnvMap(renderer, { topColor: 0xffe9be, midColor: 0x1e2c49, botColor: 0x0c1018 });
+      if (env) scene.environment = env;
+    }
+
     // Luces de estudio (Key + Golden Rim + Cool Fill)
     scene.add(new THREE.HemisphereLight(0xcbd7f5, 0x1a1510, 0.55));
     const key = new THREE.DirectionalLight(0xfff0d4, 1.55);
@@ -637,6 +643,16 @@
     const hero = new THREE.Group();
     hero.position.y = 0.14;
     scene.add(hero);
+
+    if (window.GfxUltra) {
+      const ao = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.45, 1.45),
+        new THREE.MeshBasicMaterial({ map: GfxUltra.makeContactShadowTexture(), transparent: true, depthWrite: false })
+      );
+      ao.rotation.x = -Math.PI / 2;
+      ao.position.y = 0.148;
+      scene.add(ao);
+    }
 
     const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skin, roughness: 0.62 });
     const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.85 });

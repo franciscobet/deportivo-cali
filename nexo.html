@@ -289,6 +289,11 @@
         })
       : null;
 
+    if (window.GfxUltra) {
+      const env = GfxUltra.createSkyEnvMap(renderer, { topColor: 0xffe29c, midColor: 0x15203b, botColor: 0x060912 });
+      if (env) scene.environment = env;
+    }
+
     scene.add(new THREE.HemisphereLight(0xfde6b8, 0x10182b, 0.7));
     const key = new THREE.DirectionalLight(0xffe19e, 1.35);
     key.position.set(8, 12, 10);

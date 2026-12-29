@@ -147,11 +147,88 @@
     };
   }
 
+  function makeContactShadowTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+    g.addColorStop(0, 'rgba(6, 10, 8, 0.58)');
+    g.addColorStop(0.55, 'rgba(6, 10, 8, 0.24)');
+    g.addColorStop(1, 'rgba(6, 10, 8, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createSkyEnvMap(renderer, opts = {}) {
+    if (!window.THREE || !THREE.PMREMGenerator) return null;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      if (pmrem.compileEquirectangularShader) pmrem.compileEquirectangularShader();
+      const envScene = new THREE.Scene();
+      const top = new THREE.Color(opts.topColor !== undefined ? opts.topColor : 0xffe0a6);
+      const mid = new THREE.Color(opts.midColor !== undefined ? opts.midColor : 0x2d4368);
+      const bot = new THREE.Color(opts.botColor !== undefined ? opts.botColor : 0x162216);
+
+      // Domo procedural tipo estudio/cielo para reflejos IBL sin descargar HDRIs pesados
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(20, 24, 16),
+        new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          uniforms: {
+            uTop: { value: top },
+            uMid: { value: mid },
+            uBot: { value: bot },
+          },
+          vertexShader: `
+            varying vec3 vPos;
+            void main() { vPos = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+          `,
+          fragmentShader: `
+            uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uBot;
+            varying vec3 vPos;
+            void main() {
+              float y = vPos.y;
+              vec3 c = y >= 0.0 ? mix(uMid, uTop, pow(y, 0.65)) : mix(uMid, uBot, pow(-y, 0.55));
+              gl_FragColor = vec4(c, 1.0);
+            }
+          `,
+        })
+      );
+      envScene.add(dome);
+
+      // Dos softboxes luminosos para brillo especular realista (estilo ray-tracing reflejos)
+      const soft1 = new THREE.Mesh(
+        new THREE.PlaneGeometry(8, 5),
+        new THREE.MeshBasicMaterial({ color: 0xfff3d1, side: THREE.DoubleSide })
+      );
+      soft1.position.set(10, 9, 8);
+      soft1.lookAt(0, 0, 0);
+      envScene.add(soft1);
+
+      const soft2 = new THREE.Mesh(
+        new THREE.PlaneGeometry(6, 4),
+        new THREE.MeshBasicMaterial({ color: 0x9ec5ff, side: THREE.DoubleSide })
+      );
+      soft2.position.set(-11, 6, -7);
+      soft2.lookAt(0, 0, 0);
+      envScene.add(soft2);
+
+      const rt = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      return rt.texture;
+    } catch (_) {
+      return null;
+    }
+  }
+
   window.GfxUltra = {
     compute4KPixelRatio,
     getShadowSize,
     applyMaxAnisotropy,
     createUltraRenderer,
     createUltraPipeline,
+    makeContactShadowTexture,
+    createSkyEnvMap,
   };
 })();

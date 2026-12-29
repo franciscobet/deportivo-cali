@@ -314,6 +314,12 @@
         })
       : null;
 
+    // Reflejos IBL de atardecer dorado (aproximación ligera a iluminación global)
+    if (window.GfxUltra) {
+      const env = GfxUltra.createSkyEnvMap(renderer, { topColor: 0xffd58f, midColor: 0x2c4268, botColor: 0x1a2c1b });
+      if (env) scene.environment = env;
+    }
+
     // Iluminación atardecer dorado histórico (1931/1919)
     const hemi = new THREE.HemisphereLight(0xfde8bf, 0x263a28, 0.72);
     scene.add(hemi);
@@ -344,9 +350,11 @@
     scene.add(surround);
 
     // Cancha con textura de césped y cal
+    const pitchTex = makePitchTexture();
+    if (window.GfxUltra) GfxUltra.applyMaxAnisotropy(renderer, pitchTex);
     const pitch = new THREE.Mesh(
       new THREE.PlaneGeometry(PITCH_L + 8, PITCH_W + 7),
-      new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.86, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({ map: pitchTex, roughness: 0.86, metalness: 0.02 })
     );
     pitch.rotation.x = -Math.PI / 2;
     pitch.receiveShadow = true;
@@ -497,8 +505,17 @@
     const oppPlayers = [];
     let oppShirtMat = null, oppShortsMat = null, oppSocksMat = null;
 
+    const aoTex = window.GfxUltra ? GfxUltra.makeContactShadowTexture() : null;
+    const aoMat = aoTex ? new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false }) : null;
+
     function createPlayerMesh(shirtMat, shortsMat, socksMat) {
       const g = new THREE.Group();
+      if (aoMat) {
+        const aoDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.55), aoMat);
+        aoDisc.rotation.x = -Math.PI / 2;
+        aoDisc.position.y = 0.03;
+        g.add(aoDisc);
+      }
       const legGeo = new THREE.BoxGeometry(0.24, 0.72, 0.24);
       const legL = new THREE.Mesh(legGeo, socksMat); legL.position.set(-0.16, 0.42, 0); legL.castShadow = true;
       const legR = new THREE.Mesh(legGeo, socksMat); legR.position.set(0.16, 0.42, 0); legR.castShadow = true;
