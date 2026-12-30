@@ -596,6 +596,7 @@
       oppPlayers.forEach(p => { p.mesh.position.set(p.homeX, 0, p.homeZ); p.mesh.rotation.y = -Math.PI / 2; p.vx = 0; p.vz = 0; });
       ball.position.set(0, 0.36, 0);
       ballVel.set(0, 0, 0);
+      ballSpin.set(0, 0, 0);
       state.ballOwner = null;
       state.controlledIdx = 9;
       state.kickoffCooldown = 0.8;
@@ -633,15 +634,23 @@
       const dir = new THREE.Vector3().subVectors(target.mesh.position, ball.position);
       dir.y = 0;
       const len = Math.max(1, dir.length());
-      dir.normalize();
-      const spd = Math.min(28, 12 + len * 0.65);
-      ballVel.set(dir.x * spd, 1.4, dir.z * spd);
+      if (window.BoocaPhysics) {
+        const passType = len < 11 ? 'one_touch' : 'ground_pass';
+        const powerScale = Math.min(1.25, 0.8 + len * 0.025);
+        const k = BoocaPhysics.computeKickVelocity(passType, dir.x, dir.z, { powerScale });
+        ballVel.set(k.vx, k.vy, k.vz);
+        ballSpin.set(k.spinX, k.spinY, k.spinZ);
+      } else {
+        dir.normalize();
+        const spd = Math.min(28, 12 + len * 0.65);
+        ballVel.set(dir.x * spd, 1.4, dir.z * spd);
+      }
       state.ballOwner = null;
       state.controlledIdx = target.idx;
       playKick();
     }
 
-    function doShoot() {
+    function doShoot(overrideType = null) {
       if (!state.running) return;
       ensureAudio();
       const ctrl = bocaPlayers[state.controlledIdx];
@@ -650,11 +659,22 @@
         return;
       }
       const targetZ = (Math.random() - 0.5) * (GOAL_W * 0.78);
-      const dir = new THREE.Vector3(HALF_L - ball.position.x, 0, targetZ - ball.position.z).normalize();
-      const power = 32 + Math.random() * 8;
-      ballVel.set(dir.x * power, 4.2 + Math.random() * 3.2, dir.z * power);
+      const dx = HALF_L - ball.position.x;
+      const dz = targetZ - ball.position.z;
+      if (window.BoocaPhysics) {
+        const movingSpd = Math.hypot(ctrl.vx || 0, ctrl.vz || 0);
+        const kickType = overrideType || (ball.position.y > 0.75 ? 'volley' : (movingSpd > 6.5 ? 'running_shot' : 'power_shot'));
+        const spinSide = ball.position.z >= 0 ? -1 : 1;
+        const k = BoocaPhysics.computeKickVelocity(kickType, dx, dz, { spinSide });
+        ballVel.set(k.vx, k.vy, k.vz);
+        ballSpin.set(k.spinX, k.spinY, k.spinZ);
+      } else {
+        const dir = new THREE.Vector3(dx, 0, dz).normalize();
+        const power = 24.3 + Math.random() * 2.5;
+        ballVel.set(dir.x * power, 3.0 + Math.random() * 1.4, dir.z * power);
+      }
       state.ballOwner = null;
-      state.shake = Math.max(state.shake, 0.25);
+      state.shake = Math.max(state.shake, overrideType === 'chip' ? 0.14 : 0.28);
       playKick();
     }
 
@@ -666,6 +686,12 @@
       if (k === ' ' || k === 'j') doPass();
       if (k === 'k' || k === 'e' || k === 'enter') {
         if (state.running) doShoot();
+      }
+      if (k === 'q') {
+        if (state.running) doShoot('trivela');
+      }
+      if (k === 'l') {
+        if (state.running) doShoot('chip');
       }
       if (k === 'c') state.camMode = (state.camMode + 1) % 3;
       if (k === 'r') switchClosestToBall();
@@ -854,17 +880,21 @@
           }
         }
       } else {
-        ball.position.addScaledVector(ballVel, dt);
-        ballVel.y -= 18 * dt;
-        if (ball.position.y < 0.36) {
-          ball.position.y = 0.36;
-          if (Math.abs(ballVel.y) > 1.2) ballVel.y = -ballVel.y * 0.42;
-          else ballVel.y = 0;
-          ballVel.x *= 0.965;
-          ballVel.z *= 0.965;
+        if (window.BoocaPhysics) {
+          BoocaPhysics.stepBall(ball.position, ballVel, ballSpin, dt, { visualRadius: 0.36 });
+        } else {
+          ball.position.addScaledVector(ballVel, dt);
+          ballVel.y -= 9.81 * dt;
+          if (ball.position.y < 0.36) {
+            ball.position.y = 0.36;
+            if (Math.abs(ballVel.y) > 0.95) ballVel.y = -ballVel.y * 0.56;
+            else ballVel.y = 0;
+            ballVel.x *= 0.965;
+            ballVel.z *= 0.965;
+          }
         }
-        ball.rotation.x += ballVel.z * dt * 0.9;
-        ball.rotation.z -= ballVel.x * dt * 0.9;
+        ball.rotation.x += ballVel.z * dt * 0.9 + ballSpin.x * dt * 0.15;
+        ball.rotation.z -= ballVel.x * dt * 0.9 + ballSpin.z * dt * 0.15;
 
         // Comprobar captura de balón
         if (state.kickoffCooldown <= 0) {
@@ -872,6 +902,7 @@
             for (const p of list) {
               if (ball.position.y < 1.5 && p.mesh.position.distanceTo(ball.position) < 1.25) {
                 state.ballOwner = p;
+                ballSpin.set(0, 0, 0);
                 if (p.team === 'boca' && p.idx !== 0) state.controlledIdx = p.idx;
                 return true;
               }
@@ -882,15 +913,22 @@
         }
       }
 
-      // Robo de balón si un defensor rival choca cerca del poseedor
+      // Robo de balón usando impulso cuerpo a cuerpo (masa real 84 kg de Booca)
       if (state.ballOwner && state.kickoffCooldown <= 0) {
-        const oppList = state.ballOwner.team === 'boca' ? oppPlayers : bocaPlayers;
+        const owner = state.ballOwner;
+        const ownerSpd = Math.hypot(owner.vx || 0, owner.vz || 0);
+        const oppList = owner.team === 'boca' ? oppPlayers : bocaPlayers;
         for (const p of oppList) {
-          if (p.mesh.position.distanceTo(ball.position) < 1.05 && Math.random() < dt * 2.2) {
-            state.ballOwner = p;
-            if (p.team === 'boca' && p.idx !== 0) state.controlledIdx = p.idx;
-            playKick();
-            break;
+          if (p.mesh.position.distanceTo(ball.position) < 1.1) {
+            const challengerSpd = Math.hypot(p.vx || 0, p.vz || 0);
+            const adv = window.BoocaPhysics ? BoocaPhysics.resolveBodyDuel(challengerSpd, ownerSpd) : 0.5;
+            if (Math.random() < dt * (1.2 + adv * 2.4)) {
+              state.ballOwner = p;
+              ballSpin.set(0, 0, 0);
+              if (p.team === 'boca' && p.idx !== 0) state.controlledIdx = p.idx;
+              playKick();
+              break;
+            }
           }
         }
       }
